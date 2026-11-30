@@ -6,7 +6,7 @@ function getTransport() {
   transport ??= nodemailer.createTransport({
     host: process.env.SMTP_HOST ?? 'localhost',
     port: Number(process.env.SMTP_PORT ?? 1025),
-    secure: false,
+    secure: Number(process.env.SMTP_PORT ?? 1025) === 465, // 465 = TLS direto; 587/1025 = STARTTLS quando o servidor oferece
     auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
   });
   return transport;

@@ -9,7 +9,8 @@ import { parsePage } from '@/lib/pagination';
 import { alertHistory, alertTotals, daysPending, describeAlertEvent, getAlert, listAlerts, type AlertRow, type AlertView } from '@/server/alerts';
 import { ownersForReview } from '@/server/inbox';
 import { getLookups } from '@/server/lookups';
-import { DISCARD_REASONS, localHolidayWarnings, openTasksForAlert } from '@/server/movements';
+import { describeUpdate } from '@/lib/update-detail';
+import { DISCARD_REASONS, listCaseMovements, localHolidayWarnings, openTasksForAlert } from '@/server/movements';
 import { batchAction } from '../triagem/actions';
 import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../triagem/suggestion';
 
@@ -21,7 +22,11 @@ const OUTCOME: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Pendente', cls: 'b-red' }, task_created: { label: 'Tarefa criada', cls: 'b-teal' },
   discarded: { label: 'Ignorado', cls: 'b-gray' }, linked: { label: 'Lido', cls: 'b-gray' },
 };
-const snippet = (r: AlertRow) => (r.aiSummary ?? r.rawText ?? '').replace(/\s+/g, ' ').slice(0, 110);
+const snippet = (r: AlertRow) => {
+  if (r.aiSummary) return r.aiSummary.replace(/\s+/g, ' ').slice(0, 130);
+  const d = describeUpdate(r.rawText, r.title);
+  return `${d.headline}${d.teor ? ` — ${d.teor}` : ''}`.slice(0, 130);
+};
 
 export default async function AlertasPage({ searchParams }: { searchParams: Promise<SP> }) {
   const session = await requireUser();
@@ -43,7 +48,9 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
   const wanted = one(sp.item);
   const sel = rows.find((r) => r.id === wanted) ?? (view === 'pending' || !wanted ? rows[0] : null) ?? (wanted ? await getAlert(wanted) : null);
   const history = sel ? await alertHistory(sel.id) : [];
-  const openTasks = sel?.caseId && sel.status === 'pending' ? await openTasksForAlert(sel.caseId) : [];
+  const detail = sel ? describeUpdate(sel.rawText, sel.title) : null;
+  const previous = sel?.caseId ? (await listCaseMovements(sel.caseId)).filter((m) => m.id !== sel.id).slice(0, 3) : [];
+  const openTasks =sel?.caseId && sel.status === 'pending' ? await openTasksForAlert(sel.caseId) : [];
 
   const chip = (on: boolean) => `inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${on ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`;
   const base = { vista: view === 'pending' ? '' : view, fonte: f.source, uf: f.state, carteira: f.portfolio, semprocesso: f.unlinked ? '1' : '', comprazo: f.withSuggestion ? '1' : '', desfecho: f.outcome, por: f.decidedBy, de: f.from, ate: f.to };
@@ -170,6 +177,32 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                 </div>
               )}
 
+              {detail && (
+                <div className="flex flex-col gap-2 rounded-control border border-border px-3.5 py-3">
+                  <div className="text-xs font-extrabold text-text-muted">O que chegou de novo</div>
+                  <p className="text-[15px] font-extrabold">{detail.headline}</p>
+                  <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                    {detail.organ && <><dt className="font-bold text-text-muted">Órgão</dt><dd>{detail.organ}</dd></>}
+                    {detail.parties.length > 0 && <><dt className="font-bold text-text-muted">Partes</dt><dd>{detail.parties.map((p) => `${p.role}: ${p.name}`).join(' · ')}</dd></>}
+                    <dt className="font-bold text-text-muted">Publicado</dt><dd>{dateTimeBr(sel.occurredAt)} · via {SOURCES[sel.source]}</dd>
+                  </dl>
+                  {detail.highlights.length > 0 && (
+                    <div className="flex flex-col gap-1">
+                      <div className="text-xs font-extrabold text-warn">Pontos de atenção</div>
+                      <ul className="list-disc pl-5 text-sm leading-normal">{detail.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+                    </div>
+                  )}
+                  {detail.teor && <p className="text-sm leading-normal text-soft">{detail.teor}</p>}
+                  {previous.length > 0 && (
+                    <div className="flex flex-col gap-1 border-t border-border pt-2">
+                      <div className="text-xs font-extrabold text-text-muted">Antes deste, no mesmo processo</div>
+                      <ul className="flex flex-col gap-0.5 text-[13px] text-soft">
+                        {previous.map((m) => <li key={m.id}>{dateBr(m.occurredAt.toISOString().slice(0, 10))} · {describeUpdate(m.rawText, m.title).headline}{m.status === 'pending' ? ' (pendente)' : ''}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="flex flex-col gap-1">
                 <div className="text-xs font-extrabold text-ai">Resumo da IA</div>
                 <div className="text-sm leading-normal">{sel.aiSummary ?? <span className="text-text-muted">Sem resumo (IA não configurada ou ainda não processado).</span>}</div>

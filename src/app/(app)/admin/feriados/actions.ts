@@ -6,12 +6,12 @@ import type { ActionState } from '@/components/action-form';
 import { db } from '@/db';
 import { holiday } from '@/db/schema/task';
 import { audit } from '@/lib/audit';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { addCommonHolidays } from '@/server/holidays';
 
 /** Calendário forense local: feriado estadual, municipal ou do tribunal (a regra 2 do PRD manda excluí-los da contagem). */
 export async function addHolidayAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const scope = String(fd.get('scope'));
   const date = String(fd.get('date') ?? '');
   const description = String(fd.get('description') ?? '').trim();
@@ -31,7 +31,7 @@ export async function addHolidayAction(_: ActionState, fd: FormData): Promise<Ac
 }
 
 export async function deleteHolidayAction(fd: FormData) {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const id = String(fd.get('id'));
   const [row] = await db.delete(holiday).where(eq(holiday.id, id)).returning();
   if (row) await audit({ actorId: s.user.id, entity: 'holiday', entityId: id, action: 'delete', diff: { before: { scope: row.scope, date: row.date, description: row.description } } });
@@ -40,7 +40,7 @@ export async function deleteHolidayAction(fd: FormData) {
 
 /** Cadastra de uma vez os feriados forenses comuns (Dia do Advogado, Dia da Justiça) para uma UF ou tribunal/vara. */
 export async function addCommonHolidaysAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const res = await addCommonHolidays(s.user.id, {
     keys: fd.getAll('item').map(String), scope: String(fd.get('scope')) === 'state' ? 'state' : 'court',
     state: String(fd.get('state') ?? ''), court: String(fd.get('court') ?? ''), from: Number(fd.get('from')), to: Number(fd.get('to')),

@@ -12,11 +12,11 @@ export const ENTITY_LABEL: Record<string, string> = {
   case: 'Processo', case_risk: 'Prognóstico e risco', task: 'Tarefa', movement: 'Andamento', inbox_item: 'Item da triagem',
   deadline_suggestion: 'Sugestão de prazo', financial_entry: 'Lançamento financeiro', lookup: 'Lista oficial', holiday: 'Feriado',
   monitored_term: 'Termo monitorado', group_entity: 'Loja/CNPJ do grupo', name_decision: 'Variação de nome', import_batch: 'Importação',
-  ai_task_config: 'Modelo de IA', ai_budget: 'Limite de IA', fx_rate: 'Cotação', app_setting: 'Configuração', user: 'Usuário', session: 'Acesso',
+  ai_task_config: 'Modelo de IA', connector: 'Conector', term_search: 'Busca de termo', ai_budget: 'Limite de IA', fx_rate: 'Cotação', app_setting: 'Configuração', user: 'Usuário', session: 'Acesso',
 };
 export const ACTION_LABEL: Record<string, string> = {
   create: 'Criou', update: 'Alterou', delete: 'Excluiu', login: 'Entrou no sistema', login_failed: 'Tentativa de acesso recusada',
-  password_change: 'Trocou a senha', temp_password_generated: 'Gerou senha temporária', ai_accept: 'Aceitou sugestão da IA',
+  password_change: 'Trocou a senha', temp_password_generated: 'Gerou senha temporária', ai_accept: 'Aceitou sugestão da IA', permission_denied: 'Tentativa sem permissão', run: 'Executou', logout: 'Saiu do sistema',
 };
 
 export type AuditFilters = {

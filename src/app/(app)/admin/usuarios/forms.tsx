@@ -1,9 +1,9 @@
 'use client';
 
 import { useActionState } from 'react';
-import { createUserAction, resetPasswordAction } from './actions';
+import { createUserAction, resetPasswordAction, updateUserAction } from './actions';
 
-export function CreateUserForm() {
+export function CreateUserForm({ canCreateAdmin }: { canCreateAdmin: boolean }) {
   const [state, action, pending] = useActionState(createUserAction, undefined);
   return (
     <section className="card flex flex-col gap-3.5 p-5" aria-labelledby="h-novo">
@@ -15,12 +15,12 @@ export function CreateUserForm() {
           <span className="label">Perfil</span>
           <select className="input" name="role" defaultValue="lawyer">
             <option value="lawyer">Advogado(a)</option>
-            <option value="admin">Admin</option>
+            {canCreateAdmin && <option value="admin">Admin</option>}
             <option value="viewer">Leitura</option>
           </select>
         </label>
         <div className="rounded-control bg-bg p-3 text-[13px] leading-normal text-soft">
-          <strong>Perfis.</strong> Admin: tudo, inclusive usuários, listas, modelos e custos de IA. Advogado(a): processos, tarefas e caixa de entrada. Leitura: consulta e painéis.
+          <strong>Perfis.</strong> Admin: tudo, inclusive usuários, auditoria, modelos e custos de IA (só o admin master cria ou altera outro admin). Advogado(a): processos, tarefas, caixa de entrada e as telas de listas, importação, feriados e monitoramento. Leitura: consulta e painéis.
         </div>
         {state?.error && <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{state.error}</p>}
         <button className="btn" type="submit" disabled={pending}>{pending ? 'Criando…' : 'Criar usuário'}</button>
@@ -47,5 +47,30 @@ export function ResetPasswordButton({ userId, label }: { userId: string; label: 
       )}
       {state?.error && <span className="text-xs font-bold text-danger">{state.error}</span>}
     </form>
+  );
+}
+
+export function EditUserForm({ user, canAssignAdmin }: { user: { id: string; name: string; email: string; role: string | null }; canAssignAdmin: boolean }) {
+  const [state, action, pending] = useActionState(updateUserAction, undefined);
+  const mine = state?.userId === user.id ? state : undefined;
+  return (
+    <details className="inline-block align-top">
+      <summary className="btn-ghost cursor-pointer list-none">Editar</summary>
+      <form action={action} className="mt-2 flex w-72 flex-col gap-2 rounded-control bg-bg p-3">
+        <input type="hidden" name="userId" value={user.id} />
+        <label className="flex flex-col gap-1"><span className="label">Nome</span><input className="input" name="name" defaultValue={user.name} required /></label>
+        <label className="flex flex-col gap-1"><span className="label">E-mail (login)</span><input className="input" name="email" type="email" defaultValue={user.email} required /></label>
+        <label className="flex flex-col gap-1"><span className="label">Perfil</span>
+          <select className="input" name="role" defaultValue={user.role ?? 'lawyer'}>
+            <option value="lawyer">Advogado(a)</option>
+            {(canAssignAdmin || user.role === 'admin') && <option value="admin" disabled={!canAssignAdmin}>Admin</option>}
+            <option value="viewer">Leitura</option>
+          </select>
+        </label>
+        {mine?.error && <p role="alert" className="text-xs font-bold text-danger">{mine.error}</p>}
+        {mine?.saved && <p role="status" className="text-xs font-bold text-ok">Salvo. Se mudou o e-mail ou o perfil, a pessoa entra de novo.</p>}
+        <button className="btn" type="submit" disabled={pending}>{pending ? 'Salvando…' : 'Salvar'}</button>
+      </form>
+    </details>
   );
 }

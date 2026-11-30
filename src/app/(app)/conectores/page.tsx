@@ -15,7 +15,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 export default async function ConectoresPage() {
   const session = await requireUser();
   const runs = await db.select().from(connectorRun).orderBy(desc(connectorRun.startedAt)).limit(100);
-  const isAdmin = session.user.role === 'admin';
+  const isAdmin = session.user.role === 'admin' || session.user.role === 'lawyer';
   return (
     <>
       <header className="flex flex-col gap-1.5">

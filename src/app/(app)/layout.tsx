@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
+import { audit } from '@/lib/audit';
 import { requireUser, roleLabel } from '@/lib/auth/session';
 import { inboxCounts } from '@/server/inbox';
 import { pendingTriageCount } from '@/server/movements';
@@ -16,13 +17,15 @@ import { NavLinks } from './nav-links';
 
 async function signOutAction() {
   'use server';
+  const s = await auth.api.getSession({ headers: await headers() });
   await auth.api.signOut({ headers: await headers() });
+  if (s) await audit({ actorId: s.user.id, entity: 'user', entityId: s.user.id, action: 'logout' });
   redirect('/login');
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requireUser();
-  const isAdmin = session.user.role === 'admin';
+  const role = session.user.role === 'admin' ? 'admin' : session.user.role === 'viewer' ? 'viewer' : 'lawyer';
   const [inbox, triage, recent] = await Promise.all([inboxCounts(), pendingTriageCount(), recentPending(8)]);
   return (
     <div className="flex min-h-screen flex-wrap bg-bg">
@@ -33,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <MobileNav>
         <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-3">
-            <NavLinks isAdmin={isAdmin} badges={{ '/triagem': inbox.all, '/alertas': triage }} />
+            <NavLinks role={role} badges={{ '/triagem': inbox.all, '/alertas': triage }} />
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t border-border px-3.5 pt-4">
             <div>

@@ -29,6 +29,7 @@ export const user = pgTable("user", {
   mustChangePassword: boolean("must_change_password").default(true),
   tempPasswordExpiresAt: timestamp("temp_password_expires_at", { withTimezone: true }),
   createdBy: text("created_by"),
+  isMaster: boolean("is_master").default(false).notNull(), // conta mestre: só ela altera outros admins e ninguém a altera
 });
 
 export const session = pgTable(

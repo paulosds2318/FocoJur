@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import type { ActionState } from '@/components/action-form';
-import { requireAdmin } from '@/lib/auth/session';
+import { audit } from '@/lib/audit';
+import { requireStaff } from '@/lib/auth/session';
 import { CONNECTORS, runConnector } from '@/lib/connectors/runner';
 import {
   addEntity, addTerm, deleteEntity, deleteTerm, setEntityActive, setTermActive, updateEntity, updateTerm,
@@ -24,7 +25,7 @@ const hoursOf = (fd: FormData) => {
  * Termo novo (ou variação) dispara a busca na hora, em segundo plano, sem esperar a consulta diária.
  */
 export async function addTermAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const r = await addTerm(s.user.id, { kind: txt(fd, 'kind'), term: txt(fd, 'term'), document: txt(fd, 'document') });
   if (!r.ok) return { error: r.error };
   const ids = [r.id];
@@ -42,7 +43,7 @@ export async function addTermAction(_: ActionState, fd: FormData): Promise<Actio
 
 /** Editar o texto do termo equivale a um termo novo: busca de novo (se estiver ativo). */
 export async function updateTermAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const id = txt(fd, 'id');
   const r = await updateTerm(s.user.id, id, { term: txt(fd, 'term'), document: txt(fd, 'document') });
   if (!r.ok) return { error: r.error };
@@ -53,7 +54,7 @@ export async function updateTermAction(_: ActionState, fd: FormData): Promise<Ac
 
 /** Ativar (ou reativar) um termo dispara a busca; desativar só pausa. */
 export async function toggleTermAction(fd: FormData) {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const id = txt(fd, 'id');
   const active = fd.get('active') === 'true';
   await setTermActive(s.user.id, id, active);
@@ -63,21 +64,22 @@ export async function toggleTermAction(fd: FormData) {
 
 /** "Buscar de novo" um termo, escolhendo o período em horas (1, 6, 12 ou 24). */
 export async function searchTermNowAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireAdmin();
+  const s = await requireStaff();
+  await audit({ actorId: s.user.id, entity: 'term_search', entityId: txt(fd, 'id'), action: 'run', diff: { hours: hoursOf(fd) ?? null } });
   await dispatchTermSearch(txt(fd, 'id'), hoursOf(fd));
   refresh();
   return { message: 'Busca iniciada em segundo plano.' };
 }
 
 export async function deleteTermAction(fd: FormData) {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   await deleteTerm(s.user.id, txt(fd, 'id'));
   refresh();
 }
 
 /** Loja nova ou empresa nova do grupo. Empresa de raiz de CNPJ nova ganha também a busca por nome (já disparada). */
 export async function addEntityAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const r = await addEntity(s.user.id, { cnpj: txt(fd, 'cnpj'), label: txt(fd, 'label'), companyName: txt(fd, 'companyName') });
   if (!r.ok) return { error: r.error };
   if (r.termId) await dispatchTermSearch(r.termId);
@@ -86,7 +88,7 @@ export async function addEntityAction(_: ActionState, fd: FormData): Promise<Act
 }
 
 export async function updateEntityAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const r = await updateEntity(s.user.id, txt(fd, 'id'), { label: txt(fd, 'label') });
   if (!r.ok) return { error: r.error };
   refresh();
@@ -94,20 +96,20 @@ export async function updateEntityAction(_: ActionState, fd: FormData): Promise<
 }
 
 export async function toggleEntityAction(fd: FormData) {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   await setEntityActive(s.user.id, txt(fd, 'id'), fd.get('active') === 'true');
   refresh();
 }
 
 export async function deleteEntityAction(fd: FormData) {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   await deleteEntity(s.user.id, txt(fd, 'id'));
   refresh();
 }
 
 /** Decide se uma grafia de nome vista nas publicações é a Foco (vira termo e já busca) ou um homônimo (sai das próximas buscas). */
 export async function decideVariationAction(fd: FormData) {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const r = await decideVariation(s.user.id, txt(fd, 'name'), txt(fd, 'decision') === 'approved' ? 'approved' : 'rejected');
   if (r.ok && r.termId) await dispatchTermSearch(r.termId);
   refresh();
@@ -116,11 +118,12 @@ export async function decideVariationAction(fd: FormData) {
 
 /** "Rodar agora": roda TODOS os termos; vazio = janela diária normal; ou as últimas 1, 6, 12 ou 24 horas. */
 export async function runConnectorAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireAdmin();
+  const s = await requireStaff();
   const name = txt(fd, 'name') as keyof typeof CONNECTORS;
   const c = CONNECTORS[name];
   if (!c) return { error: 'Conector inválido.' };
   const h = hoursOf(fd);
+  await audit({ actorId: s.user.id, entity: 'connector', entityId: name, action: 'run', diff: { hours: h ?? null } });
   const r = await runConnector(c, { since: h ? windowStartForHours(h, new Date()) : undefined });
   refresh();
   if (r.status === 'not_configured') return { error: r.reason };
@@ -130,7 +133,7 @@ export async function runConnectorAction(_: ActionState, fd: FormData): Promise<
 
 /** De quantas em quantas horas a consulta automática do DJEN roda. O worker reagenda sozinho em até 1 minuto. */
 export async function setIntervalAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const r = await setDjenIntervalHours(s.user.id, Number(txt(fd, 'horas')));
   if (!r.ok) return { error: r.error };
   refresh();

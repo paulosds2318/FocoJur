@@ -26,6 +26,8 @@ export async function requireRole(...roles: Role[]) {
 }
 
 export const requireAdmin = () => requireRole('admin');
+/** Telas de configuração do dia a dia (listas, importação, feriados, monitoramento): admin e advogado(a). Usuários, auditoria e IA continuam só admin. */
+export const requireStaff = () => requireRole('admin', 'lawyer');
 
 export function roleLabel(role?: string | null) {
   return role === 'admin' ? 'Admin' : role === 'viewer' ? 'Leitura' : 'Advogado(a)';

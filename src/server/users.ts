@@ -5,6 +5,7 @@ import { account, auditLog, session, user } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { audit } from '@/lib/audit';
 import { generateTempPassword, tempPasswordExpiry, validateNewPassword } from '@/lib/auth/password';
+import { canAssignRole, canManageUser } from '@/lib/auth/permissions';
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -68,10 +69,28 @@ export async function completeFirstAccess(next: string, confirm: string): Promis
   return { ok: true };
 }
 
+async function getUser(id: string) {
+  const [u] = await db.select().from(user).where(eq(user.id, id)).limit(1);
+  return u ?? null;
+}
+
+const NO_PERMISSION = 'Você não tem permissão para alterar este usuário.';
+
+/** Tentativa negada também fica na Auditoria (quem tentou, em quem, o quê). */
+async function denied(actorId: string, userId: string | null, op: string, extra: object = {}) {
+  await audit({ actorId, entity: 'user', entityId: userId, action: 'permission_denied', diff: { op, ...extra } });
+  return { ok: false as const, error: NO_PERMISSION };
+}
+
 export async function createUser(
   actorId: string,
   input: { name: string; email: string; role: 'admin' | 'lawyer' | 'viewer' },
 ): Promise<Result<{ tempPassword: string; email: string }>> {
+  const actor = await getUser(actorId);
+  if (!actor || !canAssignRole(actor, input.role)) {
+    const d = await denied(actorId, null, 'create_user', { role: input.role, email: input.email.trim().toLowerCase() });
+    return input.role === 'admin' ? { ok: false, error: 'Só o administrador master cria outro admin.' } : d;
+  }
   const email = input.email.trim().toLowerCase();
   const tempPassword = generateTempPassword();
   try {
@@ -99,6 +118,8 @@ export async function createUser(
 
 /** RF-64: nova senha temporária (também serve para "esqueci minha senha"). */
 export async function resetTempPassword(actorId: string, userId: string): Promise<Result<{ tempPassword: string }>> {
+  const [actor, target] = await Promise.all([getUser(actorId), getUser(userId)]);
+  if (!actor || !target || !canManageUser(actor, target)) return denied(actorId, userId, 'reset_password');
   const tempPassword = generateTempPassword();
   try {
     await auth.api.setUserPassword({ body: { userId, newPassword: tempPassword }, headers: await headers() });
@@ -116,9 +137,42 @@ export async function resetTempPassword(actorId: string, userId: string): Promis
 
 export async function setUserActive(actorId: string, userId: string, active: boolean): Promise<Result> {
   if (!active && actorId === userId) return { ok: false, error: 'Você não pode desativar a si mesmo.' };
+  const [actor, target] = await Promise.all([getUser(actorId), getUser(userId)]);
+  if (!actor || !target || !canManageUser(actor, target)) return denied(actorId, userId, active ? 'reactivate' : 'deactivate');
   await db.update(user).set({ active, banned: !active }).where(eq(user.id, userId));
   if (!active) await db.delete(session).where(eq(session.userId, userId)); // perde as sessões na hora
   await audit({ actorId, entity: 'user', entityId: userId, action: 'update', diff: { after: { active } } });
+  return { ok: true };
+}
+
+/** Editar nome, e-mail e perfil. Quem pode mexer em quem: ver canManageUser (src/lib/auth/permissions.ts). */
+export async function updateUser(
+  actorId: string,
+  userId: string,
+  input: { name: string; email: string; role: 'admin' | 'lawyer' | 'viewer' },
+): Promise<Result> {
+  const [actor, target] = await Promise.all([getUser(actorId), getUser(userId)]);
+  if (!actor || !target || !canManageUser(actor, target)) return denied(actorId, userId, 'edit_user');
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (name.length < 2) return { ok: false, error: 'Informe o nome.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'E-mail inválido.' };
+  if (input.role !== target.role && !canAssignRole(actor, input.role)) {
+    const d = await denied(actorId, userId, 'change_role', { to: input.role });
+    return input.role === 'admin' ? { ok: false, error: 'Só o administrador master promove alguém a admin.' } : d;
+  }
+  if (email !== target.email) {
+    const [taken] = await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
+    if (taken) return { ok: false, error: 'Já existe um usuário com esse e-mail.' };
+  }
+  const diff: Record<string, { before: unknown; after: unknown }> = {};
+  if (name !== target.name) diff.name = { before: target.name, after: name };
+  if (email !== target.email) diff.email = { before: target.email, after: email };
+  if (input.role !== target.role) diff.role = { before: target.role, after: input.role };
+  if (!Object.keys(diff).length) return { ok: true };
+  await db.update(user).set({ name, email, role: input.role }).where(eq(user.id, userId));
+  if (diff.email || diff.role) await db.delete(session).where(eq(session.userId, userId)); // perfil ou login mudou: entra de novo
+  await audit({ actorId, entity: 'user', entityId: userId, action: 'update', diff });
   return { ok: true };
 }
 

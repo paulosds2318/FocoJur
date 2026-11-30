@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth/session';
-import { createUser, resetTempPassword, setUserActive } from '@/server/users';
+import { createUser, resetTempPassword, setUserActive, updateUser } from '@/server/users';
 
 export type CreateState =
   | { error?: string; created?: { name: string; email: string; tempPassword: string } }
@@ -23,6 +23,18 @@ export async function createUserAction(_: CreateState, formData: FormData): Prom
   if (!res.ok) return { error: res.error };
   revalidatePath('/admin/usuarios');
   return { created: { name: parsed.data.name, email: res.email, tempPassword: res.tempPassword } };
+}
+
+export type EditState = { error?: string; saved?: boolean; userId?: string } | undefined;
+
+export async function updateUserAction(_: EditState, formData: FormData): Promise<EditState> {
+  const session = await requireAdmin();
+  const userId = String(formData.get('userId'));
+  const parsed = createSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message, userId };
+  const res = await updateUser(session.user.id, userId, parsed.data);
+  revalidatePath('/admin/usuarios');
+  return res.ok ? { saved: true, userId } : { error: res.error, userId };
 }
 
 export type ResetState = { error?: string; tempPassword?: string; userId?: string } | undefined;

@@ -5,6 +5,7 @@ import { dateTimeBr } from '@/lib/format';
 import { parsePage } from '@/lib/pagination';
 import { formatAuditDiff } from '@/lib/audit-format';
 import { ACTION_LABEL, auditFacets, auditSummaryByUser, ENTITY_LABEL, listAudit, resolveAuditNames } from '@/server/audit-log';
+import { resolveAuditTargets } from '@/server/audit-targets';
 import { listUsers } from '@/server/users';
 
 type SP = Record<string, string | string[] | undefined>;
@@ -40,7 +41,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const f = { userId: one(sp.usuario), entity: one(sp.entidade), action: one(sp.acao), from: one(sp.de), to: one(sp.ate) };
   const [data, summary, facets, users] = await Promise.all([listAudit({ ...f, page: parsePage(sp.p) }), auditSummaryByUser(f), auditFacets(), listUsers()]);
-  const names = await resolveAuditNames(data.rows.map((r) => r.diff));
+  const [names, targets] = await Promise.all([resolveAuditNames(data.rows.map((r) => r.diff)), resolveAuditTargets(data.rows)]);
   const href = (p: number) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ usuario: f.userId, entidade: f.entity, acao: f.action, de: f.from, ate: f.to, p: String(p) })) if (v) q.set(k, v);
@@ -101,12 +102,17 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
               {data.rows.length === 0 && <tr><td colSpan={5} className="text-text-muted">Nenhum registro para esses filtros.</td></tr>}
               {data.rows.map((r) => {
                 const link = target(r.entity, r.entityId);
+                const alvo = r.entityId ? targets.get(`${r.entity}:${r.entityId}`) : null;
                 return (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap">{dateTimeBr(r.at)}</td>
                     <td className="font-bold">{r.actorName ?? (r.actorId ? 'Usuário removido' : 'Sistema')}</td>
                     <td>{ACTION_LABEL[r.action] ?? r.action}</td>
-                    <td className="whitespace-nowrap">{ENTITY_LABEL[r.entity] ?? r.entity}{link && <> · <Link className="font-bold" href={link}>abrir</Link></>}</td>
+                    <td className="min-w-[11rem]">
+                      <div className="text-xs font-bold text-text-muted">{ENTITY_LABEL[r.entity] ?? r.entity}</div>
+                      {alvo && <div className="font-bold">{alvo}</div>}
+                      {link && <Link className="text-xs font-bold" href={link}>abrir</Link>}
+                    </td>
                     <td className="min-w-0">
                       <Changes lines={formatAuditDiff(r.diff, names)} />
                     </td>

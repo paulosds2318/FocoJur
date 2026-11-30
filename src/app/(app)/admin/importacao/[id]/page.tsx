@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { AutoRefresh } from '@/components/auto-refresh';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { dateTimeBr } from '@/lib/format';
 import { buildRecords, FIELDS, type ImportConfig } from '@/lib/migration/base-import';
 import { batchWorkbook, getBatch, previewRecords, sheetHeaders, type IssueRow } from '@/server/base-import';
@@ -43,7 +43,7 @@ function Issues({ issues }: { issues: IssueRow[] }) {
 }
 
 export default async function ImportacaoLotePage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireStaff();
   const { id } = await params;
   const batch = await getBatch(id);
   if (!batch) notFound();

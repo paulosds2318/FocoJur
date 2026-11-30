@@ -25,6 +25,7 @@ async function main() {
       email,
       emailVerified: true,
       role: 'admin',
+      isMaster: true, // o admin inicial é a conta mestre
       mustChangePassword: true,
       tempPasswordExpiresAt: tempPasswordExpiry(),
     });

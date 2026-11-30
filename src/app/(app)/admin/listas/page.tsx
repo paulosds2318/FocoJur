@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { revalidatePath } from 'next/cache';
 import { ActionForm } from '@/components/action-form';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { LOOKUP_LABELS, LOOKUP_TYPES, type LookupType } from '@/db/schema/lookups';
 import { DESCRIPTION_MAX, getLookups, setLookupActive } from '@/server/lookups';
 import { RISK_CATEGORIES, RISK_CATEGORY_LABEL } from '@/lib/risk';
@@ -11,13 +11,13 @@ import { addLookupAction, saveRiskFormulaAction, updateDescriptionAction, update
 
 async function toggleAction(formData: FormData) {
   'use server';
-  const s = await requireAdmin();
+  const s = await requireStaff();
   await setLookupActive(s.user.id, String(formData.get('id')), formData.get('active') === 'true');
   revalidatePath('/admin/listas');
 }
 
 export default async function ListasPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
-  await requireAdmin();
+  await requireStaff();
   const { tipo } = await searchParams;
   const isFormula = tipo === 'formula-risco';
   const type = (LOOKUP_TYPES.includes(tipo as LookupType) ? tipo : 'subject') as LookupType;

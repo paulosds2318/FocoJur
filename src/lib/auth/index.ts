@@ -19,6 +19,7 @@ export const auth = betterAuth({
       mustChangePassword: { type: 'boolean', defaultValue: true, input: false },
       tempPasswordExpiresAt: { type: 'date', required: false, input: false },
       createdBy: { type: 'string', required: false, input: false },
+      isMaster: { type: 'boolean', defaultValue: false, input: false },
     },
   },
   plugins: [admin({ defaultRole: 'lawyer', adminRoles: ['admin'] }), nextCookies()],

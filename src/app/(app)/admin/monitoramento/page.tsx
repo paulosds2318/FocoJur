@@ -2,7 +2,7 @@ import { desc } from 'drizzle-orm';
 import { ActionForm } from '@/components/action-form';
 import { db } from '@/db';
 import { connectorRun } from '@/db/schema/inbox';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { cnpjRoot, formatCnpj } from '@/lib/cnpj';
 import { CONNECTORS } from '@/lib/connectors/runner';
 import { dateTimeBr } from '@/lib/format';
@@ -31,7 +31,7 @@ const HELP = {
 } as const;
 
 export default async function MonitoramentoPage() {
-  await requireAdmin();
+  await requireStaff();
   const [terms, entities, variations, intervalo, runs] = await Promise.all([listTerms(), listEntities(), foundVariations(), getDjenIntervalHours(), db.select().from(connectorRun).orderBy(desc(connectorRun.startedAt)).limit(200)]);
   const companies = [...new Set(entities.map((e) => cnpjRoot(e.cnpj)))].map((root) => ({ root, items: entities.filter((e) => cnpjRoot(e.cnpj) === root) }));
   const nameRoots = new Set(terms.filter((t) => t.kind === 'name' && t.active && t.document).map((t) => cnpjRoot(t.document!)));

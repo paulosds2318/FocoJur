@@ -14,7 +14,7 @@ const LABEL: Record<string, string> = {
   systemId: 'Sistema', subjectId: 'Objeto', claimId: 'Pedido', courtTypeId: 'Foro / esfera', receivedAt: 'Recebido em', citedAt: 'Citação em',
   plaintiff: 'Demandante', contractCode: 'Contrato', hours: 'Intervalo (horas)', accepted: 'Aceita', decision: 'Decisão', finalDue: 'Prazo final',
   internalCalculado: 'Prazo interno calculado pelo tipo', internalDays: 'Prazo interno: dias úteis antes do limite', kind: 'Tipo', term: 'Termo de busca', document: 'Documento (CPF/CNPJ)', cnpj: 'CNPJ', companyName: 'Razão social',
-  avoidable: 'Evitável', rootCause: 'Causa raiz', rootCauseArea: 'Área da causa raiz', hearing: 'Audiência', date: 'Data', scope: 'Abrangência',
+  op: 'Tentou', to: 'Perfil pretendido', avoidable: 'Evitável', rootCause: 'Causa raiz', rootCauseArea: 'Área da causa raiz', hearing: 'Audiência', date: 'Data', scope: 'Abrangência',
 };
 const VALUE: Record<string, Record<string, string>> = {
   status: { todo: 'A fazer', doing: 'Em andamento', review: 'Aguardando revisão', done: 'Concluída', cancelled: 'Cancelada', confirmed: 'Confirmado', discarded: 'Descartado' },
@@ -25,6 +25,8 @@ const VALUE: Record<string, Record<string, string>> = {
   role: { admin: 'Administrador', lawyer: 'Advogado(a)', viewer: 'Leitura' },
   kind: { name: 'Nome da parte', lawyer: 'Advogado', oab: 'OAB', cnpj: 'CNPJ', digital: 'Digital', physical: 'Físico' },
   decision: { accepted: 'Aceita', edited: 'Ajustada', rejected: 'Recusada' },
+  to: { admin: 'Administrador', lawyer: 'Advogado(a)', viewer: 'Leitura' },
+  op: { edit_user: 'Editar um usuário', reset_password: 'Gerar nova senha temporária', deactivate: 'Desativar um usuário', reactivate: 'Reativar um usuário', change_role: 'Mudar o perfil de um usuário', create_user: 'Criar um usuário' },
 };
 const MONEY = new Set(['riskTotal', 'riskMaterial', 'riskMoral', 'claimValue', 'settlementLimit']);
 const HIDDEN = new Set(['id', 'createdAt', 'updatedAt', 'caseId_', 'passwordHash']);

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { dateTimeBr } from '@/lib/format';
 import { listBatches, MAX_FILE_BYTES } from '@/server/base-import';
 import { uploadAction } from './actions';
@@ -11,7 +11,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 export default async function ImportacaoPage() {
-  await requireAdmin();
+  await requireStaff();
   const batches = await listBatches();
   return (
     <>

@@ -1,11 +1,11 @@
 import { getSession } from '@/lib/auth/session';
 import { getBatch, reportWorkbook } from '@/server/base-import';
 
-/** Relatório de exceções da importação, em Excel. Só admin. */
+/** Relatório de exceções da importação, em Excel. Admin e advogado(a). */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   const u = session?.user as (NonNullable<typeof session>['user'] & { mustChangePassword?: boolean }) | undefined;
-  if (!u || u.role !== 'admin' || u.mustChangePassword) return new Response('Não autorizado', { status: 403 });
+  if (!u || (u.role !== 'admin' && u.role !== 'lawyer') || u.mustChangePassword) return new Response('Não autorizado', { status: 403 });
   const { id } = await ctx.params;
   const batch = await getBatch(id);
   if (!batch || batch.status !== 'done') return new Response('Relatório indisponível.', { status: 404 });

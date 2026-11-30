@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { db } from '@/db';
 import { holiday } from '@/db/schema/task';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { dateBr } from '@/lib/format';
 import { COMMON_COURT_HOLIDAYS } from '@/db/seed/holidays-data';
 import { addCommonHolidaysAction, addHolidayAction, deleteHolidayAction } from './actions';
@@ -12,7 +12,7 @@ const SCOPE = { national: 'Nacional', state: 'Estadual', city: 'Municipal', cour
 const chip = (on: boolean) => `inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${on ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`;
 
 export default async function FeriadosPage({ searchParams }: { searchParams: Promise<{ ano?: string; tipo?: string }> }) {
-  await requireAdmin();
+  await requireStaff();
   const sp = await searchParams;
   const year = /^\d{4}$/.test(sp.ano ?? '') ? sp.ano! : String(new Date().getFullYear());
   const tipo = (Object.keys(SCOPE) as (keyof typeof SCOPE)[]).find((k) => k === sp.tipo) ?? '';

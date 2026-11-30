@@ -67,10 +67,11 @@ describe('descrição do item da lista', () => {
     expect((await db.select().from(lookup).where(eq(lookup.id, row.id)))[0].description).toBeNull();
   });
 
-  it('só o administrador edita: as ações exigem requireAdmin', () => {
+  it('admin e advogado(a) editam (30/11/2026): as ações exigem requireStaff, nunca só login', () => {
     const src = readFileSync('src/app/(app)/admin/listas/actions.ts', 'utf-8');
-    expect((src.match(/await requireAdmin\(\)/g) ?? []).length).toBe(4); // adicionar e editar descrição, fórmula do risco e prazo interno do tipo
+    expect((src.match(/await requireStaff\(\)/g) ?? []).length).toBe(4); // adicionar e editar descrição, fórmula do risco e prazo interno do tipo
     expect(src).not.toContain('requireUser');
+    expect(src).not.toContain('requireAdmin');
   });
 });
 

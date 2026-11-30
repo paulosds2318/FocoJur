@@ -4,14 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/components/action-form';
-import { requireAdmin } from '@/lib/auth/session';
+import { requireStaff } from '@/lib/auth/session';
 import { FIELDS, type ImportConfig, type Portfolio } from '@/lib/migration/base-import';
 import { JOBS, enqueue } from '@/lib/jobs';
 import { createBatch, runImport, saveConfig, startImport } from '@/server/base-import';
 
 /** Envia a planilha e abre a tela de mapeamento. */
 export async function uploadAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const file = fd.get('file');
   if (!(file instanceof File) || file.size === 0) return { error: 'Escolha o arquivo Excel (.xlsx).' };
   const res = await createBatch(s.user.id, file.name, Buffer.from(await file.arrayBuffer()));
@@ -41,7 +41,7 @@ function configFromForm(fd: FormData): ImportConfig {
 
 /** Salva o de-para e recalcula a prévia. */
 export async function saveConfigAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const id = String(fd.get('id'));
   const res = await saveConfig(s.user.id, id, configFromForm(fd));
   if (!res.ok) return { error: res.error };
@@ -61,7 +61,7 @@ async function dispatchImport(id: string, actorId: string) {
 
 /** "Importar agora": inicia, em segundo plano, a importação com o mapeamento já salvo (o mesmo da prévia). */
 export async function runImportAction(_: ActionState, fd: FormData): Promise<ActionState> {
-  const s = await requireAdmin();
+  const s = await requireStaff();
   const id = String(fd.get('id'));
   const started = await startImport(s.user.id, id);
   if (!started.ok) return { error: started.error };

@@ -118,3 +118,60 @@ O caminho crítico da virada continua sendo o **ambiente AWS**. Vale abrir a sol
 | **B) Migrar o histórico encerrado depois da virada** (antes da virada, só os processos ativos) | Virada cerca de 1 semana antes (meados de fevereiro/2027) | Painéis históricos ficam incompletos por algumas semanas |
 | **C) Antecipar o resumo de movimentação por IA para a etapa 1b** (a camada de IA já estará pronta lá) | Advogadas usam IA cerca de 1 mês antes | A etapa 1b cresce 2 a 3 dias |
 | **D) Manter o plano atual** | Nenhum | Prazo final em 07/06/2027 |
+
+---
+
+## Andamento e ajustes (30/11/2026)
+
+A estimativa e o detalhamento acima são o plano original (revisão 3) e ficam como estão. Esta seção é a lista de trabalho do Planner, atualizada em 30/11/2026, com o progresso real. Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova. As datas das tarefas novas são sugestões.
+
+**Decisão de 30/11/2026:** o ambiente na Vercel (com Neon) serve **só para testes e validações com o Jurídico**; a **produção vai para a AWS**. Limites da Vercel (agendador irregular, limite de 5 minutos por execução, sem e-mail) não são bloqueio: resolvem-se no deploy da AWS com o worker contínuo, SES, S3 e backup do RDS.
+
+| Tarefa | Início | Fim | Progresso |
+|---|---|---|---|
+| [0] Repositório, Docker (Postgres + Mailpit), Next.js, Drizzle e padrões de código | 23/11/2026 | 23/11/2026 | 100% |
+| [1a] Financeiro do processo (custas, honorários, correspondentes, escritório externo) | 23/11/2026 | 23/11/2026 | 100% |
+| [1a] ✎ Usuários, perfis (admin master, advogado) e auditoria detalhada | 23/11/2026 | 23/11/2026 | 100% |
+| [1a] Ficha do processo (Cível, Trabalhista, Procon) com histórico de alterações | 23/11/2026 | 23/11/2026 | 100% |
+| [0] Better Auth: usuário criado pelo admin (senha temporária), primeiro acesso, perfis e layout base | 23/11/2026 | 23/11/2026 | 100% |
+| [1a] Lista de processos, busca e filtros | 23/11/2026 | 23/11/2026 | 100% |
+| [1a] Modelo de dados, listas oficiais e tela de administração das listas | 23/11/2026 | 23/11/2026 | 100% |
+| [1a] ✎ Tarefas e prazos: quadro, calendário, vários responsáveis e alertas | 23/11/2026 | 23/11/2026 | 100% |
+| [1b] Monitoramento por termos no DJEN (CNPJ, nome, OAB) com criação automática na caixa de entrada | 23/11/2026 | 23/11/2026 | 100% |
+| [0] Contingência (15%) — reserva de esforço da etapa 0 | 23/11/2026 | 23/11/2026 | 100% |
+| [1b] ➕ Tela de Alertas: detalhes do que chegou, atualizar tarefa existente e sem alerta repetido | 24/11/2026 | 30/11/2026 | 100% |
+| [1a] ➕ Ambiente de testes na nuvem (Vercel + Neon + arquivos privados + agendador no GitHub) | 27/11/2026 | 30/11/2026 | 100% |
+| [1b] ➕ Confirmar com a Projuris a API oficial e o módulo "Novos processos 1ª instância" | 01/12/2026 | 11/12/2026 | 0% |
+| [1b] ➕ Mapear com o Jurídico o processo dos portais (login por portal, pelo menos 4 vezes ao dia) | 07/12/2026 | 11/12/2026 | 0% |
+| [1a] Migração da planilha: scripts, normalização e relatório de exceções | 22/12/2026 | 04/01/2027 | 70% |
+| [1a] Migração do Planner (tarefas abertas e histórico) | 05/01/2027 | 06/01/2027 | 70% |
+| [1a] ➕ Linha do tempo do Planner na tela de Tarefas (opcional) | 12/01/2027 | 13/01/2027 | 0% |
+| [1b] ▲ Arquitetura de conectores, caixa de entrada e eliminação de duplicados | 19/01/2027 | 22/01/2027 | 95% |
+| [1a] ➕ Revisão de segurança e LGPD (repositório privado, dados na nuvem de testes) | 25/01/2027 | 26/01/2027 | 0% |
+| [1b] Conector Domicílio Judicial Eletrônico | 25/01/2027 | 27/01/2027 | 10% |
+| [1a] Deploy na AWS (aplicação, banco, arquivos, serviço do robô) | 27/01/2027 | 29/01/2027 | 20% |
+| [1a] ➕ Worker agendado na AWS (jobs de captura em horário exato) | 27/01/2027 | 29/01/2027 | 0% |
+| [1a] ➕ E-mail do sistema na AWS (SES, domínio e remetente) | 27/01/2027 | 29/01/2027 | 0% |
+| [1a] ➕ Backup e restauração do banco (RDS) | 27/01/2027 | 29/01/2027 | 0% |
+| [1b] ▲ Movimentações diárias (DJEN e DataJud) | 28/01/2027 | 02/02/2027 | 70% |
+| [1a] ➕ Zerar e recarregar o banco antes da homologação | 29/01/2027 | 29/01/2027 | 0% |
+| [1a] ▲ Homologação com o Jurídico e operação em paralelo | 01/02/2027 | 05/02/2027 | 10% |
+| [1a] ➕ Capacitação do Jurídico (manual curto e treinamento) | 01/02/2027 | 05/02/2027 | 0% |
+| [1b] ▲ Entrada do Projuris: conector de API ou importação em lote (Excel/CSV) | 03/02/2027 | 05/02/2027 | 85% |
+| [1a] Contingência (15%) — reserva de esforço da etapa 1a | 10/02/2027 | 18/02/2027 | 70% |
+| [1b] Tela de triagem de publicações e movimentações | 12/02/2027 | 15/02/2027 | 95% |
+| [1b] Chave de monitoramento por processo e alerta de carteira parada (+5 dias líquidos) | 16/02/2027 | 16/02/2027 | 90% |
+| [1b] Camada OpenRouter: modelo por tarefa, modelo reserva, política de dados e registro de uso | 17/02/2027 | 19/02/2027 | 85% |
+| [1b] Robô de enriquecimento nos portais (opção C): worker Playwright e extração por IA | 22/02/2027 | 24/02/2027 | 50% |
+| [1b] Piloto do robô: eProc + PJe de 1 tribunal, 50 processos e medição de acerto | 25/02/2027 | 01/03/2027 | 0% |
+| [1b] Integração com o sistema de locação (contrato, loja, placa, modelo) | 02/03/2027 | 04/03/2027 | 0% |
+| [1b] Rotinas agendadas e monitoramento (jobs de captura, movimentações e câmbio) | 05/03/2027 | 05/03/2027 | 85% |
+| [1b] Homologação da etapa 1b | 08/03/2027 | 10/03/2027 | 0% |
+| [1b] Contingência (15%) — reserva de esforço da etapa 1b | 11/03/2027 | 17/03/2027 | 40% |
+| [1c] IA nas telas: resumo, sugestão de prazo, classificação, extração de contrato + tela de aceite | 18/03/2027 | 24/03/2027 | 80% |
+| [1c] Painel de custos de IA, PTAX diária e limite mensal com alerta | 25/03/2027 | 30/03/2027 | 90% |
+| [1c] Painéis de negócio: contingência, causa raiz e Procon | 31/03/2027 | 05/04/2027 | 90% |
+| [1c] Homologação da etapa 1c | 06/04/2027 | 08/04/2027 | 0% |
+| [1c] Contingência (15%) — reserva de esforço da etapa 1c | 09/04/2027 | 12/04/2027 | 0% |
+
+**Pendências externas que seguram itens:** credencial do Domicílio Judicial; chave do OpenRouter (itens de IA); planilha e export do Planner reais (migrações); resposta da Projuris sobre a API oficial; termos de uso dos portais e a conversa com o Jurídico (robô); domínio e DNS com o TI (e-mail); ambiente AWS.

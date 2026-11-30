@@ -1,5 +1,28 @@
 # Roadmap de implementação (Fase 1)
 
+## Andamento (30/11/2026)
+
+**Ambiente:** o deploy em https://focojur.vercel.app (Vercel + Neon, arquivos privados, agendador pelo GitHub Actions) é **só para testes e validações** com o Jurídico; a **produção vai para a AWS** (`docs/DEPLOY-AWS.md`). Testes: 254 de unidade e integração passando.
+
+**O que entrou desde 24/11**
+- 26–27/11: **Projuris como fonte de captura**, ao lado do DJEN (`src/lib/connectors/projuris.ts`): Distribuições (processo novo, vai à Triagem) e Publicações (atualização de processo já conhecido, vira alerta). `DJEN_ENABLED` liga/desliga o DJEN.
+- 27/11: **número de processo nunca vira dois registros** (índice único parcial só pelo número, em qualquer carteira); a Triagem agrupa publicações do DJEN e do Projuris do mesmo número numa linha só.
+- 27/11: **alerta nunca repete** (mesmo processo, data e texto, e mesma publicação vinda de fontes diferentes); alerta de processo que já tem tarefa aberta oferece **atualizar a tarefa existente** ou criar outra; o painel do alerta traz "O que chegou de novo" (ato, órgão, partes, pontos de atenção, teor e atualizações anteriores).
+- 27/11: ambiente de testes na nuvem no ar; DJEN funciona de função em São Paulo (o CNJ recusa IPs dos EUA).
+- 30/11: **perfis e permissões**: admin master (única que altera outros admins; ninguém altera a master), admin comum só mexe em advogado(a) e leitura, tela de Usuários com edição; advogado(a) vê e edita Listas oficiais, Importação, Feriados e Monitoramento, sem Usuários, Auditoria, Modelos de IA e Custos de IA.
+- 30/11: **Auditoria** mostra de quem/de quê foi cada alteração; ações manuais de coleta, saída do sistema e tentativas negadas também são registradas.
+- 30/11: **defeito do conector do Projuris corrigido**: a API devolve em ordem crescente de id e ignora `sort`, então o registro novo fica na última página; a versão anterior nunca mais trouxe nada novo depois da primeira captura. Agora o conector acha a última página e volta até o cursor.
+
+**Pendências novas e decisões em aberto**
+- Na AWS (produção): worker contínuo para as rotinas, SES (e-mail do sistema, com domínio e DNS), S3, backup do RDS. Na Vercel essas rotinas rodam de forma irregular e o e-mail não funciona; não é bloqueio, porque lá é só teste.
+- DataJud: nunca entregou dado real (o CNJ respondeu 429); a rotina na nuvem de testes fica presa por causa do limite de 5 minutos.
+- Robô de portais: a conversa com o Jurídico (semana de 07/12) vai definir portais e escopo; a ideia é rodar pelo menos 4 vezes ao dia, com um login por portal (credenciais virão por variáveis de ambiente). Isso exige revisar a regra 4 do projeto ("só consulta pública"), que **não foi alterada**.
+- Projuris: o contrato não prevê API; perguntar sobre a API oficial e sobre "Novos processos 1ª instância" (não contratado). A rota que usamos não é documentada.
+- Zerar e recarregar o banco antes da homologação; capacitação do Jurídico; linha do tempo do Planner (opcional).
+- Chave do OpenRouter ainda não configurada (itens de IA dependem dela).
+
+A lista de trabalho completa, com o progresso por tarefa, está em `docs/cronograma.md` (seção "Andamento e ajustes (30/11/2026)").
+
 ## Andamento (23/11/2026)
 
 | Marco | Situação |

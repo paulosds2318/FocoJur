@@ -2,10 +2,10 @@ node_modules
 .next
 .env
 .env.local
-storage/
+/storage/
 *.log
-logs/
-test-results/
+/logs/
+/test-results/
 *.tsbuildinfo
 playwright-report/
 .DS_Store

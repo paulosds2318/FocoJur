@@ -6,6 +6,7 @@ import { task } from '@/db/schema/task';
 import { lookup } from '@/db/schema/lookups';
 import { audit } from '@/lib/audit';
 import { normalizeCaseNumber } from '@/lib/case-number';
+import { sameUpdateText } from '@/lib/same-update';
 import { addBusinessDays, addCalendarDays, addDays, todayInSaoPaulo } from '@/lib/deadlines';
 import { markAccepted, runAiTask } from '@/lib/ai';
 import { canonicalOption, optionLines } from '@/lib/ai/options';
@@ -43,6 +44,14 @@ export async function ingestMovement(i: {
     const [same] = await db.select({ id: movement.id }).from(movement)
       .where(and(eq(movement.caseId, caseId), eq(movement.rawText, i.rawText), sql`(${movement.occurredAt} at time zone 'America/Sao_Paulo')::date = (${i.occurredAt.toISOString()}::timestamptz at time zone 'America/Sao_Paulo')::date`)).limit(1);
     if (same) return { id: same.id, created: false, linked: true };
+    // a mesma publicação vinda de outra fonte (DJEN x Projuris) tem cabeçalho diferente: compara o corpo do ato, num dia de folga
+    const day = i.occurredAt.toISOString().slice(0, 10);
+    const near = await db.select({ id: movement.id, rawText: movement.rawText }).from(movement).where(and(
+      eq(movement.caseId, caseId),
+      sql`(${movement.occurredAt} at time zone 'America/Sao_Paulo')::date between (${day}::date - 1) and (${day}::date + 1)`,
+    ));
+    const twin = near.find((m) => m.rawText && sameUpdateText(m.rawText, i.rawText));
+    if (twin) return { id: twin.id, created: false, linked: true };
   }
   const [row] = await db
     .insert(movement)

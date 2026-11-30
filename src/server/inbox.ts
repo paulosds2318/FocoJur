@@ -59,6 +59,9 @@ export async function addInboxItem(input: {
     }
   }
   const dup = await findDuplicate(number);
+  // o número já espera a decisão (ou foi decidido) na Triagem: não cria outra linha "possível duplicado" para ele; só
+  // processo já cadastrado vira "possível duplicado" (RF-11)
+  if (dup?.itemId && input.source !== 'import') return { ok: true as const, id: dup.itemId, duplicate: true, skipped: true, grouped: false };
   const [row] = await db
     .insert(inboxItem)
     .values({

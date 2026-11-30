@@ -23,10 +23,11 @@ import type { Connector, ConnectorContext, InboxItemInput, MovementInput, RawIte
  */
 const GATEWAY = process.env.PROJURIS_GATEWAY_URL ?? 'https://empresas-gateway.projuris.com.br/api';
 const PAGE_SIZE = Number(process.env.PROJURIS_PAGE_SIZE ?? 50);
-const MAX_PAGES_DIST = Number(process.env.PROJURIS_MAX_PAGES ?? 20); // segurança: nunca varre a conta inteira numa rodada só
+const MAX_PAGES_DIST = Number(process.env.PROJURIS_MAX_PAGES ?? 80); // segurança: nunca varre a conta inteira numa rodada só
 // Publicações têm muito mais volume (acervo já na casa de 13 mil); a primeira captura precisa de mais páginas para achar,
 // nas mais recentes, as que batem com processo já monitorado. Rodadas seguintes param cedo (acham o cursor rapidinho).
-const MAX_PAGES_PUB = Number(process.env.PROJURIS_MAX_PAGES_PUBLICACAO ?? 300);
+const MAX_PAGES_PUB = Number(process.env.PROJURIS_MAX_PAGES_PUBLICACAO ?? 700);
+const MAX_PAGE_PROBE = 8192; // teto da busca pela última página (nunca passa de ~13 requisições)
 const REQUEST_GAP_MS = Number(process.env.PROJURIS_REQUEST_GAP_MS ?? 1000);
 
 function tenantFrom(url: string | undefined) {
@@ -100,27 +101,90 @@ export function opposingParty(partes: string | undefined | null): string | null 
   return null;
 }
 
-async function fetchDistribuicoes(headers: HeadersInit, ctx: ConnectorContext, lastId: number | null) {
-  const items: Distribuicao[] = [];
-  let maxId = lastId ?? 0;
+type PageResult<T> = { ok: true; batch: T[] } | { ok: false; status: number };
+
+function pager<T>(route: string, headers: HeadersInit, ctx: ConnectorContext) {
+  let first = true;
+  return async (page: number): Promise<PageResult<T>> => {
+    if (!first && ctx.fetchFn === fetch) await new Promise((r) => setTimeout(r, REQUEST_GAP_MS));
+    first = false;
+    const qs = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), sort: 'id,asc' });
+    const res = await ctx.fetchFn(`${GATEWAY}/${route}/pageable?${qs}`, { headers, signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, batch: ((await res.json()) as { content?: T[] }).content ?? [] };
+  };
+}
+
+/**
+ * O Projuris ignora o `sort` e devolve em ordem CRESCENTE de id: o que chegou agora fica na ÚLTIMA página (descoberto em
+ * 30/11/2026: a versão anterior lia da página 0 achando que era a mais nova, parava ao ver um id menor que o cursor e, desde
+ * a primeira captura, nunca mais trouxe nada). Sem cursor lê tudo, da página 0 até `maxPages`; com cursor acha a última página
+ * e volta de página em página até passar do cursor. `keep` filtra cedo (o cursor avança por tudo o que foi lido).
+ */
+async function readNewer<T extends { id: number }>(
+  get: (page: number) => Promise<PageResult<T>>, lastId: number | null, maxPages: number, label: string, keep: (it: T) => boolean = () => true,
+) {
+  const items: T[] = [];
   const errors: string[] = [];
-  for (let page = 0; page < MAX_PAGES_DIST; page++) {
-    if (page > 0 && ctx.fetchFn === fetch) await new Promise((r) => setTimeout(r, REQUEST_GAP_MS));
-    const qs = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), sort: 'id,desc' });
-    const res = await ctx.fetchFn(`${GATEWAY}/distribuicao/pageable?${qs}`, { headers, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) { errors.push(`Projuris: distribuições HTTP ${res.status} (página ${page})`); break; }
-    const json = (await res.json()) as { content?: DistribuicaoRaw[] };
-    const batch = json.content ?? [];
-    if (!batch.length) break;
-    let stop = false;
+  let maxId = lastId ?? 0;
+  const fail = (page: number, status: number) => { errors.push(`Projuris: ${label} HTTP ${status} (página ${page})`); return { items, maxId, errors }; };
+  const take = (batch: T[]) => {
     for (const it of batch) {
-      if (lastId !== null && it.id <= lastId) { stop = true; break; }
-      items.push({ ...it, _kind: 'distribuicao' } as Distribuicao);
+      if (lastId !== null && it.id <= lastId) continue;
       if (it.id > maxId) maxId = it.id;
+      if (keep(it)) items.push(it);
     }
-    if (stop || batch.length < PAGE_SIZE) break;
+  };
+
+  if (lastId === null) {
+    for (let page = 0; page < maxPages; page++) {
+      const r = await get(page);
+      if (!r.ok) return fail(page, r.status);
+      take(r.batch);
+      if (r.batch.length < PAGE_SIZE) break;
+    }
+    items.sort((a, b) => a.id - b.id);
+    return { items, maxId, errors };
   }
-  return { items: items.reverse(), maxId, errors };
+
+  // última página com dados: dobra (1, 2, 4, 8...) até passar do fim e refina por busca binária
+  const cache = new Map<number, T[]>();
+  const load = async (page: number) => {
+    const hit = cache.get(page);
+    if (hit) return hit;
+    const r = await get(page);
+    if (!r.ok) return r.status;
+    cache.set(page, r.batch);
+    return r.batch;
+  };
+  let lo = 0;
+  let hi = 1;
+  while (hi <= MAX_PAGE_PROBE) {
+    const b = await load(hi);
+    if (typeof b === 'number') return fail(hi, b);
+    if (!b.length) break;
+    lo = hi;
+    hi *= 2;
+  }
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    const b = await load(mid);
+    if (typeof b === 'number') return fail(mid, b);
+    if (b.length) lo = mid; else hi = mid;
+  }
+  for (let page = lo; page >= 0; page--) {
+    const b = await load(page);
+    if (typeof b === 'number') return fail(page, b);
+    take(b);
+    if (b.length && Math.min(...b.map((x) => x.id)) <= lastId) break; // esta página já tem o que foi visto: as de trás também
+  }
+  items.sort((a, b) => a.id - b.id);
+  return { items, maxId, errors };
+}
+
+async function fetchDistribuicoes(headers: HeadersInit, ctx: ConnectorContext, lastId: number | null) {
+  const r = await readNewer<DistribuicaoRaw>(pager('distribuicao', headers, ctx), lastId, MAX_PAGES_DIST, 'distribuições');
+  return { items: r.items.map((it) => ({ ...it, _kind: 'distribuicao' }) as Distribuicao), maxId: r.maxId, errors: r.errors };
 }
 
 async function fetchPublicacoes(headers: HeadersInit, ctx: ConnectorContext, lastId: number | null) {
@@ -128,29 +192,11 @@ async function fetchPublicacoes(headers: HeadersInit, ctx: ConnectorContext, las
   // também olha os que ainda esperam a Triagem (Caixa de entrada): uma atualização chegando nesse meio tempo não se perde
   const pending = new Set((ctx.pendingNumbers ?? []).map(normalizeCaseNumber));
   const firstRun = lastId === null;
-  const items: Publicacao[] = [];
-  let maxId = lastId ?? 0;
-  const errors: string[] = [];
-  if (monitored.size === 0 && pending.size === 0) return { items, maxId, errors }; // nada para procurar
-  for (let page = 0; page < MAX_PAGES_PUB; page++) {
-    if (page > 0 && ctx.fetchFn === fetch) await new Promise((r) => setTimeout(r, REQUEST_GAP_MS));
-    const qs = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), sort: 'id,desc' });
-    const res = await ctx.fetchFn(`${GATEWAY}/publicacao/pageable?${qs}`, { headers, signal: AbortSignal.timeout(30_000) });
-    if (!res.ok) { errors.push(`Projuris: publicações HTTP ${res.status} (página ${page})`); break; }
-    const json = (await res.json()) as { content?: PublicacaoRaw[] };
-    const batch = json.content ?? [];
-    if (!batch.length) break;
-    let stop = false;
-    for (const it of batch) {
-      if (lastId !== null && it.id <= lastId) { stop = true; break; }
-      if (it.id > maxId) maxId = it.id;
-      const numero = normalizeCaseNumber(it.numeroProcesso ?? '');
-      if (monitored.has(numero)) items.push({ ...it, _kind: 'publicacao', _alreadyRead: firstRun, _destino: 'case' } as Publicacao);
-      else if (pending.has(numero)) items.push({ ...it, _kind: 'publicacao', _alreadyRead: firstRun, _destino: 'pending' } as Publicacao);
-    }
-    if (stop || batch.length < PAGE_SIZE) break;
-  }
-  return { items: items.reverse(), maxId, errors };
+  if (monitored.size === 0 && pending.size === 0) return { items: [] as Publicacao[], maxId: lastId ?? 0, errors: [] as string[] }; // nada para procurar
+  const numeroDe = (it: PublicacaoRaw) => normalizeCaseNumber(it.numeroProcesso ?? '');
+  const r = await readNewer<PublicacaoRaw>(pager('publicacao', headers, ctx), lastId, MAX_PAGES_PUB, 'publicações', (it) => monitored.has(numeroDe(it)) || pending.has(numeroDe(it)));
+  const items = r.items.map((it) => ({ ...it, _kind: 'publicacao', _alreadyRead: firstRun, _destino: monitored.has(numeroDe(it)) ? 'case' : 'pending' }) as Publicacao);
+  return { items, maxId: r.maxId, errors: r.errors };
 }
 
 export const projuris: Connector = {

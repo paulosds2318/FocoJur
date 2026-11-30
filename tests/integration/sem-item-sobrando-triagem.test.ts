@@ -86,3 +86,21 @@ describe('addInboxItem: DJEN e Projuris para o mesmo processo entram na MESMA li
     expect(pubs.map((p) => p.id).sort()).toEqual([`${TAG}-pub-djen`, `${TAG}-pub-projuris`].sort());
   });
 });
+
+describe('addInboxItem: número que já espera na Triagem não ganha outra linha', () => {
+  it('uma distribuição (sem publicações) para um número já aberto na Triagem não cria "possível duplicado"', async () => {
+    const { addInboxItem } = await import('@/server/inbox');
+    const { db } = await import('@/db');
+    const { inboxItem } = await import('@/db/schema/inbox');
+    const { cases } = await import('@/db/schema/case');
+    const { movement } = await import('@/db/schema/movement');
+    await db.delete(movement).where(like(movement.externalId, `${TAG}%`));
+    await db.delete(inboxItem).where(eq(inboxItem.caseNumber, NUM));
+    await db.delete(cases).where(eq(cases.number, NUM));
+    const a = await addInboxItem({ source: 'djen_term', caseNumber: NUM, externalId: `${TAG}-dist-a`, parsed: {} });
+    expect(a.ok).toBe(true);
+    const b = await addInboxItem({ source: 'projuris_api', caseNumber: NUM, externalId: `${TAG}-dist-b`, parsed: {} });
+    expect(b).toMatchObject({ ok: true, skipped: true, duplicate: true, id: a.ok ? a.id : undefined });
+    expect(await db.select().from(inboxItem).where(eq(inboxItem.caseNumber, NUM))).toHaveLength(1);
+  });
+});

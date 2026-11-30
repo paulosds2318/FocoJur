@@ -17,7 +17,10 @@ const PARTES = 'Nome: LETICIA PEREIRA LIRA; Relação: AUTOR; CNPJ: 11943195641;
 const CTX_BASE = { terms: [{ id: 't1', term: 'FOCO ALUGUEL DE CARROS', kind: 'name', document: null }], rejectedNames: [] } as unknown as ConnectorContext;
 const NUM = normalizeCaseNumber('1002940-89.2026.8.13.0027');
 
-/** Mock mínimo do login + das duas listas (distribuição e publicação), controlável por página. */
+/**
+ * Mock do login + das duas listas, fiel ao Projuris real (descoberto em 30/11/2026): ordem CRESCENTE de id, o parâmetro `sort`
+ * é ignorado e a paginação vem de `page`/`size`. Os registros novos ficam na ÚLTIMA página.
+ */
 function mockFetch({ dist = [], pub = [] }: { dist?: unknown[]; pub?: unknown[] }) {
   return vi.fn(async (url: string, init?: RequestInit) => {
     if (url.includes('/authentication-service/authenticate')) {
@@ -27,11 +30,13 @@ function mockFetch({ dist = [], pub = [] }: { dist?: unknown[]; pub?: unknown[] 
     }
     if (url.includes('/distribuicao/pageable')) {
       const page = Number(new URL(url).searchParams.get('page'));
-      return new Response(JSON.stringify({ content: page === 0 ? dist : [] }), { status: 200 });
+      const size = Number(new URL(url).searchParams.get('size'));
+      return new Response(JSON.stringify({ content: dist.slice(page * size, page * size + size) }), { status: 200 });
     }
     if (url.includes('/publicacao/pageable')) {
       const page = Number(new URL(url).searchParams.get('page'));
-      return new Response(JSON.stringify({ content: page === 0 ? pub : [] }), { status: 200 });
+      const size = Number(new URL(url).searchParams.get('size'));
+      return new Response(JSON.stringify({ content: pub.slice(page * size, page * size + size) }), { status: 200 });
     }
     throw new Error('url inesperada: ' + url);
   });
@@ -49,10 +54,10 @@ describe('conector Projuris — Distribuições (processo novo)', () => {
     expect(opposingParty(undefined)).toBeNull();
   });
 
-  it('faz login e traz só distribuições mais novas que o cursor, parando quando acha uma já vista', async () => {
+  it('faz login e traz só distribuições mais novas que o cursor', async () => {
     const fetchFn = mockFetch({ dist: [
-      { id: 300, numeroProcesso: '1002940-89.2026.8.13.0027', ignorada: false, valorCausa: 1000, classeNatureza: 'PROCEDIMENTO COMUM', partes: PARTES, dataDistribuicao: '2026-02-19', tribunal: { nome: 'TJMG' }, uf: { uf: 'MG' }, comarca: { nome: 'Betim' } },
       { id: 250, numeroProcesso: '0042053-10.2026.8.04.1000', ignorada: false, partes: PARTES },
+      { id: 300, numeroProcesso: '1002940-89.2026.8.13.0027', ignorada: false, valorCausa: 1000, classeNatureza: 'PROCEDIMENTO COMUM', partes: PARTES, dataDistribuicao: '2026-02-19', tribunal: { nome: 'TJMG' }, uf: { uf: 'MG' }, comarca: { nome: 'Betim' } },
     ] });
     const ctx = { fetchFn, monitoredNumbers: [], pendingNumbers: [] } as unknown as ConnectorContext;
     const r = await projuris.fetchSince(JSON.stringify({ dist: 250, pub: null }), ctx); // já vimos até o id 250: só o 300 é novo
@@ -64,6 +69,25 @@ describe('conector Projuris — Distribuições (processo novo)', () => {
     expect(inbox).toMatchObject({ source: 'projuris_api', caseNumber: NUM, externalId: 'projuris:dist:300' });
     expect(inbox?.parsed).toMatchObject({ portfolio: 'civil', court: 'TJMG', state: 'MG', city: 'Betim', plaintiff: 'LETICIA PEREIRA LIRA', claimValue: 1000, details: 'PROCEDIMENTO COMUM', distributedAt: '2026-02-19' });
     expect(inbox?.parsed?.obtainedBy).toMatch(/Distribuição capturada do Projuris \(nº 300\)/);
+  });
+
+  it('REGRESSÃO 30/11/2026: lista crescente com várias páginas, o novo está na última e o cursor é maior que todos os ids da primeira', async () => {
+    const dist = Array.from({ length: 120 }, (_, i) => ({ id: 1000 + i, numeroProcesso: `${String(1000000 + i).padStart(7, '0')}-89.2026.8.13.0027`, partes: PARTES }));
+    const ctx = (fetchFn: ReturnType<typeof mockFetch>) => ({ fetchFn, monitoredNumbers: [], pendingNumbers: [] }) as unknown as ConnectorContext;
+
+    const f1 = mockFetch({ dist });
+    const r1 = await projuris.fetchSince(JSON.stringify({ dist: 1099, pub: null }), ctx(f1)); // viu até o 1099: só 1100..1119 são novos
+    expect(r1.items.map((i) => (i as { id: number }).id)).toEqual(Array.from({ length: 20 }, (_, i) => 1100 + i));
+    expect(JSON.parse(r1.nextCursor!)).toMatchObject({ dist: 1119 });
+    // não varre a conta inteira: acha a última página e volta só até o cursor
+    expect(f1.mock.calls.filter(([u]) => String(u).includes('/distribuicao/')).length).toBeLessThanOrEqual(5);
+
+    const r2 = await projuris.fetchSince(JSON.stringify({ dist: 1119, pub: null }), ctx(mockFetch({ dist }))); // nada novo
+    expect(r2.items).toHaveLength(0);
+    expect(JSON.parse(r2.nextCursor!)).toMatchObject({ dist: 1119 });
+
+    const r3 = await projuris.fetchSince(JSON.stringify({ dist: 1110, pub: null }), ctx(mockFetch({ dist: [...dist, { id: 1120, numeroProcesso: '4238264-20.2026.8.26.0100', partes: PARTES }] })));
+    expect(r3.items.map((i) => (i as { id: number }).id)).toEqual([1111, 1112, 1113, 1114, 1115, 1116, 1117, 1118, 1119, 1120]);
   });
 
   it('a Foco precisa aparecer de verdade nas partes (RF-104, mesma checagem do DJEN)', () => {
@@ -152,6 +176,16 @@ describe('conector Projuris — Publicações (atualização de processo já con
     const inbox = projuris.toInbox!(item, ctx);
     expect(inbox).toMatchObject({ source: 'projuris_api', caseNumber: NUM, externalId: 'projuris:pub-item:901' });
     expect((inbox?.payload as { publications: { texto: string }[] }).publications[0].texto).toBe('Texto da intimação.');
+  });
+
+  it('REGRESSÃO 30/11/2026: publicação nova na última página aparece, e o cursor avança por tudo o que foi lido', async () => {
+    const outros = Array.from({ length: 140 }, (_, i) => publicacao({ id: 5000 + i, numeroProcesso: '9999999-99.2026.8.00.0000' }));
+    const pub = [...outros, publicacao({ id: 5140, descricao: 'Nova atualização.' }), publicacao({ id: 5141, numeroProcesso: '8888888-88.2026.8.00.0000' })];
+    const ctx = { fetchFn: mockFetch({ pub }), monitoredNumbers: [NUM], pendingNumbers: [] } as unknown as ConnectorContext;
+    const r = await projuris.fetchSince(JSON.stringify({ dist: 999999, pub: 5100 }), ctx);
+    expect(r.items.map((i) => (i as { id: number }).id)).toEqual([5140]);
+    expect(JSON.parse(r.nextCursor!)).toMatchObject({ pub: 5141 }); // avança também pelas que não eram de processo nosso
+    expect(projuris.toMovement!(r.items[0], ctx)).toMatchObject({ externalId: 'projuris:pub:5140', rawText: 'Nova atualização.' });
   });
 
   it('processo que não bate com monitorado nem pendente é ignorado', async () => {

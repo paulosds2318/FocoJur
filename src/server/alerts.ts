@@ -32,7 +32,7 @@ const columns = () => ({
   groupedWith: movement.groupedWith,
   // um alerta por processo: quantas atualizações pendentes o processo tem e desde quando o primeiro alerta espera
   groupCount: sql<number>`case when ${movement.caseId} is null then 1 else (select count(*)::int from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending') end`,
-  firstArrivedAt: sql<Date>`case when ${movement.caseId} is null then ${movement.createdAt} else coalesce((select min(g.created_at) from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending'), ${movement.createdAt}) end`,
+  firstArrivedAt: sql<Date>`case when ${movement.caseId} is null then ${movement.createdAt} else coalesce((select min(g.created_at) from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending'), ${movement.createdAt}) end`.mapWith((v: string | Date) => new Date(v)), // o driver devolve texto em SQL cru
   taskId: sql<string | null>`${task('id')}`, taskTitle: sql<string | null>`${task('title')}`,
   taskDue: sql<string | null>`${task('due_date')}`, taskInternalDue: sql<string | null>`${task('internal_due_date')}`,
 });

@@ -50,3 +50,15 @@ describe('Alertas: um alerta por processo, com as atualizações novas agrupadas
     expect((await alertTotals()).pending).toBe(antes);
   });
 });
+
+describe('Alertas: tipos que a tela usa', () => {
+  it('firstArrivedAt e arrivedAt chegam como Date (a tela chama toLocaleDateString)', async () => {
+    const { listAlerts } = await import('@/server/alerts');
+    const { rows } = await listAlerts({ view: 'pending' }, { page: 1 });
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(r.arrivedAt).toBeInstanceOf(Date);
+      expect(r.firstArrivedAt).toBeInstanceOf(Date);
+    }
+  });
+});

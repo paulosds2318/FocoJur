@@ -46,7 +46,8 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
 
   // painel: o alerta escolhido; se ele saiu da fila (foi decidido) ou nada foi escolhido, abre o próximo da lista
   const wanted = one(sp.item);
-  const sel = rows.find((r) => r.id === wanted) ?? (view === 'pending' || !wanted ? rows[0] : null) ?? (wanted ? await getAlert(wanted) : null);
+  // item pedido: na lista; senão busca direto (atualização agrupada dentro de outro alerta, ou já tratada); sem pedido, o primeiro
+  const sel = (wanted ? rows.find((r) => r.id === wanted) ?? (await getAlert(wanted)) : null) ?? (view === 'pending' || !wanted ? rows[0] : null);
   const history = sel ? await alertHistory(sel.id) : [];
   const detail = sel ? describeUpdate(sel.rawText, sel.title) : null;
   // histórico dos alertas do processo (pendentes e já tratados), do mais recente ao mais antigo

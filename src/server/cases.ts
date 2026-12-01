@@ -258,8 +258,8 @@ export async function closeCase(actorId: string, id: string, closingReasonId: st
 }
 
 export async function reopenCase(actorId: string, id: string) {
-  await db.update(cases).set({ closingReasonId: null, closedAt: null }).where(eq(cases.id, id));
-  await audit({ actorId, entity: 'case', entityId: id, action: 'update', diff: { after: { closedAt: null } } });
+  await db.update(cases).set({ closingReasonId: null, closedAt: null, monitoring: true }).where(eq(cases.id, id)); // reabrir religa o monitoramento
+  await audit({ actorId, entity: 'case', entityId: id, action: 'update', diff: { after: { closedAt: null, monitoring: true } } });
 }
 
 export async function setMonitoring(actorId: string, id: string, on: boolean) {

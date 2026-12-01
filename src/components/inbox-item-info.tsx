@@ -35,7 +35,7 @@ export function InboxItemInfo({ item, aiActions, children }: { item: Item; aiAct
           <div className="mt-2 flex max-h-72 flex-col gap-2.5 overflow-auto">
             {pubs.map((pb) => (
               <div key={pb.id} className="rounded-lg border border-border bg-surface p-2.5 text-[13px]">
-                <div className="flex flex-wrap items-center justify-between gap-2"><strong>{pb.tipo}</strong><span className="text-text-muted">{pb.data ? new Date(pb.data).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : ''}{pb.orgao ? ` · ${pb.orgao}` : ''}</span></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><strong>{pb.tipo}{pb.repetidas?.length ? <span className="badge b-yel ml-2" title="O Projuris mandou a mesma publicação mais de uma vez (uma por parte). Ela aparece só uma vez aqui.">recebida {pb.repetidas.length + 1}×</span> : null}</strong><span className="text-text-muted">{pb.data ? new Date(pb.data).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : ''}{pb.orgao ? ` · ${pb.orgao}` : ''}</span></div>
                 <p className="mt-1 leading-normal text-soft">{pb.texto.slice(0, 600)}{pb.texto.length > 600 ? '…' : ''}</p>
                 {pb.link && <a className="font-bold" href={pb.link} target="_blank" rel="noreferrer">Abrir no diário</a>}
               </div>

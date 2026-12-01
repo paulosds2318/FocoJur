@@ -20,6 +20,7 @@ async function limpa() {
   const { inboxItem } = await import('@/db/schema/inbox');
   await db.delete(movement).where(like(movement.externalId, `${TAG}%`));
   await db.delete(inboxItem).where(like(inboxItem.externalId, `${TAG}%`));
+  await db.delete(inboxItem).where(eq(inboxItem.caseNumber, NUM));
   await db.delete(cases).where(eq(cases.number, NUM));
 }
 beforeAll(limpa);
@@ -66,6 +67,11 @@ describe('addInboxItem: DJEN e Projuris para o mesmo processo entram na MESMA li
     const { addInboxItem } = await import('@/server/inbox');
     const { db } = await import('@/db');
     const { inboxItem } = await import('@/db/schema/inbox');
+    const { cases } = await import('@/db/schema/case');
+    const { movement } = await import('@/db/schema/movement');
+    await db.delete(movement).where(like(movement.externalId, `${TAG}%`));
+    await db.delete(inboxItem).where(eq(inboxItem.caseNumber, NUM));
+    await db.delete(cases).where(eq(cases.number, NUM)); // processo novo: ainda não cadastrado
 
     const djen = await addInboxItem({
       source: 'djen_term', caseNumber: NUM, externalId: `${TAG}-djen-item`,
@@ -102,5 +108,24 @@ describe('addInboxItem: número que já espera na Triagem não ganha outra linha
     const b = await addInboxItem({ source: 'projuris_api', caseNumber: NUM, externalId: `${TAG}-dist-b`, parsed: {} });
     expect(b).toMatchObject({ ok: true, skipped: true, duplicate: true, id: a.ok ? a.id : undefined });
     expect(await db.select().from(inboxItem).where(eq(inboxItem.caseNumber, NUM))).toHaveLength(1);
+  });
+});
+
+describe('addInboxItem: número que já é processo não aparece em lugar nenhum (captura automática)', () => {
+  it('Projuris/DJEN de processo cadastrado não cria linha na Triagem; entrada manual ainda avisa', async () => {
+    const { addInboxItem } = await import('@/server/inbox');
+    const { db } = await import('@/db');
+    const { inboxItem } = await import('@/db/schema/inbox');
+    const { cases } = await import('@/db/schema/case');
+    await db.delete(inboxItem).where(eq(inboxItem.caseNumber, NUM));
+    await db.delete(cases).where(eq(cases.number, NUM));
+    await db.insert(cases).values({ number: NUM, portfolio: 'civil', monitoring: true });
+    expect(await addInboxItem({ source: 'projuris_api', caseNumber: NUM, externalId: `${TAG}-ja-a`, parsed: {} })).toMatchObject({ ok: true, skipped: true });
+    expect(await addInboxItem({ source: 'djen_term', caseNumber: NUM, externalId: `${TAG}-ja-b`, parsed: {} })).toMatchObject({ ok: true, skipped: true });
+    expect(await db.select().from(inboxItem).where(eq(inboxItem.caseNumber, NUM))).toHaveLength(0);
+    await addInboxItem({ source: 'manual', caseNumber: NUM, parsed: {} });
+    const rows = await db.select().from(inboxItem).where(eq(inboxItem.caseNumber, NUM));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe('possible_duplicate');
   });
 });

@@ -7,6 +7,7 @@ import { cases } from '@/db/schema/case';
 import { importBatch, inboxItem } from '@/db/schema/inbox';
 import { audit } from '@/lib/audit';
 import { normalizeCaseNumber } from '@/lib/case-number';
+import { sameUpdateText } from '@/lib/same-update';
 import { mapHeaders, rowToRecord, type CaseRecord } from '@/lib/migration/spreadsheet';
 import { caseFormSchema, createCase } from './cases';
 import { withRiskFormula } from './risk';
@@ -30,7 +31,25 @@ export async function findDuplicate(number: string, exceptItemId?: string) {
 }
 
 /** Publicação do diário guardada no item da caixa até a advogada confirmar o processo. */
-export type Publication = { id: string; data: string; tipo: string; orgao: string; texto: string; link: string };
+export type Publication = { id: string; data: string; tipo: string; orgao: string; texto: string; link: string;
+  /** ids de cópias idênticas recebidas (o Projuris manda a mesma publicação uma vez por parte): não viram linha nova, só marcam esta */
+  repetidas?: string[];
+};
+
+/** O Projuris manda a mesma publicação mais de uma vez (ids diferentes, um por parte): fica uma só por data + texto, e a
+ * cópia não some em silêncio — o id dela entra em `repetidas` e a tela mostra "recebida N vezes". */
+export function uniquePublications(list: Publication[]): Publication[] {
+  const out: Publication[] = [];
+  for (const p of list) {
+    const dia = (p.data ?? '').slice(0, 10);
+    const o = out.find((x) => x.id === p.id || (x.data ?? '').slice(0, 10) === dia && (x.texto === p.texto || sameUpdateText(x.texto ?? '', p.texto ?? '')));
+    if (!o) { out.push({ ...p, repetidas: [...(p.repetidas ?? [])] }); continue; }
+    const jaTem = new Set([o.id, ...(o.repetidas ?? [])]);
+    const novos = [p.id, ...(p.repetidas ?? [])].filter((id) => !jaTem.has(id));
+    if (novos.length) o.repetidas = [...(o.repetidas ?? []), ...novos];
+  }
+  return out.map((p) => (p.repetidas?.length ? p : { ...p, repetidas: undefined }));
+}
 
 /** RF-11: duplicado pelo número normalizado. Retorna o item criado e se foi marcado como duplicado. */
 export async function addInboxItem(input: {
@@ -47,20 +66,26 @@ export async function addInboxItem(input: {
   // qualquer uma das duas fontes** (27/11/2026): se o DJEN já tem um item aberto pra esse número e o Projuris traz uma
   // atualização, ela entra junto, não vira uma segunda linha "possível duplicado" na Triagem
   const pubs = (input.payload as { publications?: Publication[] } | undefined)?.publications;
+  if (pubs?.length) input = { ...input, payload: { ...(input.payload as object), publications: uniquePublications(pubs) } };
   if ((input.source === 'djen_term' || input.source === 'projuris_api') && pubs?.length) {
     const [open] = await db.select().from(inboxItem)
       .where(and(eq(inboxItem.caseNumber, number), inArray(inboxItem.source, ['djen_term', 'projuris_api']), inArray(inboxItem.status, ['new', 'in_review', 'possible_duplicate']))).limit(1);
     if (open) {
       const cur = (open.payload ?? {}) as { publications?: Publication[] };
-      const have = new Set((cur.publications ?? []).map((p) => p.id));
-      const novas = pubs.filter((p) => !have.has(p.id));
-      if (novas.length) await db.update(inboxItem).set({ payload: { ...cur, publications: [...(cur.publications ?? []), ...novas] } }).where(eq(inboxItem.id, open.id));
+      const antes = cur.publications ?? [];
+      const todas = uniquePublications([...antes, ...pubs]);
+      const mudou = JSON.stringify(todas) !== JSON.stringify(antes);
+      const novas = mudou ? todas : [];
+      if (mudou) await db.update(inboxItem).set({ payload: { ...cur, publications: todas } }).where(eq(inboxItem.id, open.id));
       return { ok: true as const, id: open.id, duplicate: false, skipped: true, grouped: novas.length > 0 };
     }
   }
   const dup = await findDuplicate(number);
   // o número já espera a decisão (ou foi decidido) na Triagem: não cria outra linha "possível duplicado" para ele; só
   // processo já cadastrado vira "possível duplicado" (RF-11)
+  // captura automática de um número que JÁ é processo cadastrado: não aparece em lugar nenhum (a atualização dele vai
+  // para Alertas como andamento; a distribuição repetida não vira linha na Triagem). Só entrada manual/planilha avisa.
+  if (dup?.caseId && ['projuris_api', 'djen_term', 'domicilio'].includes(input.source)) return { ok: true as const, id: null, duplicate: true, skipped: true, grouped: false };
   if (dup?.itemId && input.source !== 'import') return { ok: true as const, id: dup.itemId, duplicate: true, skipped: true, grouped: false };
   const [row] = await db
     .insert(inboxItem)

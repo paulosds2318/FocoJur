@@ -49,7 +49,9 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
   const sel = rows.find((r) => r.id === wanted) ?? (view === 'pending' || !wanted ? rows[0] : null) ?? (wanted ? await getAlert(wanted) : null);
   const history = sel ? await alertHistory(sel.id) : [];
   const detail = sel ? describeUpdate(sel.rawText, sel.title) : null;
-  const previous = sel?.caseId ? (await listCaseMovements(sel.caseId)).filter((m) => m.id !== sel.id).slice(0, 3) : [];
+  // histórico dos alertas do processo (pendentes e já tratados), do mais recente ao mais antigo
+  const timeline = sel?.caseId ? (await listCaseMovements(sel.caseId)).slice(0, 30) : [];
+  const novos = timeline.filter((m) => m.status === 'pending').length;
   const openTasks =sel?.caseId && sel.status === 'pending' ? await openTasksForAlert(sel.caseId) : [];
 
   const chip = (on: boolean) => `inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${on ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`;
@@ -69,7 +71,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
       <header className="flex flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Alertas</h1>
         <p className="text-[15px] text-text-muted">
-          Cada publicação ou movimentação de processo já cadastrado é um alerta. Ele fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (o alerta vira lido) ou ignorar com motivo.
+          Cada processo já cadastrado tem um alerta só: se chega outra atualização dele enquanto o alerta espera, ela entra no mesmo alerta (marcado como "chegou novo") e o histórico fica dentro dele. O alerta fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (o alerta vira lido) ou ignorar com motivo.
           Em <strong>Tratados</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam na Triagem.
         </p>
       </header>
@@ -138,10 +140,11 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                         <span className="text-sm font-extrabold text-text">{r.caseId ? formatCaseNumber(r.caseNumber ?? '') : (r.title ?? 'Sem processo vinculado')}</span>
                         {view !== 'pending' && <span className={`badge ${st.cls}`}>{st.label}</span>}
                         {!r.caseId && <span className="badge b-red">Sem processo</span>}
+                        {view === 'pending' && r.groupCount > 1 && <span className="badge b-yel">Chegou novo · {r.groupCount} atualizações</span>}
                       </span>
                       <span className="text-[13px] leading-snug text-soft">{snippet(r) || '—'}</span>
                       <span className="text-xs text-text-muted">{SOURCES[r.source]} · chegou em {dateTimeBr(r.arrivedAt)}{r.state ? ` · ${r.state}` : ''}{view !== 'pending' && r.readAt ? ` · tratado em ${dateTimeBr(r.readAt)}` : ''}</span>
-                      {r.status === 'pending' && <span className={`text-xs font-bold ${daysPending(r.arrivedAt) >= 2 ? 'text-danger' : 'text-warn'}`}>{daysPending(r.arrivedAt) === 0 ? 'Chegou hoje' : `Pendente há ${daysPending(r.arrivedAt)} ${daysPending(r.arrivedAt) === 1 ? 'dia' : 'dias'}`}</span>}
+                      {r.status === 'pending' && <span className={`text-xs font-bold ${daysPending(r.firstArrivedAt) >= 2 ? 'text-danger' : 'text-warn'}`}>{daysPending(r.firstArrivedAt) === 0 ? 'Chegou hoje' : `Pendente há ${daysPending(r.firstArrivedAt)} ${daysPending(r.firstArrivedAt) === 1 ? 'dia' : 'dias'}`}</span>}
                     </Link>
                   </li>
                 );
@@ -162,9 +165,16 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                 <span className="text-[13px] text-text-muted">{SOURCES[sel.source]} · publicado em {dateTimeBr(sel.occurredAt)}{sel.state ? ` · ${sel.state}` : ''}</span>
               </div>
 
+              {sel.status === 'pending' && sel.groupCount > 1 && (
+                <p role="status" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">
+                  Chegou novo neste processo: {sel.groupCount} atualizações aguardam decisão (a mais recente é de {dateTimeBr(sel.occurredAt)}). Decidir este alerta vale para todas elas; o histórico está abaixo.
+                </p>
+              )}
+
               {sel.status !== 'pending' && (
                 <div className="rounded-control bg-bg px-3.5 py-3 text-sm leading-normal">
                   <div className="text-xs font-extrabold text-text-muted">Decisão</div>
+                  {sel.groupedWith && <p className="text-xs font-bold text-text-muted">Tratado junto com outra atualização do mesmo processo.</p>}
                   {sel.status === 'task_created' && (
                     <p>
                       <strong>{sel.taskUpdated ? 'Tarefa existente atualizada' : 'Tarefa criada'}</strong>{sel.taskTitle ? <>: {sel.taskId ? <Link className="font-bold" href={`/tarefas/${sel.taskId}`}>{sel.taskTitle}</Link> : sel.taskTitle}</> : ''}
@@ -193,14 +203,6 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                     </div>
                   )}
                   {detail.teor && <p className="text-sm leading-normal text-soft">{detail.teor}</p>}
-                  {previous.length > 0 && (
-                    <div className="flex flex-col gap-1 border-t border-border pt-2">
-                      <div className="text-xs font-extrabold text-text-muted">Antes deste, no mesmo processo</div>
-                      <ul className="flex flex-col gap-0.5 text-[13px] text-soft">
-                        {previous.map((m) => <li key={m.id}>{dateBr(m.occurredAt.toISOString().slice(0, 10))} · {describeUpdate(m.rawText, m.title).headline}{m.status === 'pending' ? ' (pendente)' : ''}</li>)}
-                      </ul>
-                    </div>
-                  )}
                 </div>
               )}
               <div className="flex flex-col gap-1">
@@ -242,6 +244,28 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                     <DiscardBox movementId={sel.id} reasons={DISCARD_REASONS} />
                   </div>
                 </>
+              )}
+
+              {timeline.length > 1 && (
+                <div className="flex flex-col gap-2 border-t border-border pt-3">
+                  <h3 className="text-sm font-extrabold">Histórico dos alertas deste processo ({timeline.length}{novos > 0 ? ` · ${novos} pendente${novos > 1 ? 's' : ''}` : ''})</h3>
+                  <ol className="flex max-h-96 flex-col gap-2 overflow-auto">
+                    {timeline.map((m) => (
+                      <li key={m.id} className={`rounded-control border px-3 py-2 text-[13px] ${m.id === sel.id ? 'border-primary' : 'border-border'}`}>
+                        <details open={m.status === 'pending' && m.id !== sel.id}>
+                          <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+                            <strong>{dateBr(m.occurredAt.toISOString().slice(0, 10))}</strong>
+                            <span className={`badge ${(OUTCOME[m.status] ?? OUTCOME.pending).cls}`}>{m.status === 'pending' ? 'Pendente · novo' : (OUTCOME[m.status] ?? OUTCOME.pending).label}</span>
+                            {m.id === sel.id && <span className="badge b-gray">este</span>}
+                            <span className="text-soft">{describeUpdate(m.rawText, m.title).headline}</span>
+                          </summary>
+                          <p className="mt-1.5 max-h-40 overflow-auto leading-normal text-soft">{(m.aiSummary ?? m.rawText ?? '').slice(0, 900)}</p>
+                          {m.id !== sel.id && <Link className="text-xs font-bold" href={href({ item: m.id })}>Abrir esta atualização</Link>}
+                        </details>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               )}
 
               <div className="flex flex-col gap-1.5 border-t border-border pt-3">

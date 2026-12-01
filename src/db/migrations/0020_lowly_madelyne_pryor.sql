@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "inbox_open_number_uq" ON "inbox_item" USING btree ("case_number") WHERE "inbox_item"."status" in ('new','in_review');

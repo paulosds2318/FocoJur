@@ -1,4 +1,5 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { user } from './access';
 import { cases } from './case';
 
@@ -55,7 +56,12 @@ export const inboxItem = pgTable(
     caseId: uuid('case_id').references(() => cases.id),
     ...stamps,
   },
-  (t) => [index('inbox_number_idx').on(t.caseNumber), index('inbox_status_idx').on(t.status)],
+  (t) => [
+    index('inbox_number_idx').on(t.caseNumber),
+    index('inbox_status_idx').on(t.status),
+    // um número só espera triagem em UMA linha (duas capturas ao mesmo tempo não criam duplicata)
+    uniqueIndex('inbox_open_number_uq').on(t.caseNumber).where(sql`${t.status} in ('new','in_review')`),
+  ],
 );
 
 export const connectorRun = pgTable('connector_run', {

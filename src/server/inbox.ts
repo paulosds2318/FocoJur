@@ -94,7 +94,12 @@ export async function addInboxItem(input: {
       externalId: input.externalId ?? null, importBatchId: input.importBatchId ?? null,
       status: dup ? 'possible_duplicate' : 'new', duplicateOf: dup?.caseId ?? null,
     })
+    .onConflictDoNothing() // índice único: duas capturas ao mesmo tempo para o mesmo número
     .returning({ id: inboxItem.id });
+  if (!row) {
+    const [aberto] = await db.select({ id: inboxItem.id }).from(inboxItem).where(and(eq(inboxItem.caseNumber, number), inArray(inboxItem.status, ['new', 'in_review']))).limit(1);
+    return { ok: true as const, id: aberto?.id ?? null, duplicate: true, skipped: true, grouped: false };
+  }
   return { ok: true as const, id: row.id, duplicate: !!dup, skipped: false, grouped: false };
 }
 

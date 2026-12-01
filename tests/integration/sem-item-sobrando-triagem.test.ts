@@ -129,3 +129,21 @@ describe('addInboxItem: número que já é processo não aparece em lugar nenhum
     expect(rows[0].status).toBe('possible_duplicate');
   });
 });
+
+describe('addInboxItem: duas capturas ao mesmo tempo para o mesmo número novo', () => {
+  it('ficam numa linha só (índice único)', async () => {
+    const { addInboxItem } = await import('@/server/inbox');
+    const { db } = await import('@/db');
+    const { inboxItem } = await import('@/db/schema/inbox');
+    const { cases } = await import('@/db/schema/case');
+    await db.delete(inboxItem).where(eq(inboxItem.caseNumber, NUM));
+    await db.delete(cases).where(eq(cases.number, NUM));
+    const r = await Promise.all([
+      addInboxItem({ source: 'projuris_api', caseNumber: NUM, externalId: `${TAG}-c1`, parsed: {} }),
+      addInboxItem({ source: 'djen_term', caseNumber: NUM, externalId: `${TAG}-c2`, parsed: {} }),
+      addInboxItem({ source: 'projuris_api', caseNumber: NUM, externalId: `${TAG}-c3`, parsed: {} }),
+    ]);
+    expect(r.every((x) => x.ok)).toBe(true);
+    expect(await db.select().from(inboxItem).where(eq(inboxItem.caseNumber, NUM))).toHaveLength(1);
+  });
+});

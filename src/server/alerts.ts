@@ -28,14 +28,22 @@ const columns = () => ({
   sugId: sql<string | null>`${sug('id')}`, sugAct: sql<string | null>`${sug('act_type')}`, sugDays: sql<number | null>`${sug('days')}`,
   sugCount: sql<string | null>`${sug('day_count')}`, sugDue: sql<string | null>`${sug('due_date')}`, sugBasis: sql<string | null>`${sug('legal_basis')}`,
   sugConf: sql<string | null>`${sug('confidence')}`,
-  taskUpdated: sql<boolean>`${movement.updatedTaskId} is not null`,
+  taskUpdated: sql<boolean>`${movement.updatedTaskId} is not null and ${movement.groupedWith} is null`,
+  groupedWith: movement.groupedWith,
+  // um alerta por processo: quantas atualizações pendentes o processo tem e desde quando o primeiro alerta espera
+  groupCount: sql<number>`case when ${movement.caseId} is null then 1 else (select count(*)::int from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending') end`,
+  firstArrivedAt: sql<Date>`case when ${movement.caseId} is null then ${movement.createdAt} else coalesce((select min(g.created_at) from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending'), ${movement.createdAt}) end`,
   taskId: sql<string | null>`${task('id')}`, taskTitle: sql<string | null>`${task('title')}`,
   taskDue: sql<string | null>`${task('due_date')}`, taskInternalDue: sql<string | null>`${task('internal_due_date')}`,
 });
 
 function conditions(f: AlertFilters): SQL | undefined {
   const c: SQL[] = [];
-  if (f.view === 'pending') c.push(eq(movement.triageStatus, 'pending'));
+  if (f.view === 'pending') {
+    c.push(eq(movement.triageStatus, 'pending'));
+    // só a atualização mais recente de cada processo representa o alerta; as outras ficam agrupadas dentro dele
+    c.push(sql`${movement.id} = (select g.id from movement g where g.triage_status = 'pending' and coalesce(g.case_id::text, g.id::text) = coalesce("movement"."case_id"::text, "movement"."id"::text) order by g.occurred_at desc, g.id desc limit 1)`);
+  }
   if (f.view === 'handled') c.push(ne(movement.triageStatus, 'pending'));
   if (f.source) c.push(eq(movement.source, f.source as 'djen'));
   if (f.unlinked) c.push(isNull(movement.caseId));
@@ -79,7 +87,7 @@ export async function getAlert(id: string): Promise<AlertRow | null> {
 export async function alertTotals() {
   const [r] = await db
     .select({
-      pending: sql<number>`count(*) filter (where ${movement.triageStatus} = 'pending')::int`,
+      pending: sql<number>`count(distinct coalesce(${movement.caseId}::text, ${movement.id}::text)) filter (where ${movement.triageStatus} = 'pending')::int`,
       handled: sql<number>`count(*) filter (where ${movement.triageStatus} <> 'pending')::int`,
     })
     .from(movement);

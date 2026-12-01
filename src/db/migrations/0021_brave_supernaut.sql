@@ -1,0 +1,1 @@
+ALTER TABLE "movement" ADD COLUMN "grouped_with" uuid;

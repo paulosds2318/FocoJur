@@ -99,15 +99,15 @@ describe('criar tarefa a partir do andamento', () => {
   it('a linha do tempo do processo mostra o estado de cada andamento e a tarefa criada', async () => {
     const { createTaskFromMovement, listCaseMovements, markMovementsRead } = await import('@/server/movements');
     const comTarefa = await andamento('tl-tarefa');
-    const lido = await andamento('tl-lido');
-    await andamento('tl-pendente');
+    const junto = await andamento('tl-junto'); // pendente do mesmo processo: o alerta é um só, a decisão vale para os dois
     await createTaskFromMovement(adminId, comTarefa, { title: 'Contestação linha do tempo', dueDate: '2026-12-22' });
+    const lido = await andamento('tl-lido'); // chegou depois da decisão: novo alerta
     await markMovementsRead(adminId, [lido]);
     const lista = (await listCaseMovements(caseId)).filter((m) => m.rawText?.startsWith('Intimação para contestar.'));
     const por = (id: string) => lista.find((m) => m.id === id)!;
     expect(por(comTarefa)).toMatchObject({ status: 'task_created', taskTitle: 'Contestação linha do tempo', taskDue: '2026-12-22' });
     expect(por(comTarefa).taskId).toBeTruthy();
+    expect(por(junto)).toMatchObject({ status: 'task_created', taskId: por(comTarefa).taskId }); // tratado junto, ligado à mesma tarefa
     expect(por(lido)).toMatchObject({ status: 'linked', taskId: null });
-    expect(lista.some((m) => m.status === 'pending')).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { cases } from '@/db/schema/case';
 import { deadlineSuggestion, movement } from '@/db/schema/movement';
@@ -183,10 +183,30 @@ export async function linkMovement(actorId: string, movementId: string, caseNumb
   return { ok: true as const };
 }
 
+/**
+ * Um alerta por processo: as atualizações novas do mesmo processo ficam agrupadas no alerta pendente dele. Decidir o alerta
+ * (criar/atualizar tarefa, ignorar, marcar lido) vale para todas as atualizações pendentes daquele processo; as outras ficam
+ * registradas como "tratadas junto" com o alerta escolhido.
+ */
+async function settleSiblings(
+  actorId: string, m: { id: string; caseId: string | null }, status: 'task_created' | 'discarded' | 'linked',
+  extra: { updatedTaskId?: string; discardReason?: string } = {},
+) {
+  if (!m.caseId) return 0;
+  const sibs = await db.update(movement)
+    .set({ triageStatus: status, readBy: actorId, readAt: new Date(), groupedWith: m.id, ...extra })
+    .where(and(eq(movement.caseId, m.caseId), eq(movement.triageStatus, 'pending'), ne(movement.id, m.id)))
+    .returning({ id: movement.id });
+  for (const s of sibs) await audit({ actorId, entity: 'movement', entityId: s.id, action: 'update', diff: { ...(extra.discardReason ? { reason: extra.discardReason } : {}), after: { triage: status, groupedWith: m.id } } });
+  return sibs.length;
+}
+
 export async function discardMovements(actorId: string, ids: string[], reason: string) {
   if (!DISCARD_REASONS.includes(reason as never)) return { ok: false as const, error: 'Escolha o motivo do descarte.' };
   if (!ids.length) return { ok: false as const, error: 'Nada selecionado.' };
+  const alvo = await db.select({ id: movement.id, caseId: movement.caseId }).from(movement).where(and(inArray(movement.id, ids), eq(movement.triageStatus, 'pending')));
   await db.update(movement).set({ triageStatus: 'discarded', discardReason: reason, readBy: actorId, readAt: new Date() }).where(and(inArray(movement.id, ids), eq(movement.triageStatus, 'pending')));
+  for (const m of alvo) await settleSiblings(actorId, m, 'discarded', { discardReason: reason });
   // um registro por alerta, para o histórico de cada um
   for (const id of ids) await audit({ actorId, entity: 'movement', entityId: id, action: 'update', diff: { reason, after: { triage: 'discarded' } } });
   return { ok: true as const, n: ids.length };
@@ -194,7 +214,9 @@ export async function discardMovements(actorId: string, ids: string[], reason: s
 
 export async function markMovementsRead(actorId: string, ids: string[]) {
   if (!ids.length) return;
+  const alvo = await db.select({ id: movement.id, caseId: movement.caseId }).from(movement).where(and(inArray(movement.id, ids), eq(movement.triageStatus, 'pending')));
   await db.update(movement).set({ triageStatus: 'linked', readBy: actorId, readAt: new Date() }).where(and(inArray(movement.id, ids), eq(movement.triageStatus, 'pending')));
+  for (const m of alvo) await settleSiblings(actorId, m, 'linked');
   await audit({ actorId, entity: 'movement', action: 'update', diff: { read: ids } });
 }
 
@@ -247,6 +269,7 @@ export async function createTaskFromMovement(actorId: string, movementId: string
   await db.update(task).set({ movementId }).where(eq(task.id, res.id));
   await db.update(movement).set({ triageStatus: 'task_created', readBy: actorId, readAt: new Date() }).where(eq(movement.id, movementId));
   await audit({ actorId, entity: 'movement', entityId: movementId, action: 'update', diff: { after: { triage: 'task_created', taskId: res.id, dueDate: due } } });
+  await settleSiblings(actorId, m, 'task_created', { updatedTaskId: res.id });
   return { ok: true as const, taskId: res.id, dueDate: due };
 }
 
@@ -290,6 +313,7 @@ export async function applyMovementToTask(actorId: string, movementId: string, t
   }
   await db.update(movement).set({ triageStatus: 'task_created', updatedTaskId: t.id, readBy: actorId, readAt: new Date() }).where(eq(movement.id, movementId));
   await audit({ actorId, entity: 'movement', entityId: movementId, action: 'update', diff: { after: { triage: 'task_created', taskId: t.id, updatedExisting: true } } });
+  await settleSiblings(actorId, m, 'task_created', { updatedTaskId: t.id });
   return { ok: true as const, taskId: t.id, changed: Object.keys(diff).length > 0 };
 }
 
@@ -302,6 +326,6 @@ export async function localHolidayWarnings() {
 export { addDays, todayInSaoPaulo };
 
 export async function pendingTriageCount() {
-  const [r] = await db.execute<{ n: number }>(sql`select count(*)::int as n from movement where triage_status = 'pending'`).then((x) => x.rows);
+  const [r] = await db.execute<{ n: number }>(sql`select count(distinct coalesce(case_id::text, id::text))::int as n from movement where triage_status = 'pending'`).then((x) => x.rows);
   return r?.n ?? 0;
 }

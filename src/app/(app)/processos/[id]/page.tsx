@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth/session';
 import { formatCaseNumber } from '@/lib/case-number';
-import { PORTFOLIO_LABEL, PROGNOSIS_CLS, PROGNOSIS_LABEL, dateBr, dateTimeBr, money, moneyInput } from '@/lib/format';
+import { PORTFOLIO_LABEL, PROGNOSIS_CLS, PROGNOSIS_LABEL, dateBr, dateTimeBr, money, moneyInput, publishedBr } from '@/lib/format';
 import { caseHistory, getCase } from '@/server/cases';
 import { getLookups } from '@/server/lookups';
 import { listUsers } from '@/server/users';
@@ -138,7 +138,7 @@ export default async function FichaPage({
                     <span className="badge b-gray">{{ djen: 'DJEN', domicilio: 'Domicílio', datajud: 'DataJud', portal: 'Portal', projuris: 'Projuris' }[m.source]}</span>
                     <span className={`badge ${st[1]}`}>{st[0]}</span>
                   </div>
-                  <span className="text-xs text-text-muted">{dateTimeBr(m.occurredAt)}</span>
+                  <span className="text-xs text-text-muted">{publishedBr(m.occurredAt)}</span>
                 </div>
                 {m.aiSummary && <p className="text-sm leading-normal"><span className="text-xs font-extrabold text-ai">Resumo da IA · </span>{m.aiSummary}</p>}
                 <details className="rounded-control bg-bg px-3 py-2">

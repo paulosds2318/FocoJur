@@ -4,7 +4,7 @@ import { Pager } from '@/components/pager';
 import { SelectAll } from '@/components/select-all';
 import { requireUser } from '@/lib/auth/session';
 import { formatCaseNumber } from '@/lib/case-number';
-import { dateBr, dateTimeBr, PORTFOLIO_LABEL } from '@/lib/format';
+import { dateBr, dateTimeBr, eventAtFrom, PORTFOLIO_LABEL, publishedBr } from '@/lib/format';
 import { parsePage } from '@/lib/pagination';
 import { alertHistory, alertTotals, daysPending, describeAlertEvent, getAlert, listAlerts, type AlertRow, type AlertView } from '@/server/alerts';
 import { ownersForReview } from '@/server/inbox';
@@ -165,7 +165,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                   {sel.portfolio && <span className="badge b-gray">{PORTFOLIO_LABEL[sel.portfolio]}</span>}
                   {sel.termId && <span className="badge b-gray">Termo monitorado</span>}
                 </div>
-                <span className="text-[13px] text-text-muted">{SOURCES[sel.source]} · publicado em {dateTimeBr(sel.occurredAt)}{sel.state ? ` · ${sel.state}` : ''}</span>
+                <span className="text-[13px] text-text-muted">{SOURCES[sel.source]} · publicado em {publishedBr(sel.occurredAt)}{eventAtFrom(sel.rawText) ? ` · evento em ${eventAtFrom(sel.rawText)}` : ''}{sel.state ? ` · ${sel.state}` : ''}</span>
               </div>
 
               {sel.flagNote && (
@@ -174,7 +174,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
 
               {sel.status === 'pending' && sel.groupCount > 1 && (
                 <p role="status" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">
-                  Chegou novo neste processo: {sel.groupCount} atualizações aguardam decisão (a mais recente é de {dateTimeBr(sel.occurredAt)}). Decidir este alerta vale para todas elas; o histórico está abaixo.
+                  Chegou novo neste processo: {sel.groupCount} atualizações aguardam decisão (a mais recente é de {publishedBr(sel.occurredAt)}). Decidir este alerta vale para todas elas; o histórico está abaixo.
                 </p>
               )}
 
@@ -201,7 +201,8 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                   <dl className="grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
                     {detail.organ && <><dt className="font-bold text-text-muted">Órgão</dt><dd>{detail.organ}</dd></>}
                     {detail.parties.length > 0 && <><dt className="font-bold text-text-muted">Partes</dt><dd>{detail.parties.map((p) => `${p.role}: ${p.name}`).join(' · ')}</dd></>}
-                    <dt className="font-bold text-text-muted">Publicado</dt><dd>{dateTimeBr(sel.occurredAt)} · via {SOURCES[sel.source]}</dd>
+                    <dt className="font-bold text-text-muted">Publicado</dt><dd>{publishedBr(sel.occurredAt)} · via {SOURCES[sel.source]}</dd>
+                    {eventAtFrom(sel.rawText) && <><dt className="font-bold text-text-muted">Evento no tribunal</dt><dd>{eventAtFrom(sel.rawText)}</dd></>}
                   </dl>
                   {detail.highlights.length > 0 && (
                     <div className="flex flex-col gap-1">
@@ -278,7 +279,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
               <div className="flex flex-col gap-1.5 border-t border-border pt-3">
                 <h3 className="text-sm font-extrabold">Histórico do alerta</h3>
                 <ol className="flex flex-col gap-1 text-[13px] text-soft">
-                  <li>{dateTimeBr(sel.arrivedAt)} · Chegou ao FocoJur por {SOURCES[sel.source]} (publicação de {dateTimeBr(sel.occurredAt)})</li>
+                  <li>{dateTimeBr(sel.arrivedAt)} · Chegou ao FocoJur por {SOURCES[sel.source]} (publicação de {publishedBr(sel.occurredAt)})</li>
                   {history.map((h) => <li key={h.id}>{dateTimeBr(h.at)} · {h.actorName ?? 'Sistema'}: {describeAlertEvent(h.diff)}</li>)}
                   {sel.status === 'pending' && <li className="font-bold text-danger">Aguardando decisão{daysPending(sel.arrivedAt) > 0 ? ` há ${daysPending(sel.arrivedAt)} ${daysPending(sel.arrivedAt) === 1 ? 'dia' : 'dias'}` : ' (chegou hoje)'}</li>}
                 </ol>

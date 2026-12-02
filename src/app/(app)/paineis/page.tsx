@@ -37,7 +37,7 @@ export default async function PaineisPage({ searchParams }: { searchParams: Prom
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[28px] font-extrabold">Painéis</h1>
-          <p className="text-[15px] text-text-muted">Contingência e causa raiz, atualizados sozinhos. Substitui as abas Gráficos, Painel Inicial e Indicadores Procon.</p>
+          <p className="text-[15px] text-text-muted">Contingência e causa raiz, atualizados sozinhos. Substitui as abas Gráficos, Painel Inicial e Indicadores Procon. <Link href="/paineis/contencioso" className="font-bold">Abrir o Painel de Contencioso</Link> (apuração mensal, metas e comparativos).</p>
         </div>
         <div role="group" aria-label="Carteira" className="flex flex-wrap gap-2">
           {[['', 'Todas'], ['civil', 'Cível'], ['labor', 'Trabalhista'], ['procon', 'Procon']].map(([v, l]) => (

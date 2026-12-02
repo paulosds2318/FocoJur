@@ -1,4 +1,4 @@
-import { date, index, numeric, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { date, index, integer, numeric, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { cases } from './case';
 
 export type FinancialKind =
@@ -19,4 +19,18 @@ export const financialEntry = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
   },
   (t) => [index('financial_case_idx').on(t.caseId)],
+);
+
+/** Diárias de locação por mês (dado da operação, lançado à mão; alimenta "Aumento de Diárias e Processos" do Cível). */
+export const dailyRateMonth = pgTable(
+  'daily_rate_month',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    year: integer('year').notNull(),
+    month: integer('month').notNull(),
+    quantity: integer('quantity').notNull(),
+    updatedBy: text('updated_by'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [uniqueIndex('daily_rate_month_uq').on(t.year, t.month)],
 );

@@ -5,6 +5,7 @@ import { cases } from '@/db/schema/case';
 import { lookup } from '@/db/schema/lookups';
 import { task, taskAssignee } from '@/db/schema/task';
 import { audit } from '@/lib/audit';
+import { parseBrDate } from '@/lib/br-time';
 import { activeUser, checkAssignees, checkInternalDue, readAssignees } from './tasks';
 
 const optId = z.string().trim().transform((v) => v || null);
@@ -16,6 +17,7 @@ const editSchema = z.object({
   dueDate: z.string().trim().transform((v) => v || null).refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Data de prazo inválida.'),
   dueTime: z.string().trim().transform((v) => v || null).refine((v) => v === null || /^\d{2}:\d{2}$/.test(v), 'Horário inválido.'),
   internalDueDate: z.string().trim().optional().default('').transform((v) => v || null).refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Prazo interno inválido.'),
+  hearingAt: z.string().trim().optional().default('').transform((v) => (v ? parseBrDate(v, new Date(NaN)) : null)).refine((v) => v === null || !Number.isNaN(v.getTime()), 'Data da audiência inválida.'),
   ownerId: z.string().trim().optional().default('').transform((v) => v || null),
   assigneeIds: z.string().trim().optional().default(''),
   reviewerId: optId,
@@ -70,6 +72,7 @@ export async function updateTask(actorId: string, taskId: string, raw: Record<st
     const was = k === 'dueTime' ? (cur.dueTime ? cur.dueTime.slice(0, 5) : null) : (cur[k] ?? null);
     if (was !== d[k]) diff[k] = { before: was, after: d[k] };
   }
+  if ((cur.hearingAt?.getTime() ?? null) !== (d.hearingAt?.getTime() ?? null)) diff.hearingAt = { before: cur.hearingAt?.toISOString() ?? null, after: d.hearingAt?.toISOString() ?? null };
   const assigneesChanged = !sameSet(before, assignees) || (before[0] ?? null) !== (assignees[0] ?? null);
   if (assigneesChanged) diff.assigneeIds = { before, after: assignees };
   if (Object.keys(diff).length === 0) return { ok: true as const, changed: false };

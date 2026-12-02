@@ -4,8 +4,9 @@ import { getLookups } from '@/server/lookups';
 import { listUsers } from '@/server/users';
 import { NewCaseForm } from './form';
 
-export default async function NovoProcessoPage() {
+export default async function NovoProcessoPage({ searchParams }: { searchParams: Promise<{ carteira?: string }> }) {
   await requireRole('admin', 'lawyer');
+  const { carteira } = await searchParams;
   const [lk, users] = await Promise.all([
     getLookups(['system', 'court_type', 'subject', 'claim']),
     listUsers(),
@@ -18,6 +19,7 @@ export default async function NovoProcessoPage() {
         <p className="text-[15px] text-text-muted">Cadastro manual. Quando a caixa de entrada existir (etapa 1b), o cadastro nasce dela.</p>
       </header>
       <NewCaseForm
+        defaultPortfolio={carteira === 'procon' || carteira === 'labor' ? carteira : 'civil'}
         systems={pick(lk.system)}
         courtTypes={pick(lk.court_type)}
         subjects={pick(lk.subject)}

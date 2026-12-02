@@ -5,14 +5,15 @@ import { AssigneePicker } from '@/components/assignee-picker';
 import { Pager } from '@/components/pager';
 import { SelectHint } from '@/components/select-hint';
 import { formatCaseNumber } from '@/lib/case-number';
-import { dateTimeBr } from '@/lib/format';
+import { dateBr, dateTimeBr } from '@/lib/format';
 import { norm } from '@/lib/migration/spreadsheet';
 import { getInboxItem, listInbox, ownersForReview, type Parsed } from '@/server/inbox';
 import type { ParsedWithAi } from '@/server/inbox-ai';
 import { getLookups } from '@/server/lookups';
 import { lastPortalFetch } from '@/server/portal';
 import { portalFetchAction } from '../portal-actions';
-import { confirmAction, decideSuggestionsAction, discardAction, duplicateAction, importAction, manualNumberAction, suggestAction } from '../caixa-entrada/actions';
+import { confirmAction, decideSuggestionsAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction } from '../caixa-entrada/actions';
+import { todayInSaoPaulo } from '@/lib/deadlines';
 
 const OPEN = ['new', 'in_review', 'possible_duplicate'];
 
@@ -24,6 +25,7 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
     listInbox('all', { page }), getLookups(['system', 'subject', 'claim', 'court_type', 'task_type']), ownersForReview(), itemId ? getInboxItem(itemId) : null,
   ]);
   const sel = selRaw && OPEN.includes(selRaw.status) ? selRaw : null;
+  const today = todayInSaoPaulo();
   const lastFetch = selRaw?.caseNumber ? await lastPortalFetch(selRaw.caseNumber) : null;
   const p = (sel?.parsed ?? {}) as ParsedWithAi;
   const byLabel = (rows: { id: string; label: string }[], label?: string) => rows.find((r) => label && norm(r.label) === norm(label))?.id ?? '';
@@ -53,7 +55,7 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
         <div className="flex flex-wrap items-start gap-5">
           <div className="card min-w-0 flex-[3_1_520px] p-2 pb-0">
             <div className="overflow-x-auto"><table className="tbl">
-              <thead><tr><th>Recebido</th><th>Fonte</th><th>Processo</th><th>Carteira</th><th>Situação</th></tr></thead>
+              <thead><tr><th>Recebido</th><th>Fonte</th><th>Processo</th><th>Carteira</th><th>Situação</th><th>Acompanhar</th></tr></thead>
               <tbody>
                 {data.rows.map((i) => {
                   const ip = (i.parsed ?? {}) as Parsed;
@@ -64,6 +66,7 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                       <td><Link className="font-extrabold" href={href({ item: i.id })}>{formatCaseNumber(i.caseNumber ?? '')}</Link><div className="text-xs text-text-muted">{ip.plaintiff ? `${ip.plaintiff} x Foco` : '—'}</div></td>
                       <td>{ip.portfolio ? INBOX_PF[ip.portfolio] : '—'}</td>
                       <td><span className={`badge ${INBOX_SIT[i.status].cls}`}>{INBOX_SIT[i.status].label}</span></td>
+                      <td className="whitespace-nowrap text-xs">{i.followUpNext ? <span className={`badge ${i.followUpNext <= today ? 'b-red' : 'b-gray'}`}>{i.followUpNext <= today ? 'Hoje' : dateBr(i.followUpNext)} · {i.followUpEvery === 'weekly' ? 'semanal' : 'quinzenal'}</span> : '—'}</td>
                     </tr>
                   );
                 })}
@@ -140,6 +143,20 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                   </fieldset>
                   <label className="col-span-2 flex flex-col gap-1"><span className="label">Detalhamento</span><textarea className="input min-h-16 py-2" name="details" defaultValue={p.details ?? ''} /></label>
                 </ActionForm>
+              )}
+              {canWrite && (
+                <div className="flex flex-col gap-2 border-t border-surface-3 pt-3">
+                  <div className="text-xs font-extrabold text-text-muted">Acompanhamento (sempre em dia útil)</div>
+                  {sel.followUpNext && (
+                    <p className="text-sm">Próximo acompanhamento: <strong>{dateBr(sel.followUpNext)}</strong> · {sel.followUpEvery === 'weekly' ? 'semanal' : 'quinzenal'}{sel.followUpNext <= today ? <span className="badge b-red ml-2">chegou a hora</span> : null}</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="weekly" /><button className={sel.followUpEvery === 'weekly' ? 'btn' : 'btn-secondary'} type="submit">Semanal</button></form>
+                    <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="biweekly" /><button className={sel.followUpEvery === 'biweekly' ? 'btn' : 'btn-secondary'} type="submit">Quinzenal</button></form>
+                    {sel.followUpEvery && <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="done" /><button className="btn-secondary" type="submit">Já acompanhei</button></form>}
+                    {sel.followUpEvery && <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="" /><button className="btn-ghost" type="submit">Parar</button></form>}
+                  </div>
+                </div>
               )}
               {canWrite && (
                 <div className="flex flex-wrap gap-2 border-t border-surface-3 pt-3">

@@ -18,9 +18,9 @@ export default async function ImportacaoPage() {
       <header className="flex flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Importação da base atual</h1>
         <p className="text-[15px] text-text-muted">
-          Traz para o FocoJur os processos que o Jurídico já tem na planilha Contencioso, tanto os <strong>em andamento</strong> (ficam com monitoramento ligado) quanto os
-          <strong> concluídos</strong> (entram só para consulta). Você confere o de-para das colunas, vê a prévia e confirma. Processos que já existem são pulados, e as publicações
-          que já estavam esperando na Triagem passam a ser do processo importado, e as publicações delas ficam no histórico dele (aba Andamentos), sem gerar alerta. Só as atualizações que chegarem depois viram alerta.
+          Traz para o FocoJur os processos que o Jurídico já tem na planilha Contencioso: os <strong>ativos</strong> vão para <strong>Distribuições</strong> (a equipe classifica e confirma) e os
+          <strong> arquivados / não ativos</strong> entram direto em Processos, só para consulta. Você confere o de-para das colunas, vê a prévia e confirma. Processos que já existem são pulados, e as publicações
+          que já estavam esperando em Distribuições passam a ser do processo importado, e as publicações delas ficam no histórico dele (aba Andamentos), sem gerar alerta. Só as atualizações que chegarem depois viram alerta.
         </p>
       </header>
 

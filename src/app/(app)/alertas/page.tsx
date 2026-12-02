@@ -73,7 +73,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
         <h1 className="text-[28px] font-extrabold">Alertas</h1>
         <p className="text-[15px] text-text-muted">
           Cada processo já cadastrado tem um alerta só: se chega outra atualização dele enquanto o alerta espera, ela entra no mesmo alerta (marcado como "chegou novo") e o histórico fica dentro dele. O alerta fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (o alerta vira lido) ou ignorar com motivo.
-          Em <strong>Tratados</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam na Triagem.
+          Em <strong>Tratados</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam em Distribuições.
         </p>
       </header>
 
@@ -141,6 +141,8 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                         <span className="text-sm font-extrabold text-text">{r.caseId ? formatCaseNumber(r.caseNumber ?? '') : (r.title ?? 'Sem processo vinculado')}</span>
                         {view !== 'pending' && <span className={`badge ${st.cls}`}>{st.label}</span>}
                         {!r.caseId && <span className="badge b-red">Sem processo</span>}
+                        {r.flag === 'closed_case' && <span className="badge b-gray">Processo encerrado</span>}
+                        {r.flag === 'discarded_number' && <span className="badge b-gray">Ignorado antes</span>}
                         {view === 'pending' && r.groupCount > 1 && <span className="badge b-yel">Chegou novo · {r.groupCount} atualizações</span>}
                       </span>
                       <span className="text-[13px] leading-snug text-soft">{snippet(r) || '—'}</span>
@@ -165,6 +167,10 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                 </div>
                 <span className="text-[13px] text-text-muted">{SOURCES[sel.source]} · publicado em {dateTimeBr(sel.occurredAt)}{sel.state ? ` · ${sel.state}` : ''}</span>
               </div>
+
+              {sel.flagNote && (
+                <p role="status" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">{sel.flagNote}</p>
+              )}
 
               {sel.status === 'pending' && sel.groupCount > 1 && (
                 <p role="status" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">

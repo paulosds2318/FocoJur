@@ -46,7 +46,7 @@ describe('descrição do item da lista', () => {
     const { auditLog } = await import('@/db/schema');
     const { lookup } = await import('@/db/schema/lookups');
 
-    expect(await addLookup(adminId, 'task_type', `${TAG} Contestação`, '  Prazo de 15 dias úteis.  ')).toEqual({ ok: true });
+    expect(await addLookup(adminId, 'task_type', `${TAG} Contestação`, '  Prazo de 15 dias úteis.  ')).toMatchObject({ ok: true });
     const [row] = await db.select().from(lookup).where(eq(lookup.label, `${TAG} Contestação`));
     expect(row.description).toBe('Prazo de 15 dias úteis.');
 

@@ -1,3 +1,4 @@
+import { parseBrDate } from '@/lib/br-time';
 import { normalizeCaseNumber } from '@/lib/case-number';
 import { judgeParties } from '@/lib/company-name';
 import type { Publication } from '@/server/inbox';
@@ -92,7 +93,7 @@ function formatDescricao(descricao: string | undefined | null): string {
   return descricao.replace(/\{##\}/g, '\n').trim() || '(sem texto)';
 }
 
-/** Extrai a parte contrária (quem não é a Foco nem "neutro"). Melhor esforço: a advogada confirma/ajusta na Triagem. */
+/** Extrai a parte contrária (quem não é a Foco nem "neutro"). Melhor esforço: a advogada confirma/ajusta em Distribuições. */
 export function opposingParty(partes: string | undefined | null): string | null {
   for (const { nome, relacao } of parsePartes(partes)) {
     if (/FOCO/i.test(nome) || /^NEUTRO$/i.test(relacao)) continue;
@@ -235,7 +236,7 @@ export const projuris: Connector = {
       return {
         source: 'projuris_api', caseNumber: number, externalId: `projuris:pub-item:${p.id}`,
         payload: { publications: [pub] },
-        parsed: { obtainedBy: `Publicação capturada do Projuris (nº ${p.id}), aguardando o processo ser confirmado na Triagem` },
+        parsed: { obtainedBy: `Publicação capturada do Projuris (nº ${p.id}), aguardando o processo ser confirmado em Distribuições` },
       } satisfies InboxItemInput;
     }
     if (kind !== 'distribuicao') return null;
@@ -243,7 +244,7 @@ export const projuris: Connector = {
     const number = normalizeCaseNumber(d.numeroProcesso ?? '');
     if (number.length < 5) return null;
     // "ignorada" do Projuris: significado não confirmado com o suporte deles (testes reais trouxeram tudo marcado assim);
-    // por segurança não descarta aqui — a decisão de manter ou não fica na Triagem, como os outros itens da caixa.
+    // por segurança não descarta aqui — a decisão de manter ou não fica em Distribuições, como os outros itens da caixa.
     const details = [d.classeNatureza, d.natureza?.nome].filter(Boolean).join(' · ') || undefined;
     // confere se a Foco aparece mesmo entre as partes (mesma lógica do DJEN, RF-104): nome igual/variação = ok,
     // homônimo já marcado pelo admin = descarta, nome que não bate em nada = manda com aviso para a Triagem decidir.
@@ -277,7 +278,7 @@ export const projuris: Connector = {
   },
 
   toMovement(item) {
-    if ((item as RawItem)._kind !== 'publicacao') return null; // distribuição nunca vira movimentação direto, passa pela Triagem
+    if ((item as RawItem)._kind !== 'publicacao') return null; // distribuição nunca vira movimentação direto, passa por Distribuições
     const p = item as Publicacao;
     if (p._destino !== 'case') return null; // sem processo confirmado ainda: vai para a Triagem via toInbox, não vira alerta
     const number = normalizeCaseNumber(p.numeroProcesso ?? '');
@@ -285,7 +286,7 @@ export const projuris: Connector = {
     const titulo = [p.diario, p.forum].filter(Boolean).join(' — ') || 'Publicação';
     return {
       source: 'projuris', externalId: `projuris:pub:${p.id}`, caseNumber: number,
-      occurredAt: p.dataPublicacao ? new Date(p.dataPublicacao) : new Date(),
+      occurredAt: parseBrDate(p.dataPublicacao),
       title: titulo.slice(0, 500), rawText: formatDescricao(p.descricao),
       ...(p._alreadyRead ? { alreadyRead: { by: null } } : {}),
     } satisfies MovementInput;

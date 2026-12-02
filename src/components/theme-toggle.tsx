@@ -17,7 +17,7 @@ function apply(t: Theme) {
 /** Botão fixo no canto superior direito: cada clique alterna entre o tema claro e o escuro. */
 export function ThemeToggle() {
   return (
-    <div className="fixed right-4 top-4 z-40">
+    <div className="absolute right-4 top-4 z-40">
       <button
         type="button"
         onClick={() => apply(effective() === 'dark' ? 'light' : 'dark')}

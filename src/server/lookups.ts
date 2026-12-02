@@ -31,7 +31,7 @@ export async function addLookup(actorId: string, type: LookupType, label: string
   if (dup) return { ok: false as const, error: 'Já existe um item com esse nome.' };
   const [row] = await db.insert(lookup).values({ type, code, label: clean, description: d.data }).returning();
   await audit({ actorId, entity: 'lookup', entityId: row.id, action: 'create', diff: { after: { type, label: clean, description: d.data } } });
-  return { ok: true as const };
+  return { ok: true as const, id: row.id, label: row.label };
 }
 
 /** Desativar não apaga histórico (RF-66). */

@@ -29,6 +29,7 @@ export const cases = pgTable(
     court: text('court'),
     statusId: uuid('status_id').references(() => lookup.id),
     contingencyStatusId: uuid('contingency_status_id').references(() => lookup.id),
+    layJudgeId: uuid('lay_judge_id').references(() => lookup.id), // juiz leigo (lista editável; pode ser preenchido pelo texto das publicações)
     ownerId: text('owner_id').references(() => user.id),
     externalFirm: text('external_firm'),
     receivedAt: date('received_at'),

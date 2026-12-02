@@ -1,12 +1,15 @@
 import { and, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { cases } from '@/db/schema/case';
+import { inboxItem } from '@/db/schema/inbox';
 import { deadlineSuggestion, movement } from '@/db/schema/movement';
 import { task } from '@/db/schema/task';
 import { lookup } from '@/db/schema/lookups';
 import { audit } from '@/lib/audit';
-import { normalizeCaseNumber } from '@/lib/case-number';
+import { formatCaseNumber, normalizeCaseNumber } from '@/lib/case-number';
+import { layJudgeFrom } from '@/lib/lay-judge';
 import { sameUpdateText } from '@/lib/same-update';
+import { slug } from '@/db/seed/lookups-data';
 import { addBusinessDays, addCalendarDays, addDays, todayInSaoPaulo } from '@/lib/deadlines';
 import { markAccepted, runAiTask } from '@/lib/ai';
 import { canonicalOption, optionLines } from '@/lib/ai/options';
@@ -21,7 +24,7 @@ export const DISCARD_REASONS = ['Não é da Foco (homônimo)', 'Já tratado', 'S
 export async function ingestMovement(i: {
   source: MovementSource; externalId: string; caseNumber?: string | null; occurredAt: Date; title?: string | null;
   rawText: string; matchedTermId?: string | null;
-  /** publicação que a advogada já viu (ex.: a que trouxe o processo à Triagem): entra como lida, sem gerar alerta */
+  /** publicação que a advogada já viu (ex.: a que trouxe o processo a Distribuições): entra como lida, sem gerar alerta */
   alreadyRead?: { by: string | null };
 }) {
   // a mesma publicação pode bater em mais de um termo monitorado na mesma busca (ex.: nome da Foco e nome do advogado);
@@ -30,13 +33,20 @@ export async function ingestMovement(i: {
   const [dup] = await db.select({ id: movement.id, caseId: movement.caseId }).from(movement).where(and(eq(movement.source, i.source), eq(movement.externalId, i.externalId))).limit(1);
   if (dup) return { id: dup.id, created: false, linked: !!dup.caseId };
   let caseId: string | null = null;
+  let flag: { kind: 'discarded_number' | 'closed_case'; note: string } | null = null;
   if (i.caseNumber) {
     const n = normalizeCaseNumber(i.caseNumber);
-    const [c] = await db.select({ id: cases.id, monitoring: cases.monitoring }).from(cases).where(and(eq(cases.number, n), isNull(cases.deletedAt))).limit(1);
-    // processo cadastrado com o monitoramento desligado (ou encerrado): não gera alerta. Conta como "tratado" (linked) para
-    // não virar processo novo na Triagem.
-    if (c && !c.monitoring) return { id: '', created: false, linked: true, skipped: 'monitoring_off' as const };
+    const [c] = await db.select({ id: cases.id, monitoring: cases.monitoring, closedAt: cases.closedAt }).from(cases).where(and(eq(cases.number, n), isNull(cases.deletedAt))).limit(1);
+    // monitoramento desligado à mão: não gera alerta. Conta como "tratado" (linked) para não virar processo novo em Distribuições.
+    // Processo ENCERRADO é diferente: uma atualização que chega depois do encerramento é alerta, avisando que ele estava encerrado.
+    if (c && !c.monitoring && !c.closedAt) return { id: '', created: false, linked: true, skipped: 'monitoring_off' as const };
     caseId = c?.id ?? null;
+    if (c?.closedAt) flag = { kind: 'closed_case', note: `Processo encerrado em ${c.closedAt.split('-').reverse().join('/')}. Chegou uma atualização depois do encerramento.` };
+    else if (!c) {
+      // número que foi ignorado em Distribuições: a atualização NÃO volta como "Novo"; vira alerta marcado como processo ignorado antes
+      const ign = await ignoredBefore(n);
+      if (ign) flag = { kind: 'discarded_number', note: `Este número foi ignorado em Distribuições em ${new Date(ign).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Chegou uma atualização: decida se ele passa a ser acompanhado.` };
+    }
   }
   // o DJEN publica a mesma intimação uma vez por destinatário (ids diferentes, mesmo texto e data): se o processo já tem essa
   // atualização, não vira um segundo alerta (pedido de 27/11/2026)
@@ -56,12 +66,35 @@ export async function ingestMovement(i: {
   const [row] = await db
     .insert(movement)
     .values({
-      caseId, source: i.source, externalId: i.externalId, occurredAt: i.occurredAt, title: i.title ?? null, rawText: i.rawText, matchedTermId: i.matchedTermId ?? null,
+      caseId, source: i.source, externalId: i.externalId, occurredAt: i.occurredAt, rawText: i.rawText, matchedTermId: i.matchedTermId ?? null,
+      title: flag?.kind === 'discarded_number' && i.caseNumber ? `${formatCaseNumber(normalizeCaseNumber(i.caseNumber))}${i.title ? ` · ${i.title}` : ''}` : (i.title ?? null),
+      ...(flag ? { flag: flag.kind, flagNote: flag.note } : {}),
       ...(i.alreadyRead ? { triageStatus: 'linked' as const, readBy: i.alreadyRead.by, readAt: new Date() } : {}),
     })
     .returning({ id: movement.id });
+  if (caseId) await fillLayJudge(caseId, i.rawText);
   if (caseId) await db.update(cases).set({ lastMovementAt: sql`greatest(coalesce(${cases.lastMovementAt}, 'epoch'), ${i.occurredAt.toISOString()}::timestamptz)` }).where(eq(cases.id, caseId));
-  return { id: row.id, created: true, linked: !!caseId };
+  return { id: row.id, created: true, linked: !!caseId || flag?.kind === 'discarded_number' };
+}
+
+/** Juiz leigo preenchido sozinho pelo texto da publicação, só quando o processo ainda não tem um (nunca troca o que a equipe escolheu). */
+async function fillLayJudge(caseId: string, text: string) {
+  const name = layJudgeFrom(text);
+  if (!name) return;
+  const [c] = await db.select({ layJudgeId: cases.layJudgeId }).from(cases).where(eq(cases.id, caseId));
+  if (!c || c.layJudgeId) return;
+  const code = slug(name);
+  let [item] = await db.select({ id: lookup.id }).from(lookup).where(and(eq(lookup.type, 'lay_judge'), eq(lookup.code, code))).limit(1);
+  if (!item) [item] = await db.insert(lookup).values({ type: 'lay_judge', code, label: name }).returning({ id: lookup.id });
+  await db.update(cases).set({ layJudgeId: item.id }).where(eq(cases.id, caseId));
+  await audit({ actorId: null, entity: 'case', entityId: caseId, action: 'update', diff: { layJudgeId: { before: null, after: item.id }, automatico: 'lido do texto da publicação', juiz: name } });
+}
+
+/** Quando (se) o número foi ignorado em Distribuições e não está esperando decisão nem virou processo. */
+export async function ignoredBefore(number: string): Promise<Date | null> {
+  const items = await db.select({ status: inboxItem.status, at: inboxItem.updatedAt }).from(inboxItem).where(eq(inboxItem.caseNumber, number));
+  if (!items.length || items.some((x) => x.status !== 'discarded')) return null;
+  return items.map((x) => x.at).sort((a, b) => b.getTime() - a.getTime())[0];
 }
 
 /** Calcula a data final com o calendário do sistema (regra 2); a data da IA serve só de conferência. */
@@ -176,7 +209,7 @@ export async function listCaseMovements(caseId: string) {
 export async function linkMovement(actorId: string, movementId: string, caseNumber: string) {
   const n = normalizeCaseNumber(caseNumber);
   const [c] = await db.select({ id: cases.id }).from(cases).where(and(eq(cases.number, n), isNull(cases.deletedAt))).limit(1);
-  if (!c) return { ok: false as const, error: 'Processo não encontrado. Cadastre-o pela Triagem.' };
+  if (!c) return { ok: false as const, error: 'Processo não encontrado. Cadastre-o por Distribuições.' };
   // vincular NÃO tira da fila: o andamento segue pendente para a advogada criar a tarefa, marcar como lido ou descartar
   await db.update(movement).set({ caseId: c.id }).where(and(eq(movement.id, movementId), eq(movement.triageStatus, 'pending')));
   await audit({ actorId, entity: 'movement', entityId: movementId, action: 'update', diff: { after: { caseId: c.id } } });

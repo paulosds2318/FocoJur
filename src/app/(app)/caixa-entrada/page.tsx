@@ -33,7 +33,7 @@ export default async function CaixaEntradaPage({ searchParams }: { searchParams:
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[28px] font-extrabold">Caixa de entrada</h1>
-          <p className="max-w-3xl text-[15px] text-text-muted">Tela de consulta: tudo o que foi capturado do Projuris, do Domicílio e do DJEN. Para classificar, confirmar, descartar ou cadastrar um processo novo, use a Triagem.</p>
+          <p className="max-w-3xl text-[15px] text-text-muted">Tela de consulta: tudo o que foi capturado do Projuris, do Domicílio e do DJEN. Para classificar, confirmar, descartar ou cadastrar um processo novo, use Distribuições.</p>
         </div>
       </header>
 
@@ -75,7 +75,7 @@ export default async function CaixaEntradaPage({ searchParams }: { searchParams:
           <aside className="card flex min-w-0 flex-[2_1_380px] flex-col gap-4 p-5" aria-labelledby="t-rev">
             <InboxItemInfo item={sel} />
             {sel.caseId && <Link className="btn-secondary" href={`/processos/${sel.caseId}`}>Abrir processo criado</Link>}
-            {open && <Link className="btn" href={`/triagem?item=${sel.id}`}>Classificar na Triagem</Link>}
+            {open && <Link className="btn" href={`/triagem?item=${sel.id}`}>Classificar em Distribuições</Link>}
           </aside>
         )}
       </div>

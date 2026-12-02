@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { caseCivil, caseLabor, caseParty, caseProcon, cases } from '@/db/schema/case';
 import { audit } from '@/lib/audit';
+import { FOCO_PARTY } from '@/lib/foco-party';
 import { normalizeCaseNumber } from '@/lib/case-number';
 import type { InboxItemInput } from '@/lib/connectors/types';
 import { linkOpenInboxItems, type Publication } from './inbox';
@@ -38,6 +39,7 @@ export async function registerOngoingCase(input: InboxItemInput, actorId: string
       else if (portfolio === 'labor') await tx.insert(caseLabor).values({ caseId: row.id });
       else await tx.insert(caseProcon).values({ caseId: row.id });
       if (parsed.plaintiff) await tx.insert(caseParty).values({ caseId: row.id, role: 'plaintiff', name: parsed.plaintiff });
+      await tx.insert(caseParty).values({ caseId: row.id, ...FOCO_PARTY }); // a Foco já vem como ré
       return row;
     });
     createdCase = true;

@@ -2,7 +2,7 @@ import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle
 
 export const LOOKUP_TYPES = [
   'system', 'court_type', 'status', 'contingency_status', 'subject', 'claim', 'closing_reason',
-  'hearing_type', 'receiver', 'rental_type', 'reservation_origin', 'task_type', 'dismissal_type', 'job_role', 'task_bucket',
+  'hearing_type', 'receiver', 'rental_type', 'reservation_origin', 'task_type', 'dismissal_type', 'job_role', 'task_bucket', 'lay_judge',
 ] as const;
 export type LookupType = (typeof LOOKUP_TYPES)[number];
 
@@ -22,6 +22,7 @@ export const LOOKUP_LABELS: Record<LookupType, string> = {
   dismissal_type: 'Tipo de demissão',
   job_role: 'Função',
   task_bucket: 'Colunas do quadro de tarefas (bucket)',
+  lay_judge: 'Juiz leigo',
 };
 
 const ts = (n: string) => timestamp(n, { withTimezone: true });

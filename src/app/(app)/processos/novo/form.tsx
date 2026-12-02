@@ -24,9 +24,9 @@ function Sel({ name, opts, value }: { name: string; opts: Opt[]; value?: string 
   );
 }
 
-export function NewCaseForm(p: { systems: Opt[]; courtTypes: Opt[]; subjects: Opt[]; claims: Opt[]; owners: Opt[] }) {
+export function NewCaseForm(p: { systems: Opt[]; courtTypes: Opt[]; subjects: Opt[]; claims: Opt[]; owners: Opt[]; defaultPortfolio?: 'civil' | 'labor' | 'procon' }) {
   const [state, action, pending] = useActionState(createCaseAction, undefined);
-  const [portfolio, setPortfolio] = useState('civil');
+  const [portfolio, setPortfolio] = useState<string>(p.defaultPortfolio ?? 'civil');
   const civil = portfolio === 'civil';
   const err = (k: string) => state?.fields?.[k];
   // o React 19 limpa o formulário após a action: devolvemos o que foi digitado para não perder dados no erro

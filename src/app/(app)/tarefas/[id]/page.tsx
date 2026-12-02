@@ -11,6 +11,7 @@ import { getTask } from '@/server/task-edit';
 import { STATUS_LABEL } from '@/server/tasks';
 import { listUsers } from '@/server/users';
 import { updateTaskAction } from '../actions';
+import { TypeField } from '../type-field';
 
 const ORIGIN = { manual: 'Cadastrada à mão', ai_suggestion: 'Criada a partir de sugestão da IA (confirmada por um(a) advogado(a))', migration: 'Migrada do Planner' } as const;
 
@@ -44,8 +45,7 @@ export default async function EditarTarefaPage({ params }: { params: Promise<{ i
             <input type="hidden" name="id" value={t.id} />
             {t.caseId && <input type="hidden" name="caseId" value={t.caseId} />}
             <label className="flex flex-col gap-1 sm:col-span-2"><span className="label">Título</span><input className="input" name="title" defaultValue={t.title} required /></label>
-            <label className="flex flex-col gap-1"><span className="label">Tipo</span>
-              <select className="input" name="typeId" defaultValue={t.typeId ?? ''}><option value="">—</option>{lk.task_type.filter((x) => x.active || x.id === t.typeId).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+            <TypeField types={lk.task_type.filter((x) => x.active || x.id === t.typeId).map((x) => ({ id: x.id, label: x.label }))} defaultId={t.typeId ?? ''} defaultHearing={t.hearingAt ? new Date(t.hearingAt.getTime() - 3 * 3600_000).toISOString().slice(0, 16) : ''} />
             <label className="flex flex-col gap-1"><span className="label">Coluna do quadro</span>
               <select className="input" name="bucketId" defaultValue={t.bucketId ?? ''}><option value="">Sem bucket</option>{lk.task_bucket.filter((x) => x.active || x.id === t.bucketId).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
             <label className="flex flex-col gap-1"><span className="label">Prazo limite (fatal)</span><input className="input" type="date" name="dueDate" defaultValue={t.dueDate ?? ''} /></label>

@@ -9,7 +9,7 @@ import { audit } from '@/lib/audit';
 import { autoColumns, buildRecords, defaultConfig, headersOf, sanitizeConfig, type ImportConfig } from '@/lib/migration/base-import';
 import { isImportable, norm, type CaseRecord, type Issue } from '@/lib/migration/spreadsheet';
 import { storage } from '@/lib/storage';
-import { linkOpenInboxItems } from './inbox';
+import { addInboxItem, findDuplicate, linkOpenInboxItems } from './inbox';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -130,7 +130,7 @@ export async function previewRecords(records: CaseRecord[], notes: string[] = []
   const toCreate = importable.filter((r) => !existing.has(r.number));
   return {
     notes, sheets, total: records.length, importable: importable.length, blocked: records.length - importable.length,
-    existing: importable.length - toCreate.length, toCreate: toCreate.length, toCreateClosed: toCreate.filter(isClosed).length,
+    existing: importable.length - toCreate.length, toCreate: toCreate.length, toCreateClosed: toCreate.filter(isClosed).length, toInbox: toCreate.filter((r) => !isClosed(r)).length,
     unknown: [...unknown].map(([type, set]) => ({ type, values: [...set].sort() })), noOwner: [...noOwner].sort(),
     issues: issueRows(records),
   };
@@ -140,7 +140,7 @@ export type Preview = Awaited<ReturnType<typeof previewRecords>>;
 // ---------- gravação (tela e linha de comando) ----------
 export async function writeRecords(records: CaseRecord[], opts: { actorId?: string | null; onProgress?: (done: number, total: number) => void | Promise<void> } = {}) {
   const { find, findUser, unknown } = await resolvers();
-  const stats = { created: 0, existing: 0, blocked: 0, createdClosed: 0, inboxLinked: 0, publicationsLinked: 0 };
+  const stats = { created: 0, existing: 0, blocked: 0, createdClosed: 0, inboxLinked: 0, publicationsLinked: 0, toInbox: 0 };
   const noOwner = new Set<string>();
   let done = 0;
   for (const r of records) {
@@ -151,6 +151,22 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
     if (exists) { stats.existing++; continue; }
 
     const closed = isClosed(r);
+    // processos ATIVOS vão para Distribuições (a equipe classifica e confirma); arquivados / não ativos entram direto em Processos
+    if (!closed) {
+      if (await findDuplicate(r.number)) { stats.existing++; continue; } // já espera em Distribuições (ou já é processo): não duplica
+      const res = await addInboxItem({
+        source: 'import', caseNumber: r.number,
+        parsed: {
+          portfolio: r.portfolio, system: r.system ?? undefined, state: r.state ?? undefined, city: r.city ?? undefined, court: r.court ?? undefined,
+          plaintiff: r.plaintiff ?? undefined, claimValue: r.claimValue ?? undefined, details: r.details ?? undefined, costCenter: r.costCenter ?? undefined,
+          contracts: r.contracts.length ? r.contracts : undefined, subject: r.subject ?? undefined, claim: r.claim ?? undefined, prognosis: r.prognosis ?? undefined,
+          obtainedBy: 'Importado da planilha de processos ativos',
+        },
+      });
+      if (res.ok && !res.skipped) stats.toInbox++;
+      else if (res.ok) stats.existing++;
+      continue;
+    }
     const owner = findUser(r.owner);
     if (r.owner && !owner) {
       noOwner.add(r.owner);
@@ -189,7 +205,7 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
     });
     stats.created++;
     if (closed) stats.createdClosed++;
-    // itens que esperavam na Triagem com este número passam a ser do processo; as publicações viram histórico dele (sem alerta)
+    // itens que esperavam em Distribuições com este número passam a ser do processo; as publicações viram histórico dele (sem alerta)
     const h = await linkOpenInboxItems(caseId, r.number, opts.actorId ?? null);
     stats.inboxLinked += h.items;
     stats.publicationsLinked += h.publications;
@@ -237,9 +253,9 @@ export async function reportWorkbook(batch: { fileName: string; summary: unknown
   const out = new ExcelJS.Workbook();
   const s = out.addWorksheet('Resumo');
   s.addRows([
-    ['Arquivo', batch.fileName], ['Linhas lidas', sum.total ?? 0], ['Criados', sum.created ?? 0], ['  dos quais concluídos (sem monitoramento)', sum.createdClosed ?? 0],
+    ['Arquivo', batch.fileName], ['Linhas lidas', sum.total ?? 0], ['Criados', sum.created ?? 0], ['  dos quais concluídos (sem monitoramento)', sum.createdClosed ?? 0], ['Ativos enviados para Distribuições', sum.toInbox ?? 0],
     ['Já existiam', sum.existing ?? 0], ['Bloqueados (exceção grave)', sum.blocked ?? 0],
-    ['Itens da Triagem ligados ao processo', sum.inboxLinked ?? 0], ['Publicações deles guardadas no histórico dos processos', sum.publicationsLinked ?? 0], ['Avisos da leitura', (rep.notes ?? []).join(' | ')],
+    ['Itens de Distribuições ligados ao processo', sum.inboxLinked ?? 0], ['Publicações deles guardadas no histórico dos processos', sum.publicationsLinked ?? 0], ['Avisos da leitura', (rep.notes ?? []).join(' | ')],
   ]);
   s.getColumn(1).width = 42; s.getColumn(1).font = { bold: true }; s.getColumn(2).width = 40;
   const ex = out.addWorksheet('Exceções');

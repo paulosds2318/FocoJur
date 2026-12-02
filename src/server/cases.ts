@@ -4,6 +4,8 @@ import { db } from '@/db';
 import { user } from '@/db/schema';
 import { caseCivil, caseLabor, caseParty, caseProcon, caseRisk, cases, rentalLink } from '@/db/schema/case';
 import { audit } from '@/lib/audit';
+import { FOCO_PARTY } from '@/lib/foco-party';
+import { isContractCode, isReservationCode } from '@/lib/rental-code';
 import { normalizeCaseNumber } from '@/lib/case-number';
 
 const PAGE_SIZE = 20;
@@ -47,8 +49,8 @@ export const caseFormSchema = z
     if ((d.riskMaterial ?? 0) + (d.riskMoral ?? 0) > (d.riskTotal ?? 0) + 0.001) {
       add('riskMaterial', 'Material + moral não pode passar do valor de risco total.');
     }
-    if (d.contractCode && !/^[A-Z]{3}\d{6}-\d{2}$/.test(d.contractCode)) {
-      add('contractCode', 'Contrato no formato AAA000000-00 (ex.: POA004871-26).');
+    if (d.contractCode && !isContractCode(d.contractCode) && !isReservationCode(d.contractCode)) {
+      add('contractCode', 'Contrato no formato AAA000000-00 (ex.: POA004871-26) ou reserva R0000000-00 (ex.: R0040623-26).');
     }
     if (d.portfolio === 'civil') {
       if (!d.ownerId) add('ownerId', 'Informe o(a) advogado(a) responsável.');
@@ -131,6 +133,7 @@ export async function searchCases(f: CaseFilters, opts: { all?: boolean } = {}) 
       createdAt: cases.createdAt,
       ownerName: user.name,
       subjectId: caseCivil.subjectId,
+      proconAgency: caseProcon.agency, proconKind: caseProcon.kind, proconTracking: caseProcon.trackingNumber,
       plaintiff: sql<string | null>`(select name from case_party p where p.case_id = ${cases.id} and p.role = 'plaintiff' limit 1)`,
       prognosis: sql<string | null>`(select prognosis from case_risk r where r.case_id = ${cases.id} order by reviewed_at desc limit 1)`,
       riskTotal: sql<string | null>`(select risk_total from case_risk r where r.case_id = ${cases.id} order by reviewed_at desc limit 1)`,
@@ -138,6 +141,7 @@ export async function searchCases(f: CaseFilters, opts: { all?: boolean } = {}) 
     .from(cases)
     .leftJoin(user, eq(user.id, cases.ownerId))
     .leftJoin(caseCivil, eq(caseCivil.caseId, cases.id))
+    .leftJoin(caseProcon, eq(caseProcon.caseId, cases.id))
     .where(where)
     .orderBy(desc(cases.createdAt))
     .limit(opts.all ? 50_000 : PAGE_SIZE)
@@ -183,6 +187,7 @@ export async function createCase(actorId: string, d: CaseForm): Promise<{ ok: tr
     if (d.portfolio === 'labor') await tx.insert(caseLabor).values({ caseId: c.id });
     if (d.portfolio === 'procon') await tx.insert(caseProcon).values({ caseId: c.id });
     if (d.plaintiff) await tx.insert(caseParty).values({ caseId: c.id, role: 'plaintiff', name: d.plaintiff });
+    await tx.insert(caseParty).values({ caseId: c.id, ...FOCO_PARTY }); // a Foco já vem como ré
     if (d.prognosis || d.riskTotal !== null || d.claimValue !== null) {
       await tx.insert(caseRisk).values({
         caseId: c.id, prognosis: d.prognosis, riskTotal: num(d.riskTotal), riskMaterial: num(d.riskMaterial),
@@ -197,7 +202,7 @@ export async function createCase(actorId: string, d: CaseForm): Promise<{ ok: tr
 }
 
 const editSchema = z.object({
-  ownerId: optId, systemId: optId, courtTypeId: optId, state: optText, city: optText, court: optText,
+  ownerId: optId, systemId: optId, courtTypeId: optId, statusId: optId, layJudgeId: optId, state: optText, city: optText, court: optText,
   costCenter: optText, details: optText, receivedAt: optDate, citedAt: optDate,
 });
 

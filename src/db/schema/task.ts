@@ -24,6 +24,7 @@ export const task = pgTable(
     dueDate: date('due_date'), // prazo limite (fatal)
     internalDueDate: date('internal_due_date'), // prazo interno do escritório (<= prazo limite)
     dueTime: time('due_time'),
+    hearingAt: ts('hearing_at'), // data e hora literais da audiência (tipos de audiência), além dos prazos interno e fatal
     ownerId: text('owner_id').references(() => user.id),
     reviewerId: text('reviewer_id').references(() => user.id),
     status: text('status').$type<TaskStatus>().notNull().default('todo'),

@@ -19,7 +19,7 @@ export function AlertBell({ total, items }: { total: number; items: BellItem[] }
   }, [open]);
 
   return (
-    <div ref={box} className="fixed right-[7.5rem] top-4 z-40">
+    <div ref={box} className="absolute right-[7.5rem] top-4 z-40">
       <button
         type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="true"
         aria-label={total ? `Alertas: ${total} aguardando decisão` : 'Alertas: nenhum pendente'}

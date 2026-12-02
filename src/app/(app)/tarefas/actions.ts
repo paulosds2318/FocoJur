@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import type { ActionState } from '@/components/action-form';
 import type { TaskStatus } from '@/db/schema/task';
 import { requireRole } from '@/lib/auth/session';
+import { addLookup } from '@/server/lookups';
 import { cancelTask, createTask, moveTask, moveToBucket, TASK_STATUSES } from '@/server/tasks';
 import { setAssignees, updateTask } from '@/server/task-edit';
 
@@ -16,6 +17,16 @@ export async function createTaskAction(_: ActionState, formData: FormData): Prom
   revalidatePath('/inicio');
   if (raw.caseId) revalidatePath(`/processos/${raw.caseId}`);
   return { message: 'Tarefa criada.' };
+}
+
+/** Inclui um tipo de tarefa novo direto do formulário (qualquer advogada); fica disponível para todos e editável em Listas oficiais. */
+export async function addTaskTypeAction(label: string): Promise<{ ok: boolean; id?: string; label?: string; error?: string }> {
+  const session = await requireRole('admin', 'lawyer');
+  const res = await addLookup(session.user.id, 'task_type', label);
+  if (!res.ok) return { ok: false, error: res.error };
+  revalidatePath('/tarefas');
+  revalidatePath('/admin/listas');
+  return { ok: true, id: res.id, label: res.label };
 }
 
 export async function moveTaskAction(taskId: string, to: string): Promise<{ ok: boolean; error?: string; status?: string }> {

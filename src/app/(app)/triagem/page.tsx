@@ -20,7 +20,7 @@ export default async function TriagemPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <header className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-extrabold">Triagem</h1>
+        <h1 className="text-[28px] font-extrabold">Distribuições</h1>
         <p className="text-[15px] text-text-muted">Distribuições: processos novos que chegaram do Projuris, do Domicílio e dos diários e ainda não existem no FocoJur. Classifique, confirme (já podendo criar a tarefa com prazo), marque como duplicado ou descarte. O que não virar tarefa segue para Processos. Novidades de processos já cadastrados ficam em Alertas; a Caixa de entrada é só consulta.</p>
       </header>
 

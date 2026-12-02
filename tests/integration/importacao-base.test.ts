@@ -107,25 +107,20 @@ describe('importação da base atual', () => {
     expect((await startImport(adminId, created.id)).ok).toBe(false); // não inicia duas vezes
     expect((await saveConfig(adminId, created.id, cfg)).ok).toBe(false); // nem aceita mudar o mapeamento depois
     const run = await runImport(created.id, adminId);
-    expect(run).toMatchObject({ ok: true, created: 3, createdClosed: 1, existing: 0 });
+    // ativos vão para Distribuições; só o arquivado vira processo. O número 1 já esperava lá: não duplica
+    expect(run).toMatchObject({ ok: true, created: 1, createdClosed: 1, existing: 1, toInbox: 1 });
     batch = (await getBatch(created.id))!;
     expect(batch.status).toBe('done');
     expect(batch.progressDone).toBe(3);
 
     const rows = await db.select().from(cases).where(like(cases.number, `${PFX}%`));
-    expect(rows).toHaveLength(3);
-    const byNum = new Map(rows.map((c) => [c.number, c]));
-    expect(byNum.get(N(1))).toMatchObject({ monitoring: true, source: 'migration', externalFirm: 'Pessoa Que Nao Existe' });
-    expect(byNum.get(N(3))).toMatchObject({ monitoring: false }); // concluído: só consulta
-
-    // o item que esperava na Triagem passou a ser do processo 1; a publicação vira histórico lido, sem alerta
-    const movs = await db.select().from(movement).where(eq(movement.caseId, byNum.get(N(1))!.id));
-    expect(movs).toHaveLength(1);
-    expect(movs[0]).toMatchObject({ triageStatus: 'linked' });
-    expect(movs[0].readAt).not.toBeNull();
-    const [it] = await db.select().from(inboxItem).where(eq(inboxItem.caseNumber, N(1)));
-    expect(it.status).toBe('confirmed');
-    expect(batch.summary).toMatchObject({ inboxLinked: 1, publicationsLinked: 1 });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ number: N(3), monitoring: false, source: 'migration' }); // arquivado: direto em Processos, só consulta
+    const abertos = await db.select().from(inboxItem).where(like(inboxItem.caseNumber, `${PFX}%`));
+    expect(abertos.map((x) => x.caseNumber).sort()).toEqual([N(1), N(2)]);
+    expect(abertos.find((x) => x.caseNumber === N(2))).toMatchObject({ status: 'new', source: 'import' });
+    expect(abertos.find((x) => x.caseNumber === N(1))?.status).toBe('new'); // segue esperando a decisão da equipe
+    expect(batch.summary).toMatchObject({ toInbox: 1 });
   });
 
   it('reimportar a mesma planilha não duplica (já existem) e o relatório em Excel sai com as abas certas', async () => {
@@ -134,7 +129,7 @@ describe('importação da base atual', () => {
     if (!created.ok) throw new Error(created.error);
     batchIds.push(created.id);
     await startImport(adminId, created.id);
-    expect(await runImport(created.id, adminId)).toMatchObject({ ok: true, created: 0, existing: 3 });
+    expect(await runImport(created.id, adminId)).toMatchObject({ ok: true, created: 0, existing: 3, toInbox: 0 });
     const done = (await getBatch(created.id))!;
     const wb = await reportWorkbook(done);
     expect(wb.worksheets.map((w) => w.name)).toEqual(expect.arrayContaining(['Resumo', 'Exceções']));

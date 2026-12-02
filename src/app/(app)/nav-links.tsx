@@ -7,10 +7,11 @@ import { usePathname } from 'next/navigation';
 const items = [
   { href: '/inicio', label: 'Início' },
   { href: '/caixa-entrada', label: 'Caixa de entrada' },
-  { href: '/triagem', label: 'Triagem' },
+  { href: '/triagem', label: 'Distribuições' },
   { href: '/alertas', label: 'Alertas' },
   { href: '/tarefas', label: 'Tarefas e prazos' },
   { href: '/processos', label: 'Processos' },
+  { href: '/procon', label: 'Procon' },
   { href: '/paineis', label: 'Painéis' },
   { href: '/conectores', label: 'Conectores' },
 ];

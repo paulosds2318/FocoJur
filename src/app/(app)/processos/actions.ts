@@ -9,7 +9,7 @@ import {
 } from '@/server/cases';
 import { withRiskFormula } from '@/server/risk';
 import { cancelOpenTasksOfCase, openTasksOfCase } from '@/server/tasks';
-import { addParty, addRental, removeParty, removeRental, updateRootCause } from '@/server/case-details';
+import { addParty, addRental, removeParty, removeRental, updateCivilFields, updateParty, updateProconFields, updateRootCause } from '@/server/case-details';
 
 export type CaseFormState = { error?: string; fields?: Record<string, string>; values?: Record<string, string> } | undefined;
 
@@ -61,6 +61,28 @@ export async function rootCauseAction(_: ActionState, formData: FormData): Promi
   return { message: 'Causa raiz salva.' };
 }
 
+export async function updateCivilAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireRole('admin', 'lawyer');
+  const id = String(formData.get('id'));
+  const { id: _id, ...campos } = str(formData);
+  void _id;
+  const res = await updateCivilFields(session.user.id, id, campos);
+  if (!res.ok) return { error: res.error };
+  revalidatePath(`/processos/${id}`);
+  return { message: 'Dados salvos.' };
+}
+
+export async function updateProconAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireRole('admin', 'lawyer');
+  const id = String(formData.get('id'));
+  const s = str(formData);
+  const res = await updateProconFields(session.user.id, id, { agency: s.agency, kind: s.kind, trackingNumber: s.trackingNumber });
+  if (!res.ok) return { error: res.error };
+  revalidatePath(`/processos/${id}`);
+  revalidatePath('/procon');
+  return { message: 'Dados do Procon salvos.' };
+}
+
 export async function addPartyAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireRole('admin', 'lawyer');
   const id = String(formData.get('id'));
@@ -69,6 +91,16 @@ export async function addPartyAction(_: ActionState, formData: FormData): Promis
   if (!res.ok) return { error: res.error };
   revalidatePath(`/processos/${id}`);
   return { message: 'Parte adicionada.' };
+}
+
+export async function updatePartyAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireRole('admin', 'lawyer');
+  const id = String(formData.get('id'));
+  const s = str(formData);
+  const res = await updateParty(session.user.id, id, s.partyId, { role: s.role, name: s.name, document: s.document, lawyerName: s.lawyerName });
+  if (!res.ok) return { error: res.error };
+  revalidatePath(`/processos/${id}`);
+  return { message: 'Parte atualizada.' };
 }
 
 export async function removePartyAction(formData: FormData) {

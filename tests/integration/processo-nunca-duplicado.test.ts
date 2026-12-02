@@ -13,12 +13,13 @@ let adminId: string;
 
 async function limpa() {
   const { db } = await import('@/db');
-  const { cases, caseCivil, caseLabor, caseProcon } = await import('@/db/schema/case');
+  const { cases, caseCivil, caseLabor, caseProcon, caseParty } = await import('@/db/schema/case');
   const rows = await db.select({ id: cases.id }).from(cases).where(like(cases.number, '9994%'));
   for (const r of rows) {
     await db.delete(caseCivil).where(eq(caseCivil.caseId, r.id));
     await db.delete(caseLabor).where(eq(caseLabor.caseId, r.id));
     await db.delete(caseProcon).where(eq(caseProcon.caseId, r.id));
+    await db.delete(caseParty).where(eq(caseParty.caseId, r.id));
   }
   await db.delete(cases).where(like(cases.number, '9994%'));
 }

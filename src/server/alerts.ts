@@ -29,7 +29,7 @@ const columns = () => ({
   sugCount: sql<string | null>`${sug('day_count')}`, sugDue: sql<string | null>`${sug('due_date')}`, sugBasis: sql<string | null>`${sug('legal_basis')}`,
   sugConf: sql<string | null>`${sug('confidence')}`,
   taskUpdated: sql<boolean>`${movement.updatedTaskId} is not null and ${movement.groupedWith} is null`,
-  groupedWith: movement.groupedWith,
+  groupedWith: movement.groupedWith, flag: movement.flag, flagNote: movement.flagNote,
   // um alerta por processo: quantas atualizações pendentes o processo tem e desde quando o primeiro alerta espera
   groupCount: sql<number>`case when ${movement.caseId} is null then 1 else (select count(*)::int from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending') end`,
   firstArrivedAt: sql<Date>`case when ${movement.caseId} is null then ${movement.createdAt} else coalesce((select min(g.created_at) from movement g where g.case_id = "movement"."case_id" and g.triage_status = 'pending'), ${movement.createdAt}) end`.mapWith((v: string | Date) => new Date(v)), // o driver devolve texto em SQL cru

@@ -7,9 +7,13 @@ import { cases } from '@/db/schema/case';
 import { importBatch, inboxItem } from '@/db/schema/inbox';
 import { audit } from '@/lib/audit';
 import { normalizeCaseNumber } from '@/lib/case-number';
+import { addCalendarDays, todayInSaoPaulo } from '@/lib/deadlines';
+import { parseBrDate } from '@/lib/br-time';
 import { sameUpdateText } from '@/lib/same-update';
+import { ignoredBefore, ingestMovement } from './movements';
 import { mapHeaders, rowToRecord, type CaseRecord } from '@/lib/migration/spreadsheet';
 import { caseFormSchema, createCase } from './cases';
+import { getHolidaySet } from './tasks';
 import { withRiskFormula } from './risk';
 
 export type InboxSource = 'projuris_api' | 'import' | 'djen_term' | 'domicilio' | 'manual';
@@ -66,6 +70,18 @@ export async function addInboxItem(input: {
   // qualquer uma das duas fontes** (27/11/2026): se o DJEN já tem um item aberto pra esse número e o Projuris traz uma
   // atualização, ela entra junto, não vira uma segunda linha "possível duplicado" na Triagem
   const pubs = (input.payload as { publications?: Publication[] } | undefined)?.publications;
+  // número que a equipe IGNOROU antes: a atualização que chega não volta como "Novo" em Distribuições; vira alerta marcado
+  // como "processo ignorado antes" (para decidir se passa a ser acompanhado). Distribuição sem publicação não faz nada.
+  if (['projuris_api', 'djen_term', 'domicilio'].includes(input.source) && (await ignoredBefore(number))) {
+    const src = input.source === 'djen_term' ? 'djen' : input.source === 'domicilio' ? 'domicilio' : 'projuris';
+    for (const p of pubs ?? []) {
+      await ingestMovement({
+        source: src, externalId: src === 'djen' ? `djen:${p.id}` : p.id, caseNumber: number,
+        occurredAt: parseBrDate(p.data), title: p.tipo, rawText: p.texto,
+      });
+    }
+    return { ok: true as const, id: null, duplicate: true, skipped: true, grouped: false };
+  }
   if (pubs?.length) input = { ...input, payload: { ...(input.payload as object), publications: uniquePublications(pubs) } };
   if ((input.source === 'djen_term' || input.source === 'projuris_api') && pubs?.length) {
     const [open] = await db.select().from(inboxItem)
@@ -250,4 +266,34 @@ export async function linkOpenInboxItems(caseId: string, caseNumber: string, act
   }
   await audit({ actorId: actorId ?? null, entity: 'case', entityId: caseId, action: 'update', diff: { inboxLinked: { items: items.length, publications } } });
   return { items: items.length, alerts: 0, publications };
+}
+
+// ---------- acompanhamento semanal / quinzenal do processo recém-distribuído ----------
+export type FollowUpEvery = 'weekly' | 'biweekly';
+const STEP: Record<FollowUpEvery, number> = { weekly: 7, biweekly: 14 };
+
+/** Liga (semanal ou quinzenal) ou desliga o acompanhamento do item; a próxima data é sempre dia útil (sem sábado, domingo ou feriado). */
+export async function setFollowUp(actorId: string, itemId: string, every: FollowUpEvery | null) {
+  const [it] = await db.select().from(inboxItem).where(eq(inboxItem.id, itemId));
+  if (!it) return { ok: false as const, error: 'Item não encontrado.' };
+  const next = every ? addCalendarDays(todayInSaoPaulo(), STEP[every], await getHolidaySet()) : null;
+  await db.update(inboxItem).set({ followUpEvery: every, followUpNext: next }).where(eq(inboxItem.id, itemId));
+  await audit({ actorId, entity: 'inbox_item', entityId: itemId, action: 'update', diff: { followUp: { before: { every: it.followUpEvery, next: it.followUpNext }, after: { every, next } } } });
+  return { ok: true as const, next };
+}
+
+/** "Acompanhei": marca a data como feita e agenda a próxima (dia útil), na mesma frequência. */
+export async function completeFollowUp(actorId: string, itemId: string) {
+  const [it] = await db.select().from(inboxItem).where(eq(inboxItem.id, itemId));
+  if (!it?.followUpEvery) return { ok: false as const, error: 'Este item não tem acompanhamento ligado.' };
+  const next = addCalendarDays(todayInSaoPaulo(), STEP[it.followUpEvery], await getHolidaySet());
+  await db.update(inboxItem).set({ followUpNext: next }).where(eq(inboxItem.id, itemId));
+  await audit({ actorId, entity: 'inbox_item', entityId: itemId, action: 'update', diff: { followUp: { before: { next: it.followUpNext }, after: { next, acompanhado: true } } } });
+  return { ok: true as const, next };
+}
+
+/** Quantos itens em Distribuições estão com o acompanhamento vencido ou para hoje. */
+export async function followUpsDueCount() {
+  const [r] = await db.execute<{ n: number }>(sql`select count(*)::int as n from inbox_item where status in ('new','in_review') and follow_up_next is not null and follow_up_next <= ${todayInSaoPaulo()}::date`).then((x) => x.rows);
+  return r?.n ?? 0;
 }

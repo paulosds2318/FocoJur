@@ -95,7 +95,7 @@ export default async function ListasPage({ searchParams }: { searchParams: Promi
         {!formula && <section className="card flex min-w-0 flex-[3_1_480px] flex-col gap-3 p-5" aria-labelledby="h-lista">
           <h2 id="h-lista" className="text-[17px] font-extrabold">{LOOKUP_LABELS[type]}</h2>
           <div className="rounded-control bg-ai-bg px-3 py-2.5 text-[13px] leading-normal text-soft">
-            <strong className="text-ai">Descrição de cada item:</strong> a IA lê esse texto na Triagem para escolher objeto, pedido e tipo de tarefa e para sugerir o prazo.
+            <strong className="text-ai">Descrição de cada item:</strong> a IA lê esse texto em Distribuições para escolher objeto, pedido e tipo de tarefa e para sugerir o prazo.
             Escreva <strong>quando usar o item</strong>
             {isTask ? <> e, nos tipos de tarefa, o <strong>prazo legal e a forma de contagem</strong>, se houver (ex.: “Contestação: 15 dias úteis a partir da juntada do mandado de citação”)</> : <> (ex.: situações em que se aplica e em que não se aplica)</>}.
             A IA só sugere; o prazo final é calculado pelo sistema e confirmado por um(a) advogado(a). Não coloque dados de pessoas.

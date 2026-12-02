@@ -1,3 +1,4 @@
+import { parseBrDate } from '@/lib/br-time';
 import { normalizeCaseNumber } from '@/lib/case-number';
 import { textMentionsDocument } from '@/lib/cnpj';
 import { judgeParties } from '@/lib/company-name';
@@ -139,7 +140,7 @@ export const djen: Connector & {
     if (!normalizeCaseNumber(number) || !id) return null;
     const when = String(pick(item, 'data_disponibilizacao', 'dataDisponibilizacao') ?? '');
     return {
-      source: 'djen', externalId: `djen:${id}`, caseNumber: number, occurredAt: when ? new Date(when) : new Date(),
+      source: 'djen', externalId: `djen:${id}`, caseNumber: number, occurredAt: parseBrDate(when),
       title: String(pick(item, 'tipoComunicacao', 'tipo') ?? 'Publicação'), rawText: htmlToText(String(pick(item, 'texto', 'conteudo') ?? '')),
       matchedTermId: typeof item._termId === 'string' ? item._termId : null,
     };

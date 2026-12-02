@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
-import { caseCivil, caseParty, rentalLink } from '@/db/schema/case';
+import { caseCivil, caseParty, caseProcon, rentalLink } from '@/db/schema/case';
 import { audit } from '@/lib/audit';
+import { isContractCode, isReservationCode } from '@/lib/rental-code';
 
 // ---------- ficha: causa raiz, partes e contrato ----------
 export async function updateRootCause(
@@ -22,6 +23,44 @@ export async function updateRootCause(
   return { ok: true as const };
 }
 
+/** Campos cíveis editáveis na ficha. Só muda o que veio no formulário (cada formulário manda os seus). */
+export async function updateCivilFields(actorId: string, caseId: string, raw: Record<string, string>) {
+  const [before] = await db.select().from(caseCivil).where(eq(caseCivil.caseId, caseId));
+  if (!before) return { ok: false as const, error: 'Estes campos existem só para processos cíveis.' };
+  const id = (k: string) => (raw[k]?.trim() ? raw[k].trim() : null);
+  const patch: Partial<typeof before> = {};
+  if ('subjectId' in raw) patch.subjectId = id('subjectId');
+  if ('subjectSecondaryId' in raw) patch.subjectSecondaryId = id('subjectSecondaryId');
+  if ('claimId' in raw) patch.claimId = id('claimId');
+  if ('reservationOriginId' in raw) patch.reservationOriginId = id('reservationOriginId');
+  if ('contractSigned' in raw) patch.contractSigned = raw.contractSigned === 'true' ? true : raw.contractSigned === 'false' ? false : null;
+  if ('negative404Reason' in raw) patch.negative404Reason = id('negative404Reason');
+  if (!Object.keys(patch).length) return { ok: true as const };
+  await db.update(caseCivil).set(patch).where(eq(caseCivil.caseId, caseId));
+  const diff: Record<string, { before: unknown; after: unknown }> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    const old = (before as Record<string, unknown>)[k] ?? null;
+    if (old !== v) diff[k] = { before: old, after: v };
+  }
+  if (Object.keys(diff).length) await audit({ actorId, entity: 'case', entityId: caseId, action: 'update', diff });
+  return { ok: true as const };
+}
+
+export async function updateProconFields(actorId: string, caseId: string, raw: { agency: string; kind: string; trackingNumber: string }) {
+  const [before] = await db.select().from(caseProcon).where(eq(caseProcon.caseId, caseId));
+  if (!before) return { ok: false as const, error: 'Estes campos existem só para processos do Procon.' };
+  const kind: 'digital' | 'physical' | null = raw.kind === 'digital' ? 'digital' : raw.kind === 'physical' ? 'physical' : null;
+  const patch = { agency: raw.agency.trim() || null, kind, trackingNumber: raw.trackingNumber.trim() || null };
+  await db.update(caseProcon).set(patch).where(eq(caseProcon.caseId, caseId));
+  const diff: Record<string, { before: unknown; after: unknown }> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    const old = (before as Record<string, unknown>)[k] ?? null;
+    if (old !== v) diff[k] = { before: old, after: v };
+  }
+  if (Object.keys(diff).length) await audit({ actorId, entity: 'case', entityId: caseId, action: 'update', diff });
+  return { ok: true as const };
+}
+
 export async function addParty(
   actorId: string,
   caseId: string,
@@ -34,6 +73,27 @@ export async function addParty(
     .values({ caseId, role: role.data, name: raw.name.trim(), document: raw.document.trim() || null, lawyerName: raw.lawyerName.trim() || null })
     .returning();
   await audit({ actorId, entity: 'case', entityId: caseId, action: 'update', diff: { partyAdded: { after: { role: role.data, name: row.name } } } });
+  return { ok: true as const };
+}
+
+export async function updateParty(
+  actorId: string,
+  caseId: string,
+  partyId: string,
+  raw: { role: string; name: string; document: string; lawyerName: string },
+) {
+  const role = z.enum(['plaintiff', 'defendant', 'other_defendant']).safeParse(raw.role);
+  if (!role.success || !raw.name.trim()) return { ok: false as const, error: 'Informe o polo e o nome da parte.' };
+  const [before] = await db.select().from(caseParty).where(and(eq(caseParty.id, partyId), eq(caseParty.caseId, caseId)));
+  if (!before) return { ok: false as const, error: 'Parte não encontrada.' };
+  const patch = { role: role.data, name: raw.name.trim(), document: raw.document.trim() || null, lawyerName: raw.lawyerName.trim() || null };
+  await db.update(caseParty).set(patch).where(eq(caseParty.id, partyId));
+  const diff: Record<string, { before: unknown; after: unknown }> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    const old = (before as Record<string, unknown>)[k] ?? null;
+    if (old !== v) diff[k] = { before: old, after: v };
+  }
+  if (Object.keys(diff).length) await audit({ actorId, entity: 'case', entityId: caseId, action: 'update', diff: { partyEdited: { before: { name: before.name }, after: diff } } });
   return { ok: true as const };
 }
 
@@ -50,13 +110,14 @@ export async function addRental(
   raw: { contractCode: string; store: string; plate: string; vehicleModel: string; rentalType: string },
 ) {
   const code = raw.contractCode.trim().toUpperCase();
-  if (!/^[A-Z]{3}\d{6}-\d{2}$/.test(code)) return { ok: false as const, error: 'Contrato no formato AAA000000-00 (ex.: POA004871-26).' };
+  // contrato (AAA000000-00) ou, quando não há contrato (404, no show, overbooking, cancelamento de reserva...), o número da reserva (R0000000-00)
+  if (!isContractCode(code) && !isReservationCode(code)) return { ok: false as const, error: 'Informe o contrato (AAA000000-00, ex.: POA004871-26) ou a reserva (R0000000-00, ex.: R0040623-26).' };
   const [dup] = await db
     .select({ id: rentalLink.id })
     .from(rentalLink)
     .where(and(eq(rentalLink.caseId, caseId), eq(rentalLink.contractCode, code)))
     .limit(1);
-  if (dup) return { ok: false as const, error: 'Esse contrato já está vinculado ao processo.' };
+  if (dup) return { ok: false as const, error: `${isReservationCode(code) ? 'Essa reserva' : 'Esse contrato'} já está vinculado ao processo.` };
   await db.insert(rentalLink).values({
     caseId, contractCode: code, store: raw.store.trim().toUpperCase() || null, plate: raw.plate.trim().toUpperCase() || null,
     vehicleModel: raw.vehicleModel.trim() || null, rentalType: raw.rentalType.trim() || null, source: 'manual',

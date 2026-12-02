@@ -4,7 +4,11 @@ import type { LookupType } from '../schema/lookups';
 export const LOOKUP_SEED: Record<LookupType, string[]> = {
   system: ['PJe', 'eProc', 'Projudi', 'eSaj', 'Processo Eletrônico TJRJ', 'Portal do Advogado SE', 'Domicílio Judicial'],
   court_type: ['Juizado', 'Vara Cível', 'Vara do Trabalho', 'Procon'],
-  status: ['Em andamento', 'Aguardando sentença', 'Em fase recursal', 'Em execução', 'Suspenso', 'Encerrado'],
+  status: [
+    'Em andamento', 'Aguardando sentença', 'Em fase recursal', 'Em execução', 'Suspenso', 'Encerrado',
+    'CONCLUSO', 'CONCLUSO P/SENTENÇA', 'IMPROCEDENTE', 'PROCEDENTE', 'PROCEDENTE EM PARTE', 'PROCEDENTE EM PARTE - ED INTERPOSTO',
+  ],
+  lay_judge: [],
   contingency_status: ['Em andamento', 'Encerrado'],
   subject: [
     'Acidente de trânsito', '404', 'Defeito no veículo', 'No show', 'Veículo recuperado',
@@ -18,6 +22,8 @@ export const LOOKUP_SEED: Record<LookupType, string[]> = {
   reservation_origin: ['Site Foco', 'Aplicativo', 'Balcão', 'Corporativo', 'Agência/OTA'],
   task_type: [
     'Audiência', 'Contestação', 'Recurso', 'Pagamento', 'Subsídio', 'Provas', 'Réplica', 'Acordo', 'Procon', 'Geral',
+    'Audiência virtual - Conciliação', 'Audiência virtual - AIJ', 'Audiência presencial', 'Embargos de declaração', 'Recurso inominado',
+    'Apelação', 'Protocolar comprovante de pagamento',
   ],
   dismissal_type: ['Sem justa causa', 'Justa causa', 'Pedido de demissão', 'Acordo'],
   // colunas do quadro, como no Planner "Rotina Jurídico" (o Jurídico completa e ordena em Listas oficiais)

@@ -26,7 +26,7 @@ function parentOf(path: string, search: URLSearchParams): Back {
 
 /** Telas de onde se chega à ficha do processo e para onde ela devolve (com os filtros que estavam na tela). */
 const ORIGINS: Record<string, string> = {
-  '/tarefas': 'Tarefas e prazos', '/alertas': 'Alertas', '/triagem': 'Triagem', '/inicio': 'Início',
+  '/tarefas': 'Tarefas e prazos', '/alertas': 'Alertas', '/triagem': 'Distribuições', '/inicio': 'Início',
   '/caixa-entrada': 'Caixa de entrada', '/paineis': 'Painéis', '/processos': 'Processos',
 };
 

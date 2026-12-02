@@ -8,7 +8,7 @@ import { decideSuggestions, suggestForItem } from '@/server/inbox-ai';
 import { computeDueDate } from '@/server/movements';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 import { createTask } from '@/server/tasks';
-import { addInboxItem, confirmInboxItem, discardInboxItem, importProjurisFile, markInboxDuplicate } from '@/server/inbox';
+import { addInboxItem, completeFollowUp, confirmInboxItem, discardInboxItem, importProjurisFile, markInboxDuplicate, setFollowUp } from '@/server/inbox';
 
 const str = (fd: FormData) => Object.fromEntries([...fd.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : '']));
 
@@ -23,6 +23,17 @@ export async function importAction(_: ActionState, formData: FormData): Promise<
   revalidatePath('/caixa-entrada');
   revalidatePath('/triagem');
   return { message: `${res.total} linhas lidas: ${res.novo} novas, ${res.duplicado} duplicadas, ${res.erro} com erro.` };
+}
+
+/** Acompanhamento do processo recém-distribuído: semanal, quinzenal, parar, ou marcar como acompanhado. */
+export async function followUpAction(fd: FormData) {
+  const s = await requireRole('admin', 'lawyer');
+  const itemId = String(fd.get('itemId'));
+  const every = String(fd.get('every') ?? '');
+  if (every === 'done') await completeFollowUp(s.user.id, itemId);
+  else await setFollowUp(s.user.id, itemId, every === 'weekly' || every === 'biweekly' ? every : null);
+  revalidatePath('/triagem');
+  revalidatePath('/inicio');
 }
 
 /** RF-19b: a advogada informa só o número. */

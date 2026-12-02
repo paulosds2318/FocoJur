@@ -90,7 +90,7 @@ export default async function ImportacaoLotePage({ params }: { params: Promise<{
         <section className="card flex flex-col gap-3 p-5" aria-labelledby="h-res">
           <h2 id="h-res" className="text-[17px] font-extrabold">Importação concluída{batch.finishedAt ? ` em ${dateTimeBr(batch.finishedAt)}` : ''}</h2>
           <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {([['Criados', sum.created], ['Concluídos entre eles', sum.createdClosed], ['Já existiam (pulados)', sum.existing], ['Bloqueados', sum.blocked], ['Itens da Triagem ligados', sum.inboxLinked], ['Publicações no histórico', sum.publicationsLinked], ['Linhas lidas', sum.total]] as const).map(([l, v]) => (
+            {([['Criados em Processos (arquivados)', sum.created], ['Ativos enviados para Distribuições', sum.toInbox], ['Concluídos entre eles', sum.createdClosed], ['Já existiam (pulados)', sum.existing], ['Bloqueados', sum.blocked], ['Itens de Distribuições ligados', sum.inboxLinked], ['Publicações no histórico', sum.publicationsLinked], ['Linhas lidas', sum.total]] as const).map(([l, v]) => (
               <div key={l} className="rounded-control bg-bg px-3 py-2.5"><dt className="text-xs font-bold text-text-muted">{l}</dt><dd className="text-xl font-extrabold">{num(v ?? 0)}</dd></div>
             ))}
           </dl>
@@ -176,7 +176,7 @@ export default async function ImportacaoLotePage({ params }: { params: Promise<{
         ) : (
           <>
             <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {([['Linhas lidas', pv.total], ['Serão criados', pv.toCreate], ['Concluídos entre eles', pv.toCreateClosed], ['Já existem (pulados)', pv.existing], ['Bloqueados (exceção grave)', pv.blocked], ['Com aviso', pv.sheets.reduce((n, s) => n + s.warnings, 0)]] as const).map(([l, v]) => (
+              {([['Linhas lidas', pv.total], ['Arquivados: direto em Processos', pv.toCreateClosed], ['Ativos: vão para Distribuições', pv.toInbox], ['Já existem (pulados)', pv.existing], ['Bloqueados (exceção grave)', pv.blocked], ['Com aviso', pv.sheets.reduce((n, s) => n + s.warnings, 0)]] as const).map(([l, v]) => (
                 <div key={l} className="rounded-control bg-bg px-3 py-2.5"><dt className="text-xs font-bold text-text-muted">{l}</dt><dd className="text-xl font-extrabold">{num(v)}</dd></div>
               ))}
             </dl>
@@ -203,7 +203,7 @@ export default async function ImportacaoLotePage({ params }: { params: Promise<{
         ) : (
           <>
             <p className="text-sm text-text-muted">
-              Vai criar <strong>{num(pv.toCreate)}</strong> processos ({num(pv.toCreateClosed)} concluídos, sem monitoramento; os demais com monitoramento ligado). Os {num(pv.existing)} que já existem são pulados.
+              Vai criar <strong>{num(pv.toCreateClosed)}</strong> processos arquivados direto em Processos (sem monitoramento) e enviar <strong>{num(pv.toInbox)}</strong> processos ativos para Distribuições, onde a equipe classifica e confirma. Os {num(pv.existing)} que já existem são pulados.
               Exceções graves não entram. A importação roda em segundo plano e você acompanha o andamento. Vale o mapeamento <strong>salvo</strong> acima.
             </p>
             <ActionForm action={runImportAction} submitLabel={`Importar ${num(pv.toCreate)} processos`} pendingLabel="Iniciando…" className="flex">

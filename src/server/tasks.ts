@@ -7,6 +7,7 @@ import { cases } from '@/db/schema/case';
 import { lookup } from '@/db/schema/lookups';
 import { holiday, task, taskAssignee, type TaskStatus } from '@/db/schema/task';
 import { audit } from '@/lib/audit';
+import { parseBrDate } from '@/lib/br-time';
 import { subBusinessDays, todayInSaoPaulo } from '@/lib/deadlines';
 
 export const TASK_STATUSES: TaskStatus[] = ['todo', 'doing', 'review', 'done'];
@@ -130,6 +131,7 @@ export const taskFormSchema = z.object({
   dueDate: z.string().trim().transform((v) => v || null),
   internalDueDate: z.string().trim().optional().default('').transform((v) => v || null),
   dueTime: z.string().trim().transform((v) => v || null),
+  hearingAt: z.string().trim().optional().default('').transform((v) => (v ? parseBrDate(v, new Date(NaN)) : null)).refine((v) => v === null || !Number.isNaN(v.getTime()), 'Data da audiência inválida.'),
   ownerId: z.string().trim().optional().default('').transform((v) => v || null),
   assigneeIds: z.string().trim().optional().default(''),
   reviewerId: optId,
@@ -262,7 +264,7 @@ export async function dashboardCounts(today: string, userId?: string) {
     .from(task)
     .where(and(lt(task.dueDate, today), ne(task.status, 'done'), ne(task.status, 'cancelled')));
   const [inbox] = await db.execute<{ n: number }>(sql`select count(*)::int as n from inbox_item where status in ('new','in_review','possible_duplicate')`).then((r) => r.rows);
-  const [mov] = await db.execute<{ n: number }>(sql`select count(*)::int as n from movement where read_at is null and triage_status = 'pending'`).then((r) => r.rows);
+  const [mov] = await db.execute<{ n: number }>(sql`select count(distinct coalesce(case_id::text, id::text))::int as n from movement where read_at is null and triage_status = 'pending'`).then((r) => r.rows);
   void userId;
   return { prazosHoje: prazosHoje.n, atrasadas: atrasadas.n, inbox: inbox?.n ?? 0, movimentacoes: mov?.n ?? 0 };
 }

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
 import { cases } from '@/db/schema/case';
@@ -38,7 +38,8 @@ export async function runConnector(c: Connector, opts: { fetchFn?: typeof fetch;
     const [last] = await db.select({ cursor: connectorRun.cursor, finishedAt: connectorRun.finishedAt }).from(connectorRun)
       .where(and(eq(connectorRun.connector, c.name), eq(connectorRun.status, 'ok'), isNotNull(connectorRun.cursor))).orderBy(desc(connectorRun.startedAt)).limit(1);
     const terms = (await db.select().from(monitoredTerm).where(eq(monitoredTerm.active, true))).filter((t) => !opts.termFilter || opts.termFilter(t));
-    const monitored = await db.select({ n: cases.number }).from(cases).where(and(eq(cases.monitoring, true), isNull(cases.closedAt), isNull(cases.deletedAt)));
+    // processos encerrados também entram: uma atualização depois do encerramento é alerta, avisando que ele estava encerrado
+    const monitored = await db.select({ n: cases.number }).from(cases).where(and(or(and(eq(cases.monitoring, true), isNull(cases.closedAt)), isNotNull(cases.closedAt)), isNull(cases.deletedAt)));
     // números ainda esperando a Triagem (sem processo confirmado): assim uma atualização que chegar nesse meio tempo não se perde,
     // ela entra junto do item que já está lá (ver addInboxItem)
     const pending = await db.select({ n: inboxItem.caseNumber }).from(inboxItem).where(inArray(inboxItem.status, ['new', 'in_review', 'possible_duplicate']));

@@ -54,6 +54,8 @@ export const inboxItem = pgTable(
     duplicateOf: uuid('duplicate_of').references(() => cases.id),
     reviewedBy: text('reviewed_by').references(() => user.id),
     caseId: uuid('case_id').references(() => cases.id),
+    followUpEvery: text('follow_up_every').$type<'weekly' | 'biweekly'>(), // acompanhamento do processo recém-distribuído
+    followUpNext: date('follow_up_next'), // próxima data de acompanhamento (sempre dia útil)
     ...stamps,
   },
   (t) => [

@@ -21,6 +21,8 @@ export const movement = pgTable(
     aiSummary: text('ai_summary'),
     triageStatus: text('triage_status').$type<'pending' | 'linked' | 'task_created' | 'discarded'>().notNull().default('pending'),
     discardReason: text('discard_reason'),
+    flag: text('flag').$type<'discarded_number' | 'closed_case'>(), // situação especial do processo no momento em que a atualização chegou
+    flagNote: text('flag_note'),
     groupedWith: uuid('grouped_with'), // tratado junto com outro alerta pendente do mesmo processo (a decisão valeu para os dois)
     updatedTaskId: uuid('updated_task_id'), // tarefa que já existia e foi atualizada por este alerta (sem FK: task importa movement)
     matchedTermId: uuid('matched_term_id'),

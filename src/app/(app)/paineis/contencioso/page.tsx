@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm } from '@/components/action-form';
-import { BarList, ColumnChart, compactBrl, fmtInt, Legend, LineChart, SegmentedBar, Stat } from '@/components/charts';
+import { BarList, ColumnChart, compactBrl, DeltaChips, fmtInt, Legend, LineChart, SegmentedBar, Stat } from '@/components/charts';
 import { requireUser } from '@/lib/auth/session';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 import { money, PROGNOSIS_LABEL } from '@/lib/format';
 import {
   annualComparison, causesAccumulated, causesByYear, claimsRanking, consolidated, contingencyTable, goals, increase, monthlyAccumulated,
-  monthlyFlow, paymentsByKind, storeRanking, type CaseRow, type Diarias,
+  monthlyFlow, paymentsByKind, storeRanking, variation, type CaseRow, type Diarias,
 } from '@/lib/indicators';
 import { MONTH_NAMES } from '@/lib/period';
 import { getDiarias, getGoals, loadCases, loadPayments } from '@/server/indicators';
@@ -63,14 +63,16 @@ function FlowBlock({ title, cases, year, today }: { title: string; cases: CaseRo
   const max = Math.max(1, ...f.flatMap((r) => [r.ent, r.sai, r.and]));
   return (
     <Card id={`flow-${title}`} title={`Número de processos ${title}`} hint={`Remanescente = em andamento do mês anterior (janeiro = saldo de 31/12/${year - 1}). Em andamento = remanescente + entrada − saída. Meses futuros aparecem projetados, com entrada e saída 0.`}>
-      <div className="flex flex-col gap-2">
+      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-2">
         <Sub>Entrada × saída por mês</Sub>
-        <ColumnChart height={190} label={`Entrada e saída de processos ${title} por mês em ${year}`} categories={f.map((r) => SHORT[r.m - 1])} series={[{ name: 'Entrada', color: 's1', values: f.map((r) => r.ent) }, { name: 'Saída', color: 's2', values: f.map((r) => r.sai) }]} />
+        <ColumnChart width={480} height={210} label={`Entrada e saída de processos ${title} por mês em ${year}`} categories={f.map((r) => SHORT[r.m - 1])} series={[{ name: 'Entrada', color: 's1', values: f.map((r) => r.ent) }, { name: 'Saída', color: 's2', values: f.map((r) => r.sai) }]} />
         <Legend items={[{ name: 'Entrada', color: 's1' }, { name: 'Saída', color: 's2' }]} />
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-2">
         <Sub>Em andamento no fim de cada mês</Sub>
-        <LineChart label={`Processos ${title} em andamento por mês em ${year}`} categories={f.map((r) => SHORT[r.m - 1])} values={f.map((r) => r.and)} color="s3" height={170} projectedFrom={f.findIndex((r) => r.projected) === -1 ? undefined : f.findIndex((r) => r.projected)} />
+        <LineChart width={480} label={`Processos ${title} em andamento por mês em ${year}`} categories={f.map((r) => SHORT[r.m - 1])} values={f.map((r) => r.and)} color="s3" height={210} projectedFrom={f.findIndex((r) => r.projected) === -1 ? undefined : f.findIndex((r) => r.projected)} />
+      </div>
       </div>
       <details className="group"><summary className="cursor-pointer text-[13px] font-bold text-soft">Ver tabela dos números</summary>
       <Table>
@@ -156,8 +158,14 @@ function ComparisonBlocks({ cases, year, month, tipo }: { cases: CaseRow[]; year
   return (
     <>
       <Card id={`anual-${tipo}`} title={`Comparativo anual ${year - 1} × ${year}`} hint="Estoque = processos em andamento em 31/12 do ano anterior ao da linha.">
-        <ColumnChart label={`Comparativo anual de processos ${year - 1} e ${year}`} categories={a.map((r) => String(r.year))} series={[{ name: 'Estoque', color: 's1', values: a.map((r) => r.estQ) }, { name: 'Recebidos', color: 's2', values: a.map((r) => r.recQ) }, { name: 'Fechados', color: 's3', values: a.map((r) => r.encQ) }]} height={200} />
+        <ColumnChart label={`Comparativo anual de processos ${year - 1} e ${year}`} categories={a.map((r) => String(r.year))} series={[{ name: 'Estoque', color: 's1', values: a.map((r) => r.estQ) }, { name: 'Recebidos', color: 's2', values: a.map((r) => r.recQ) }, { name: 'Fechados', color: 's3', values: a.map((r) => r.encQ) }]} height={200} width={560} className="max-w-3xl" />
         <Legend items={[{ name: 'Estoque', color: 's1' }, { name: 'Recebidos', color: 's2' }, { name: 'Fechados', color: 's3' }]} />
+        <DeltaChips items={[
+          { label: `Estoque ${year - 1}→${year}`, node: <Var v={variation(a[1].estQ, a[0].estQ)} /> },
+          { label: 'Recebidos', node: <Var v={variation(a[1].recQ, a[0].recQ)} /> },
+          { label: 'Fechados', node: <Var v={variation(a[1].encQ, a[0].encQ)} goodWhenDown={false} /> },
+          { label: 'Valor pago', node: <Var v={variation(a[1].pago, a[0].pago)} /> },
+        ]} />
         <Table>
           <thead><tr><th>Ano</th><th className="text-right">Estoque (Qnt)</th><th className="text-right">Valor de risco do estoque</th><th className="text-right">Recebidos (Qnt)</th><th className="text-right">Valor de risco dos recebidos</th><th className="text-right">Fechados (Qnt)</th><th className="text-right">Risco dos fechados</th><th className="text-right">Valor pago</th><th className="text-right">Economia</th><th className="text-right">% de gasto</th></tr></thead>
           <tbody>{a.map((r) => (
@@ -173,6 +181,11 @@ function ComparisonBlocks({ cases, year, month, tipo }: { cases: CaseRow[]; year
           <div className="flex flex-col gap-2"><Sub>Valor pago</Sub>
             <ColumnChart label="Valor pago no acumulado" categories={m.rows.map((r) => String(r.year))} series={[{ name: 'Valor pago', color: 's1', values: m.rows.map((r) => r.pago) }]} format={compactBrl} money height={200} width={420} /></div>
         </div>
+        <DeltaChips items={[
+          { label: 'Recebidos', node: <Var v={variation(m.rows[1].recQ, m.rows[0].recQ)} /> },
+          { label: 'Fechados', node: <Var v={variation(m.rows[1].encQ, m.rows[0].encQ)} goodWhenDown={false} /> },
+          { label: 'Valor pago', node: <Var v={m.diffPct} /> },
+        ]} />
         <Table>
           <thead><tr><th>Período</th><th className="text-right">Recebidos</th><th className="text-right">Valor de risco</th><th className="text-right">Fechados</th><th className="text-right">Risco dos fechados</th><th className="text-right">Valor pago</th><th className="text-right">% de gasto</th><th className="text-right">Economia</th><th className="text-right">Diferença de valor pago (R$)</th><th className="text-right">Diferença (%)</th></tr></thead>
           <tbody>{m.rows.map((r, i) => (
@@ -397,7 +410,7 @@ function Hero({ cases, year, month, today, g }: { cases: CaseRow[]; year: number
   const ent = f.reduce((s, x) => s + x.ent, 0), sai = f.reduce((s, x) => s + x.sai, 0);
   const eco = r.economia;
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
       <Stat label="Em andamento" value={fmtInt(f[f.length - 1]?.and ?? 0)} sub={`fim de ${MONTH_NAMES[month - 1].toLowerCase()}`} />
       <Stat label={`Entradas em ${year}`} value={fmtInt(ent)} sub={`${fmtInt(sai)} saídas no período`} />
       <Stat label="Valor em andamento" value={compactBrl(Math.max(0, t.resV))} sub="risco dos processos abertos" />

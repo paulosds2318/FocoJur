@@ -39,10 +39,10 @@ const TEXT = 'fill-text-muted';
 const VAL = 'fill-text';
 
 /** Colunas agrupadas com o valor no topo de cada uma. */
-export function ColumnChart({ categories, series, format = fmtInt, height = 220, label, width = 720, money = false }: {
-  categories: string[]; series: { name: string; color: SeriesColor; values: number[] }[]; format?: (v: number) => string; height?: number; label: string; width?: number; money?: boolean;
+export function ColumnChart({ categories, series, format = fmtInt, height = 220, label, width = 720, money = false, className = "" }: {
+  categories: string[]; series: { name: string; color: SeriesColor; values: number[] }[]; format?: (v: number) => string; height?: number; label: string; width?: number; money?: boolean; className?: string;
 }) {
-  const W = width, padL = money ? 62 : 40, padR = 8, padT = 22, padB = 24, H = height;
+  const W = categories.length > 12 ? Math.max(width, categories.length * 44) : width, padL = money ? 62 : 40, padR = 8, padT = 22, padB = 24, H = height;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   const top = Math.max(0, ...series.flatMap((s) => s.values));
   const max = top === 0 && money ? 1000 : niceMax(top);
@@ -53,7 +53,7 @@ export function ColumnChart({ categories, series, format = fmtInt, height = 220,
   const y = (v: number) => padT + plotH - (v / max) * plotH;
   const fs = categories.length > 8 && series.length > 1 ? 9.5 : 11;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
+    <div className={`overflow-x-auto ${className}`}><svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" style={{ minWidth: Math.round(W * 0.64) }} role="img" aria-label={label}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--color-grid)" strokeWidth="1" />
@@ -72,7 +72,7 @@ export function ColumnChart({ categories, series, format = fmtInt, height = 220,
                 <g key={s.name}>
                   <title>{`${c} · ${s.name}: ${format(v)}`}</title>
                   {h > 0 && <path d={`M${x},${padT + plotH} V${y(v) + Math.min(4, h)} Q${x},${y(v)} ${x + Math.min(4, barW / 2)},${y(v)} H${x + barW - Math.min(4, barW / 2)} Q${x + barW},${y(v)} ${x + barW},${y(v) + Math.min(4, h)} V${padT + plotH} Z`} fill={FILL[s.color]} />}
-                  <text x={x + barW / 2} y={y(v) - 5} textAnchor="middle" className={VAL} fontSize={fs} fontWeight="700">{format(v)}</text>
+                  {v !== 0 && <text x={x + barW / 2} y={y(v) - 5} textAnchor="middle" className={VAL} fontSize={fs} fontWeight="700">{format(v)}</text>}
                 </g>
               );
             })}
@@ -81,7 +81,7 @@ export function ColumnChart({ categories, series, format = fmtInt, height = 220,
         );
       })}
       <line x1={padL} x2={W - padR} y1={padT + plotH} y2={padT + plotH} stroke="var(--color-input-border)" strokeWidth="1" />
-    </svg>
+    </svg></div>
   );
 }
 
@@ -102,7 +102,7 @@ export function LineChart({ categories, values, color = 's3', format = fmtInt, h
   const dash = projectedFrom !== undefined && projectedFrom < values.length ? pts.slice(Math.max(0, projectedFrom - 1)).join(' ') : '';
   const ticks = [min, (min + max) / 2, max];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={label}>
+    <div className="overflow-x-auto"><svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" style={{ minWidth: Math.round(W * 0.64) }} role="img" aria-label={label}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="var(--color-grid)" strokeWidth="1" />
@@ -116,11 +116,11 @@ export function LineChart({ categories, values, color = 's3', format = fmtInt, h
         <g key={categories[i]}>
           <title>{`${categories[i]}: ${format(v)}${projectedFrom !== undefined && i >= projectedFrom ? ' (projetado)' : ''}`}</title>
           <circle cx={x(i)} cy={y(v)} r="4" fill={FILL[color]} stroke="var(--color-surface)" strokeWidth="2" opacity={projectedFrom !== undefined && i >= projectedFrom ? 0.45 : 1} />
-          <text x={x(i)} y={y(v) - 10} textAnchor="middle" className={VAL} fontSize="11" fontWeight="700">{format(v)}</text>
+          {(v !== 0 || i === values.length - 1) && <text x={x(i)} y={y(v) - 10} textAnchor="middle" className={VAL} fontSize="11" fontWeight="700">{format(v)}</text>}
           <text x={x(i)} y={H - 7} textAnchor="middle" className={TEXT} fontSize="11">{categories[i]}</text>
         </g>
       ))}
-    </svg>
+    </svg></div>
   );
 }
 
@@ -176,10 +176,21 @@ export function SegmentedBar({ parts, format = fmtInt, label }: { parts: { name:
 /** Indicador de destaque: rótulo, valor grande, apoio opcional. */
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'ok' | 'danger' }) {
   return (
-    <div className="card flex min-w-0 flex-col gap-1 p-4">
+    <div className={`card flex min-w-0 flex-col gap-1 p-4 ${tone === 'ok' ? 'border-l-4 !border-l-ok' : tone === 'danger' ? 'border-l-4 !border-l-danger' : ''}`}>
       <div className="text-xs font-extrabold uppercase tracking-wide text-text-muted">{label}</div>
-      <div className={`text-[28px] font-extrabold leading-tight ${tone === 'ok' ? 'text-ok' : tone === 'danger' ? 'text-danger' : 'text-text'}`}>{value}</div>
+      <div className={`text-[22px] font-extrabold leading-tight sm:text-[28px] ${tone === 'ok' ? 'text-ok' : tone === 'danger' ? 'text-danger' : 'text-text'}`}>{value}</div>
       {sub && <div className="text-xs text-text-muted">{sub}</div>}
     </div>
+  );
+}
+
+/** Fichas de variação (ano contra ano) para pôr abaixo de um gráfico comparativo. */
+export function DeltaChips({ items }: { items: { label: string; node: ReactNode }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Variações">
+      {items.map((i) => (
+        <li key={i.label} className="flex items-center gap-2 rounded-full bg-surface-3 px-3 py-1 text-xs font-bold text-soft">{i.label}<span className="text-[13px]">{i.node}</span></li>
+      ))}
+    </ul>
   );
 }

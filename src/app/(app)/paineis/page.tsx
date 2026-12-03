@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BarList, ColumnChart, compactBrl, Legend, SegmentedBar, Stat } from '@/components/charts';
+import { ExportBar } from '@/components/export-bar';
 import { PeriodFilter } from '@/components/period-filter';
 import { requireUser } from '@/lib/auth/session';
 import { money, PROGNOSIS_LABEL } from '@/lib/format';
@@ -33,10 +34,13 @@ export default async function PaineisPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] font-extrabold">Painéis</h1>
-          <p className="text-[15px] text-text-muted">Contingência e causa raiz, atualizados sozinhos. Substitui as abas Gráficos, Painel Inicial e Indicadores Procon. <Link href="/paineis/contencioso" className="font-bold">Abrir o Painel de Contencioso</Link> (apuração mensal, metas e comparativos).</p>
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
+            <h1 className="text-[28px] font-extrabold">Painéis</h1>
+            <p className="max-w-3xl text-[15px] text-text-muted">Contingência e causa raiz, atualizados sozinhos. Substitui as abas Gráficos, Painel Inicial e Indicadores Procon. <Link href="/paineis/contencioso" className="font-bold">Abrir o Painel de Contencioso</Link> (apuração mensal, metas e comparativos).</p>
+          </div>
+          <ExportBar excelHref={`/paineis/export?${new URLSearchParams({ ...(pf ? { carteira: pf } : {}), ...(ranged ? periodParams(period) : {}) })}`} />
         </div>
         <div role="group" aria-label="Carteira" className="flex flex-wrap gap-2">
           {[['', 'Todas'], ['civil', 'Cível'], ['labor', 'Trabalhista'], ['procon', 'Procon']].map(([v, l]) => (

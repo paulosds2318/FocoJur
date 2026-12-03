@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm } from '@/components/action-form';
+import { ExportBar } from '@/components/export-bar';
 import { BarList, ColumnChart, compactBrl, DeltaChips, fmtInt, Legend, LineChart, SegmentedBar, Stat } from '@/components/charts';
 import { requireUser } from '@/lib/auth/session';
 import { todayInSaoPaulo } from '@/lib/deadlines';
@@ -322,10 +323,13 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] font-extrabold">Painel de Contencioso</h1>
-          <p className="max-w-3xl text-[15px] text-text-muted">Apuração do Jurídico calculada dos processos cadastrados (substitui a aba “Ap Trabalhista”). <Link href="/paineis">Voltar aos painéis gerais</Link></p>
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
+            <h1 className="text-[28px] font-extrabold">Painel de Contencioso</h1>
+            <p className="max-w-3xl text-[15px] text-text-muted">Apuração do Jurídico calculada dos processos cadastrados (substitui a aba “Ap Trabalhista”). <Link href="/paineis">Voltar aos painéis gerais</Link></p>
+          </div>
+          <ExportBar excelHref={`/paineis/contencioso/export?ano=${year}&mes=${month}`} />
         </div>
         <form className="flex flex-wrap items-end gap-3" action="/paineis/contencioso">
           <input type="hidden" name="aba" value={aba} />
@@ -377,7 +381,7 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
       </div>
 
       {canWrite && (
-        <section className="card flex flex-col gap-4 p-5" aria-labelledby="h-config">
+        <section className="card flex flex-col gap-4 p-5 print:hidden" aria-labelledby="h-config">
           <h2 id="h-config" className="text-[17px] font-extrabold">Configuração</h2>
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="flex flex-col gap-2">

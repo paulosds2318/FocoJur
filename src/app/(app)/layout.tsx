@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [inbox, triage, recent] = await Promise.all([inboxCounts(), pendingTriageCount(), recentPending(8)]);
   return (
     <div className="flex min-h-screen flex-wrap bg-bg">
-      <nav aria-label="Menu principal" className="flex flex-[1_1_240px] flex-col gap-0.5 border-r border-border bg-surface px-3 py-6 md:sticky md:top-0 md:h-screen md:max-w-[260px] md:self-start">
+      <nav aria-label="Menu principal" className="print:hidden flex flex-[1_1_240px] flex-col gap-0.5 border-r border-border bg-surface px-3 py-6 md:sticky md:top-0 md:h-screen md:max-w-[260px] md:self-start">
         <div className="flex shrink-0 items-center gap-2.5 px-3.5 pb-5">
           <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-lg font-extrabold text-white">F</div>
           <div className="text-xl font-extrabold">Foco<span className="text-link">Jur</span></div>
@@ -49,16 +49,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </MobileNav>
       </nav>
-      <AlertBell
+      <div className="print:hidden"><AlertBell
         total={triage}
         items={recent.map((m) => ({
           id: m.id, label: m.caseNumber ? formatCaseNumber(m.caseNumber) : (m.title ?? 'Sem processo vinculado'),
           text: (m.summary ?? m.rawText ?? '').replace(/\s+/g, ' ').slice(0, 120), when: `chegou em ${dateTimeBr(m.arrivedAt)}`,
         }))}
-      />
-      <ThemeToggle />
-      <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pb-8 pt-[72px]"><BackProvider>{triage > 0 && (
-          <Link href="/alertas" aria-label="Atualizações de processos aguardando decisão" className="flex flex-wrap items-center gap-2 rounded-control border border-danger bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger no-underline hover:text-danger">
+      /></div>
+      <div className="print:hidden"><ThemeToggle /></div>
+      <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pb-8 pt-[72px] print:p-0"><BackProvider>{triage > 0 && (
+          <Link href="/alertas" aria-label="Atualizações de processos aguardando decisão" className="print:hidden flex flex-wrap items-center gap-2 rounded-control border border-danger bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger no-underline hover:text-danger">
             <span className="badge b-red">{triage}</span> {triage === 1 ? 'atualização de processo aguarda' : 'atualizações de processos aguardam'} sua decisão: criar tarefa ou ignorar. Ver alertas
           </Link>
         )}

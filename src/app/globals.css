@@ -204,7 +204,6 @@ body {
   html[data-menu='collapsed'] .menu-nav { flex: 0 0 80px; max-width: 80px; padding-left: 0.75rem; padding-right: 0.75rem; }
   html[data-menu='collapsed'] .menu-nav .nav-label,
   html[data-menu='collapsed'] .menu-nav .menu-user,
-  html[data-menu='collapsed'] .menu-nav .menu-brand-text,
   html[data-menu='collapsed'] .menu-nav .menu-group { display: none; }
   html[data-menu='collapsed'] .menu-nav .nav-link { justify-content: center; padding-left: 0; padding-right: 0; position: relative; min-height: 2.75rem; }
   html[data-menu='collapsed'] .menu-nav .nav-link svg, html[data-menu='collapsed'] .menu-nav .menu-foot-btn svg { width: 20px; height: 20px; }
@@ -212,7 +211,9 @@ body {
   html[data-menu='collapsed'] .menu-scroll::-webkit-scrollbar { display: none; }
   html[data-menu='collapsed'] .menu-nav .menu-foot-btn { min-height: 2.75rem; }
   html[data-menu='collapsed'] .menu-nav .nav-badge { position: absolute; top: 0; right: 10px; margin: 0; padding: 0 5px; font-size: 10px; line-height: 16px; }
-  html[data-menu='collapsed'] .menu-nav .menu-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+  html[data-menu='collapsed'] .menu-nav .menu-brand { flex-direction: column; justify-content: center; gap: 4px; padding-left: 0; padding-right: 0; }
+  html[data-menu='collapsed'] .menu-nav .menu-brand > div:first-child { width: 32px; height: 32px; font-size: 17px; border-radius: 9px; }
+  html[data-menu='collapsed'] .menu-nav .menu-brand-text { font-size: 14px; line-height: 1; letter-spacing: -0.01em; }
   html[data-menu='collapsed'] .menu-nav .menu-foot-btn { justify-content: center; padding-left: 0; padding-right: 0; }
   html[data-menu='collapsed'] .menu-nav .nav-link svg { margin-right: 0; }
   html[data-menu='collapsed'] .menu-chevron { transform: rotate(180deg); }

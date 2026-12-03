@@ -32,8 +32,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-wrap bg-bg">
       <nav aria-label="Menu principal" className="menu-nav print:hidden flex flex-[1_1_240px] flex-col gap-0.5 border-r border-border bg-surface px-3 pb-6 pt-0 md:sticky md:top-0 md:h-screen md:max-w-[260px] md:self-start">
         <div className="menu-brand -mx-3 mb-3 flex h-[88px] shrink-0 items-center justify-center gap-2.5 border-b border-border px-6">
-          <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-lg font-extrabold text-white">F</div>
-          <div className="menu-brand-text text-xl font-extrabold">Foco<span className="text-link">Jur</span></div>
+          <div className="flex size-11 items-center justify-center rounded-xl bg-brand text-2xl font-extrabold text-white">F</div>
+          <div className="menu-brand-text text-2xl font-extrabold">Foco<span className="text-link">Jur</span></div>
         </div>
         <MobileNav>
         <div className="menu-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-3">

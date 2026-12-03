@@ -26,15 +26,27 @@ export function parseMoney(v: unknown): { value: number | null; invalid: boolean
   return { value: null, invalid: true };
 }
 
-/** Datas do Excel (Date), "dd/mm/aaaa" ou "aaaa-mm-dd" → 'YYYY-MM-DD'. */
+/** Dia do calendário válido (rejeita 31/02, mês 13 etc.). */
+const validYmd = (y: number, m: number, d: number) => {
+  if (m < 1 || m > 12 || d < 1) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+};
+
+/** Datas do Excel (Date ou número de série), "dd/mm/aaaa" ou "aaaa-mm-dd" → 'YYYY-MM-DD'. Data impossível (31/02, mês 13) vira nulo. */
 export function parseDate(v: unknown): string | null {
   if (v === null || v === undefined || v === '') return null;
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+  if (typeof v === 'number') {
+    // número de série do Excel (dias desde 30/12/1899); fora desta faixa não é data
+    if (!Number.isFinite(v) || v < 1 || v > 80000) return null;
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);
+  }
   const t = cellText(v);
   let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if (m) return validYmd(Number(m[3]), Number(m[2]), Number(m[1])) ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
   m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+  return m && validYmd(Number(m[1]), Number(m[2]), Number(m[3])) ? `${m[1]}-${m[2]}-${m[3]}` : null;
 }
 
 // ---------- mapeamento de abas e colunas (ajustar aos nomes reais da planilha) ----------
@@ -134,6 +146,7 @@ export type CaseRecord = {
 
 export function rowToRecord(
   sheet: string, rowNumber: number, kind: SheetKind, idx: Record<string, number>, cells: unknown[], currentYear = new Date().getFullYear(),
+  today = new Date().toISOString().slice(0, 10),
 ): CaseRecord | null {
   const get = (f: string) => (idx[f] === undefined ? '' : cellText(cells[idx[f]]));
   const raw = (f: string) => (idx[f] === undefined ? undefined : cells[idx[f]]);
@@ -157,6 +170,15 @@ export function rowToRecord(
   const closedAt = date('closedAt', 'Data de encerramento');
   for (const [d, label] of [[receivedAt, 'recebimento'], [citedAt, 'citação'], [closedAt, 'encerramento']] as const) {
     if (d && Number(d.slice(0, 4)) > currentYear) issues.push({ severity: 'aviso', code: 'ano_futuro', message: `Ano futuro na data de ${label}: ${d}` });
+    else if (d && d > today && label === 'encerramento') issues.push({ severity: 'aviso', code: 'encerramento_futuro', message: `Data de encerramento no futuro: ${d}` });
+    if (d && Number(d.slice(0, 4)) < 1990) issues.push({ severity: 'aviso', code: 'data_muito_antiga', message: `Data de ${label} anterior a 1990 (provável erro de digitação): ${d}` });
+  }
+  // o painel de Contencioso depende destas duas datas: sem elas o processo cai no mês do cadastro ou conta como aberto
+  if (receivedAt && closedAt && closedAt < receivedAt) {
+    issues.push({ severity: 'grave', code: 'encerramento_antes_recebimento', message: `Encerramento (${closedAt}) é anterior ao recebimento (${receivedAt}); corrija a planilha (datas trocadas?) e importe de novo` });
+  }
+  if (!receivedAt) {
+    issues.push({ severity: 'aviso', code: 'sem_recebimento', message: 'Sem data de recebimento: o painel usará a data da importação, o que distorce o fluxo mensal e os comparativos' });
   }
 
   const status = get('status') || null;
@@ -164,6 +186,9 @@ export function rowToRecord(
   const statusClosed = status ? /ENCERR|ARQUIV|EXTINT/.test(norm(status)) : false;
   if (active === true && (statusClosed || closedAt)) {
     issues.push({ severity: 'aviso', code: 'ativo_x_encerrado', message: 'ATIVO = SIM, mas o status/data indica encerrado (regra da coluna ATIVO a definir com o Jurídico)' });
+  }
+  if ((kind.closedSheet || statusClosed || active === false) && !closedAt) {
+    issues.push({ severity: 'aviso', code: 'encerrado_sem_data', message: 'Processo encerrado sem data de encerramento: o painel o contará como em andamento' });
   }
   if (kind.closedSheet && active === true) {
     issues.push({ severity: 'aviso', code: 'ativo_em_aba_encerrada', message: 'ATIVO = SIM em aba de encerrados' });

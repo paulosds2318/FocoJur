@@ -23,7 +23,7 @@ const task = (col: string) => sql.raw(`(select t.${col} from task t where (t.mov
 const columns = () => ({
   id: movement.id, source: movement.source, occurredAt: movement.occurredAt, title: movement.title, rawText: movement.rawText,
   aiSummary: movement.aiSummary, caseId: movement.caseId, caseNumber: cases.number, portfolio: cases.portfolio, state: cases.state,
-  arrivedAt: movement.createdAt, termId: movement.matchedTermId, status: movement.triageStatus, discardReason: movement.discardReason, readAt: movement.readAt, readBy: movement.readBy,
+  alsoSeen: movement.alsoSeen, arrivedAt: movement.createdAt, termId: movement.matchedTermId, status: movement.triageStatus, discardReason: movement.discardReason, readAt: movement.readAt, readBy: movement.readBy,
   readerName: sql<string | null>`(select name from "user" where id = ${movement.readBy})`,
   sugId: sql<string | null>`${sug('id')}`, sugAct: sql<string | null>`${sug('act_type')}`, sugDays: sql<number | null>`${sug('days')}`,
   sugCount: sql<string | null>`${sug('day_count')}`, sugDue: sql<string | null>`${sug('due_date')}`, sugBasis: sql<string | null>`${sug('legal_basis')}`,

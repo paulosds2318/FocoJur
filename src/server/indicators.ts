@@ -54,7 +54,8 @@ export async function loadCases(portfolio: 'civil' | 'labor'): Promise<{ cases: 
     select to_char(coalesce(c.received_at, (c.created_at at time zone 'America/Sao_Paulo')::date), 'YYYY-MM-DD') as received,
       (c.received_at is null) as received_fallback,
       to_char(c.closed_at, 'YYYY-MM-DD') as closed,
-      l.label as subject, c.cost_center as store, cl.claims,
+      l.label as subject, c.cost_center as store,
+      coalesce(nullif((select string_agg(pl.label, ' / ' order by pl.sort, pl.label) from case_labor_claim lc join lookup pl on pl.id = lc.claim_id where lc.case_id = c.id), ''), cl.claims) as claims,
       (select json_agg(json_build_object('at', to_char(k.reviewed_at at time zone 'America/Sao_Paulo', 'YYYY-MM-DD'), 'prognosis', k.prognosis, 'total', k.risk_total) order by k.reviewed_at)
          from case_risk k where k.case_id = c.id) as risks,
       coalesce((select sum(f.amount) from financial_entry f where f.case_id = c.id and f.deleted_at is null and f.paid_at is not null and f.kind in ('judgment', 'settlement')), 0) as paid

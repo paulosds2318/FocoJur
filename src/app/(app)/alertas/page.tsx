@@ -16,7 +16,7 @@ import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../t
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const SOURCES: Record<string, string> = { djen: 'DJEN', domicilio: 'Domicílio Judicial', datajud: 'DataJud', portal: 'Portal do tribunal' };
+const SOURCES: Record<string, string> = { djen: 'DJEN', projuris: 'Projuris', domicilio: 'Domicílio Judicial', datajud: 'DataJud', portal: 'Portal do tribunal' };
 const VIEWS: [AlertView, string][] = [['pending', 'Pendentes'], ['handled', 'Tratados'], ['all', 'Todos']];
 const OUTCOME: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Pendente', cls: 'b-red' }, task_created: { label: 'Tarefa criada', cls: 'b-teal' },
@@ -202,6 +202,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                     {detail.organ && <><dt className="font-bold text-text-muted">Órgão</dt><dd>{detail.organ}</dd></>}
                     {detail.parties.length > 0 && <><dt className="font-bold text-text-muted">Partes</dt><dd>{detail.parties.map((p) => `${p.role}: ${p.name}`).join(' · ')}</dd></>}
                     <dt className="font-bold text-text-muted">Publicado</dt><dd>{publishedBr(sel.occurredAt)} · via {SOURCES[sel.source]}</dd>
+                    {sel.alsoSeen.length > 0 && <><dt className="font-bold text-text-muted">Também recebido por</dt><dd>{sel.alsoSeen.map((x) => SOURCES[x] ?? x).join(', ')} (mesma atualização, sem alerta repetido)</dd></>}
                     {eventAtFrom(sel.rawText) && <><dt className="font-bold text-text-muted">Evento no tribunal</dt><dd>{eventAtFrom(sel.rawText)}</dd></>}
                   </dl>
                   {detail.highlights.length > 0 && (

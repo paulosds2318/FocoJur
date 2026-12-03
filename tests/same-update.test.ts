@@ -21,4 +21,13 @@ describe('sameUpdateText', () => {
   it('texto curto demais não é afirmado como igual', () => {
     expect(sameUpdateText('Intimação.', 'Intimação.')).toBe(false);
   });
+  it('reconhece o ato dentro da página do portal, que traz cabeçalho próprio e outros dados', () => {
+    const portal = `Movimentação 02/02/2026 · Despacho · Cumprimento: nenhum · ${CORPO} · Usuário: SISTEMA · Prazo: 15 dias`;
+    expect(sameUpdateText(DJEN, portal)).toBe(true);
+    expect(sameUpdateText(portal, PROJURIS)).toBe(true);
+  });
+  it('trechos soltos em comum não bastam', () => {
+    const outro = `Vistos. ${CORPO.slice(0, 70)} Designo audiência de instrução para o dia 15/03/2027 às 10h30, com a presença das partes e testemunhas arroladas pelo autor.`;
+    expect(sameUpdateText(DJEN, outro)).toBe(false);
+  });
 });

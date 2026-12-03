@@ -9,6 +9,8 @@ export const LOOKUP_SEED: Record<LookupType, string[]> = {
     'CONCLUSO', 'CONCLUSO P/SENTENÇA', 'IMPROCEDENTE', 'PROCEDENTE', 'PROCEDENTE EM PARTE', 'PROCEDENTE EM PARTE - ED INTERPOSTO',
   ],
   lay_judge: [],
+  // principais pedidos trabalhistas (aba Ap Trabalhista); o Jurídico inclui outros em Listas oficiais
+  labor_claim: ['Horas extras / intervalo inter e intrajornada', 'Integração de premiação no salário com reflexos', 'Periculosidade e insalubridade', 'Acúmulo de função', 'Danos morais', 'Reversão de justa causa'],
   contingency_status: ['Em andamento', 'Encerrado'],
   subject: [
     'Acidente de trânsito', '404', 'Defeito no veículo', 'No show', 'Veículo recuperado',

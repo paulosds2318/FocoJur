@@ -57,6 +57,7 @@ export async function xlsxResponse(wb: ExcelJS.Workbook, filename: string) {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'private, no-store', // dados do Jurídico: nunca ficam em cache de proxy ou navegador compartilhado
     },
   });
 }

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  boolean, date, index, numeric, pgTable, text, timestamp, uniqueIndex, uuid,
+  boolean, date, index, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 import { user } from './access';
 import { lookup } from './lookups';
@@ -67,6 +67,10 @@ export const caseCivil = pgTable('case_civil', {
   rootCause: text('root_cause'),
   rootCauseArea: text('root_cause_area'),
   negative404Reason: text('negative_404_reason'),
+  sentToFirmAt: date('sent_to_firm_at'), // data de envio ao escritório externo
+  receiverId: uuid('receiver_id').references(() => lookup.id), // recebedor (lista oficial receiver)
+  legalNotifiedAt: date('legal_notified_at'), // data em que a notificação chegou ao Jurídico
+  hearingLawyer: text('hearing_lawyer'), // advogado que participou da audiência
   ...stamps,
 });
 
@@ -78,8 +82,24 @@ export const caseLabor = pgTable('case_labor', {
   dismissalMonth: text('dismissal_month'),
   claims: text('claims'),
   region: text('region'),
+  internalize: boolean('internalize'), // internalizar o processo (trazer do escritório externo); nulo = não definido
+  leadership: text('leadership'), // liderança responsável
+  hearingLawyerName: text('hearing_lawyer_name'), // audiencista
+  hearingLawyerPhone: text('hearing_lawyer_phone'),
+  appealDeposit: text('appeal_deposit').$type<'offset' | 'refunded'>(), // depósito recursal: abatido ou devolvido
+  sentToFirmAt: date('sent_to_firm_at'), // data de envio ao escritório
   ...stamps,
 });
+
+/** Pedidos do processo trabalhista (lista oficial labor_claim): um processo pode ter vários; alimenta o ranking do painel. */
+export const caseLaborClaim = pgTable(
+  'case_labor_claim',
+  {
+    caseId: uuid('case_id').notNull().references(() => cases.id),
+    claimId: uuid('claim_id').notNull().references(() => lookup.id),
+  },
+  (t) => [primaryKey({ columns: [t.caseId, t.claimId] }), index('case_labor_claim_claim_idx').on(t.claimId)],
+);
 
 export const caseProcon = pgTable('case_procon', {
   caseId: uuid('case_id').primaryKey().references(() => cases.id),

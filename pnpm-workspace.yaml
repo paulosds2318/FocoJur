@@ -1,0 +1,8 @@
+# Configuração do pnpm (a versão 12 não lê mais o campo "pnpm" do package.json).
+# esbuild traz o binário por pacote opcional e não precisa de script de instalação: reconhecido aqui para a instalação (CI, Docker) não falhar.
+ignoredBuiltDependencies:
+  - esbuild
+# versões corrigidas de dependências indiretas com falhas conhecidas (pnpm audit): vêm do @vercel/blob, usado só na nuvem de testes
+overrides:
+  cross-spawn: ^7.1.2
+  '@vercel/cli-config>zod': ^4.6.7

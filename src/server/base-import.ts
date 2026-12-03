@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
-import { caseCivil, caseLabor, caseParty, caseProcon, caseRisk, cases, rentalLink } from '@/db/schema/case';
+import { caseCivil, caseLabor, caseLaborClaim, caseParty, caseProcon, caseRisk, cases, rentalLink } from '@/db/schema/case';
 import { baseImport } from '@/db/schema/inbox';
 import { lookup } from '@/db/schema/lookups';
 import { audit } from '@/lib/audit';
@@ -77,6 +77,9 @@ export function sheetHeaders(wb: ExcelJS.Workbook, config: ImportConfig) {
 // ---------- listas oficiais e advogadas ----------
 const LIST_OF_FIELD = { system: 'system', courtType: 'court_type', status: 'status', subject: 'subject', claim: 'claim', closingReason: 'closing_reason', rentalType: 'rental_type' } as const;
 
+/** O campo Pedidos da aba trabalhista traz vários pedidos separados por "/" (ou ";" ou quebra de linha). */
+export const splitClaims = (v: string | null) => (v ?? '').split(/[/;\n]/).map((x) => x.trim()).filter(Boolean);
+
 async function resolvers() {
   const lookups = await db.select().from(lookup);
   const users = await db.select().from(user);
@@ -117,7 +120,10 @@ export async function previewRecords(records: CaseRecord[], notes: string[] = []
   const { find, findUser, unknown } = await resolvers();
   const noOwner = new Set<string>();
   for (const r of importable) {
-    for (const [field, type] of Object.entries(LIST_OF_FIELD)) find(type, (r as unknown as Record<string, string | null>)[field]);
+    for (const [field, type] of Object.entries(LIST_OF_FIELD)) {
+      if (field === 'claim' && r.portfolio === 'labor') { for (const part of splitClaims(r.claim)) find('labor_claim', part); continue; }
+      find(type, (r as unknown as Record<string, string | null>)[field]);
+    }
     if (r.owner && !findUser(r.owner)) noOwner.add(r.owner);
   }
   const sheets = [...new Set(records.map((r) => r.sheet))].map((name) => {
@@ -189,8 +195,18 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
           caseId: c.id, subjectId: find('subject', r.subject), claimId: find('claim', r.claim), avoidable: r.avoidable,
           rootCause: r.rootCause, rentalTypeId: find('rental_type', r.rentalType),
         });
-      } else if (r.portfolio === 'labor') await tx.insert(caseLabor).values({ caseId: c.id });
-      else await tx.insert(caseProcon).values({ caseId: c.id });
+      } else if (r.portfolio === 'labor') {
+        // pedidos conhecidos viram vínculos (alimentam o ranking do painel); os que não estão na lista ficam no texto antigo e no relatório
+        const parts = splitClaims(r.claim);
+        const matched = new Map<string, string>();
+        const loose: string[] = [];
+        for (const part of parts) {
+          const lid = find('labor_claim', part);
+          if (lid) matched.set(lid, part); else loose.push(part);
+        }
+        await tx.insert(caseLabor).values({ caseId: c.id, claims: loose.length ? loose.join(' / ') : null });
+        if (matched.size) await tx.insert(caseLaborClaim).values([...matched.keys()].map((claimId) => ({ caseId: c.id, claimId })));
+      } else await tx.insert(caseProcon).values({ caseId: c.id });
       if (r.plaintiff) await tx.insert(caseParty).values({ caseId: c.id, role: 'plaintiff', name: r.plaintiff });
       if (r.prognosis || r.riskTotal !== null || r.claimValue !== null) {
         await tx.insert(caseRisk).values({

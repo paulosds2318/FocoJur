@@ -169,6 +169,20 @@
       "when": 1796217938922,
       "tag": "0023_amused_random",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796305903732,
+      "tag": "0024_wonderful_harry_osborn",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796306186535,
+      "tag": "0025_narrow_korvac",
+      "breakpoints": true
     }
   ]
 }

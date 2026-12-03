@@ -1,0 +1,1 @@
+ALTER TABLE "movement" ADD COLUMN "also_seen" text[] DEFAULT '{}'::text[] NOT NULL;

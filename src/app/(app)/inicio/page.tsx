@@ -8,6 +8,7 @@ import { dashboardCounts, dueTodayAndLate, getHolidaySet } from '@/server/tasks'
 import { SuggestionBox } from '../triagem/suggestion';
 import { agendaFrom, type AgendaKind } from '@/server/agenda';
 import { followUpsDueCount } from '@/server/inbox';
+import { AgendaEdit } from './agenda-edit';
 
 const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const KIND_LABEL: Record<AgendaKind, string> = { audiencia: 'Audiência', prazo: 'Prazo limite', interno: 'Prazo interno', acompanhamento: 'Acompanhar' };
@@ -97,7 +98,7 @@ export default async function InicioPage() {
       <section className="card flex flex-col gap-3 p-5" aria-labelledby="t-agenda">
         <div className="flex flex-col gap-1">
           <h2 id="t-agenda" className="text-lg font-extrabold">Agenda</h2>
-          <p className="text-[13px] text-text-muted">Audiências, prazos limite, prazos internos e acompanhamentos de hoje em diante, sem data final. Role para ver o que vem depois.</p>
+          <p className="text-[13px] text-text-muted">Audiências, prazos limite, prazos internos e acompanhamentos de hoje em diante, sem data final. Role para ver o que vem depois. Use “Remarcar” para mudar a data ou o horário sem sair daqui.</p>
         </div>
         {byDay.size === 0 && <p className="text-sm text-text-muted">Nada marcado daqui para frente.</p>}
         <div className="flex max-h-[70vh] flex-col overflow-auto rounded-control border border-border">
@@ -119,6 +120,7 @@ export default async function InicioPage() {
                         <Link className="font-bold" href={e.href}>{e.title}</Link>
                         {e.caseNumber && <span className="text-xs text-text-muted">{formatCaseNumber(e.caseNumber)}</span>}
                         {e.who && <span className="text-xs text-text-muted">· {e.who}</span>}
+                        {canWrite && <AgendaEdit kind={e.kind} id={e.id} date={e.date} time={e.time} />}
                       </li>
                     ))}
                   </ul>

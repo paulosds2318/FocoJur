@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { index, integer, numeric, pgTable, text, timestamp, uuid, date } from 'drizzle-orm/pg-core';
 import { user } from './access';
 import { cases } from './case';
@@ -26,6 +27,8 @@ export const movement = pgTable(
     groupedWith: uuid('grouped_with'), // tratado junto com outro alerta pendente do mesmo processo (a decisão valeu para os dois)
     updatedTaskId: uuid('updated_task_id'), // tarefa que já existia e foi atualizada por este alerta (sem FK: task importa movement)
     matchedTermId: uuid('matched_term_id'),
+    // outras fontes que trouxeram a MESMA atualização (ex.: o Projuris repetindo o DJEN): não geram alerta, mas ficam registradas
+    alsoSeen: text('also_seen').array().notNull().default(sql`'{}'::text[]`),
     readBy: text('read_by').references(() => user.id),
     readAt: ts('read_at'),
     ...stamps,

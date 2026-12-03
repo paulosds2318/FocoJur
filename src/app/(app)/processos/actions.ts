@@ -9,7 +9,7 @@ import {
 } from '@/server/cases';
 import { withRiskFormula } from '@/server/risk';
 import { cancelOpenTasksOfCase, openTasksOfCase } from '@/server/tasks';
-import { addParty, addRental, removeParty, removeRental, updateCivilFields, updateParty, updateProconFields, updateRootCause } from '@/server/case-details';
+import { addParty, addRental, removeParty, removeRental, updateCivilFields, updateLaborFields, updateParty, updateProconFields, updateRootCause } from '@/server/case-details';
 
 export type CaseFormState = { error?: string; fields?: Record<string, string>; values?: Record<string, string> } | undefined;
 
@@ -69,6 +69,19 @@ export async function updateCivilAction(_: ActionState, formData: FormData): Pro
   const res = await updateCivilFields(session.user.id, id, campos);
   if (!res.ok) return { error: res.error };
   revalidatePath(`/processos/${id}`);
+  return { message: 'Dados salvos.' };
+}
+
+export async function updateLaborAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireRole('admin', 'lawyer');
+  const id = String(formData.get('id'));
+  const { id: _id, ...campos } = str(formData);
+  void _id;
+  const claimIds = formData.getAll('claimIds').map(String);
+  const res = await updateLaborFields(session.user.id, id, campos, claimIds);
+  if (!res.ok) return { error: res.error };
+  revalidatePath(`/processos/${id}`);
+  revalidatePath('/paineis/contencioso');
   return { message: 'Dados salvos.' };
 }
 

@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/auth/session';
 import { formatCaseNumber } from '@/lib/case-number';
 import { PORTFOLIO_LABEL, PROGNOSIS_CLS, PROGNOSIS_LABEL, dateBr, dateTimeBr, money, moneyInput, publishedBr } from '@/lib/format';
 import { caseHistory, getCase } from '@/server/cases';
+import { laborClaimIds } from '@/server/case-details';
 import { getLookups } from '@/server/lookups';
 import { listUsers } from '@/server/users';
 import { ActionForm } from '@/components/action-form';
@@ -22,7 +23,7 @@ import { getRiskFormula } from '@/server/risk';
 import { monthsSince, riskCategoryOf } from '@/lib/risk';
 import {
   addPartyAction, addRentalAction, updateCivilAction, updatePartyAction, updateProconAction, closeCaseAction, deleteCaseAction, monitoringAction, removePartyAction,
-  removeRentalAction, reopenCaseAction, reviewRiskAction, rootCauseAction, updateCaseAction,
+  removeRentalAction, reopenCaseAction, reviewRiskAction, rootCauseAction, updateCaseAction, updateLaborAction,
 } from '../actions';
 
 const Item = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -37,12 +38,13 @@ export default async function FichaPage({
   const { tab = 'resumo' } = await searchParams;
   const data = await getCase(id);
   if (!data) notFound();
-  const { case: c, civil, procon, parties, risk, rentals } = data;
+  const { case: c, civil, labor, procon, parties, risk, rentals } = data;
 
   const [lk, users] = await Promise.all([
-    getLookups(['system', 'court_type', 'subject', 'claim', 'closing_reason', 'rental_type', 'reservation_origin', 'status', 'lay_judge'], { includeInactive: true }),
+    getLookups(['system', 'court_type', 'subject', 'claim', 'closing_reason', 'rental_type', 'reservation_origin', 'status', 'lay_judge', 'job_role', 'dismissal_type', 'labor_claim', 'receiver'], { includeInactive: true }),
     listUsers(),
   ]);
+  const laborClaims = labor ? await laborClaimIds(id) : [];
   const label = (type: keyof typeof lk, lid?: string | null) => lk[type].find((x) => x.id === lid)?.label ?? null;
   const canWrite = session.user.role !== 'viewer';
   const isAdmin = session.user.role === 'admin';
@@ -352,6 +354,82 @@ export default async function FichaPage({
               </details>
             )}
           </section>
+
+          {labor && (
+            <section className="card flex flex-col gap-3.5 p-5" aria-labelledby="h-trab">
+              <h2 id="h-trab" className="text-[17px] font-extrabold">Dados trabalhistas</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <Item label="Função">{label('job_role', labor.jobRoleId)}</Item>
+                <Item label="Tipo de demissão">{label('dismissal_type', labor.dismissalTypeId)}</Item>
+                <Item label="Admissão">{labor.admissionMonth}</Item>
+                <Item label="Demissão">{labor.dismissalMonth}</Item>
+                <Item label="Regional">{labor.region}</Item>
+                <Item label="Liderança">{labor.leadership}</Item>
+                <Item label="Audiencista">{[labor.hearingLawyerName, labor.hearingLawyerPhone].filter(Boolean).join(' · ')}</Item>
+                <Item label="Internalizar?">{labor.internalize === null ? null : labor.internalize ? 'Sim' : 'Não'}</Item>
+                <Item label="Depósito recursal">{labor.appealDeposit === 'offset' ? 'Abatido' : labor.appealDeposit === 'refunded' ? 'Devolvido' : null}</Item>
+                <Item label="Enviado ao escritório em">{dateBr(labor.sentToFirmAt)}</Item>
+              </div>
+              <div><div className="label">Pedidos</div>
+                <div className="mt-1 flex flex-wrap gap-1.5">{laborClaims.length === 0 ? <span className="text-sm font-bold">{labor.claims || '—'}</span> : laborClaims.map((cid) => <span key={cid} className="badge b-gray">{label('labor_claim', cid)}</span>)}</div></div>
+              {canWrite && (
+                <details className="rounded-control bg-bg p-3">
+                  <summary className="cursor-pointer text-sm font-extrabold">Editar dados trabalhistas</summary>
+                  <ActionForm action={updateLaborAction} submitLabel="Salvar" className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="id" value={c.id} />
+                    <label className="flex flex-col gap-1"><span className="label">Função</span>
+                      <select className="input" name="jobRoleId" defaultValue={labor.jobRoleId ?? ''}><option value="">—</option>{lk.job_role.filter((x) => x.active || x.id === labor.jobRoleId).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+                    <label className="flex flex-col gap-1"><span className="label">Tipo de demissão</span>
+                      <select className="input" name="dismissalTypeId" defaultValue={labor.dismissalTypeId ?? ''}><option value="">—</option>{lk.dismissal_type.filter((x) => x.active || x.id === labor.dismissalTypeId).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+                    <label className="flex flex-col gap-1"><span className="label">Mês de admissão</span><input className="input" type="month" name="admissionMonth" defaultValue={labor.admissionMonth ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Mês de demissão</span><input className="input" type="month" name="dismissalMonth" defaultValue={labor.dismissalMonth ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Regional</span><input className="input" name="region" defaultValue={labor.region ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Liderança</span><input className="input" name="leadership" defaultValue={labor.leadership ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Audiencista (advogado)</span><input className="input" name="hearingLawyerName" defaultValue={labor.hearingLawyerName ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Telefone do audiencista</span><input className="input" name="hearingLawyerPhone" inputMode="tel" defaultValue={labor.hearingLawyerPhone ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Internalizar?</span>
+                      <select className="input" name="internalize" defaultValue={labor.internalize === null ? '' : String(labor.internalize)}><option value="">Não definido</option><option value="true">Sim</option><option value="false">Não</option></select></label>
+                    <label className="flex flex-col gap-1"><span className="label">Depósito recursal</span>
+                      <select className="input" name="appealDeposit" defaultValue={labor.appealDeposit ?? ''}><option value="">—</option><option value="offset">Abatido</option><option value="refunded">Devolvido</option></select></label>
+                    <label className="flex flex-col gap-1"><span className="label">Data de envio ao escritório</span><input className="input" type="date" name="sentToFirmAt" defaultValue={labor.sentToFirmAt ?? ''} /></label>
+                    <fieldset className="flex flex-col gap-1.5 sm:col-span-2"><legend className="label">Pedidos (marque um ou mais)</legend>
+                      <div className="grid gap-1.5 sm:grid-cols-2">
+                        {lk.labor_claim.filter((x) => x.active || laborClaims.includes(x.id)).map((x) => (
+                          <label key={x.id} className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" name="claimIds" value={x.id} defaultChecked={laborClaims.includes(x.id)} />{x.label}</label>
+                        ))}
+                      </div>
+                      <span className="text-xs text-text-muted">Novos pedidos entram em Administração &gt; Listas oficiais &gt; Pedido trabalhista.</span>
+                    </fieldset>
+                  </ActionForm>
+                </details>
+              )}
+            </section>
+          )}
+
+          {civil && (
+            <section className="card flex flex-col gap-3.5 p-5" aria-labelledby="h-ctrl">
+              <h2 id="h-ctrl" className="text-[17px] font-extrabold">Controle do Jurídico</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <Item label="Enviado ao escritório em">{dateBr(civil.sentToFirmAt)}</Item>
+                <Item label="Recebedor">{label('receiver', civil.receiverId)}</Item>
+                <Item label="Notificação recebida no Jurídico em">{dateBr(civil.legalNotifiedAt)}</Item>
+                <Item label="Advogado da audiência">{civil.hearingLawyer}</Item>
+              </div>
+              {canWrite && (
+                <details className="rounded-control bg-bg p-3">
+                  <summary className="cursor-pointer text-sm font-extrabold">Editar controle do Jurídico</summary>
+                  <ActionForm action={updateCivilAction} submitLabel="Salvar" className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="id" value={c.id} />
+                    <label className="flex flex-col gap-1"><span className="label">Enviado ao escritório em</span><input className="input" type="date" name="sentToFirmAt" defaultValue={civil.sentToFirmAt ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Recebedor</span>
+                      <select className="input" name="receiverId" defaultValue={civil.receiverId ?? ''}><option value="">—</option>{lk.receiver.filter((x) => x.active || x.id === civil.receiverId).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+                    <label className="flex flex-col gap-1"><span className="label">Notificação recebida no Jurídico em</span><input className="input" type="date" name="legalNotifiedAt" defaultValue={civil.legalNotifiedAt ?? ''} /></label>
+                    <label className="flex flex-col gap-1"><span className="label">Advogado que participou da audiência</span><input className="input" name="hearingLawyer" defaultValue={civil.hearingLawyer ?? ''} /></label>
+                  </ActionForm>
+                </details>
+              )}
+            </section>
+          )}
 
           <section className="card flex flex-col gap-3.5 p-5" aria-labelledby="h-contrato">
             <h2 id="h-contrato" className="text-[17px] font-extrabold">Contrato e locação</h2>

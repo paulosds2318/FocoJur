@@ -20,6 +20,12 @@ export type MovementSource = 'djen' | 'domicilio' | 'datajud' | 'portal' | 'proj
 
 export const DISCARD_REASONS = ['Não é da Foco (homônimo)', 'Já tratado', 'Sem providência', 'Duplicado'] as const;
 
+/** A mesma atualização chegou por outra fonte: não cria alerta novo, só registra que a outra fonte também a trouxe. */
+async function noteAlsoSeen(id: string, original: string, source: string) {
+  if (original === source) return;
+  await db.update(movement).set({ alsoSeen: sql`case when ${source} = any(${movement.alsoSeen}) then ${movement.alsoSeen} else array_append(${movement.alsoSeen}, ${source}) end` }).where(eq(movement.id, id));
+}
+
 /** Grava a movimentação sem duplicar (source + external_id) e liga ao processo quando o número já existe. */
 export async function ingestMovement(i: {
   source: MovementSource; externalId: string; caseNumber?: string | null; occurredAt: Date; title?: string | null;
@@ -51,17 +57,17 @@ export async function ingestMovement(i: {
   // o DJEN publica a mesma intimação uma vez por destinatário (ids diferentes, mesmo texto e data): se o processo já tem essa
   // atualização, não vira um segundo alerta (pedido de 27/11/2026)
   if (caseId) {
-    const [same] = await db.select({ id: movement.id }).from(movement)
+    const [same] = await db.select({ id: movement.id, source: movement.source }).from(movement)
       .where(and(eq(movement.caseId, caseId), eq(movement.rawText, i.rawText), sql`(${movement.occurredAt} at time zone 'America/Sao_Paulo')::date = (${i.occurredAt.toISOString()}::timestamptz at time zone 'America/Sao_Paulo')::date`)).limit(1);
-    if (same) return { id: same.id, created: false, linked: true };
-    // a mesma publicação vinda de outra fonte (DJEN x Projuris) tem cabeçalho diferente: compara o corpo do ato, num dia de folga
+    if (same) { await noteAlsoSeen(same.id, same.source, i.source); return { id: same.id, created: false, linked: true }; }
+    // a mesma publicação vinda de outra fonte (DJEN x Projuris) tem cabeçalho diferente: compara o corpo do ato, com folga de 3 dias (o portal, o DJEN e o Projuris datam o mesmo ato de formas diferentes)
     const day = i.occurredAt.toISOString().slice(0, 10);
-    const near = await db.select({ id: movement.id, rawText: movement.rawText }).from(movement).where(and(
+    const near = await db.select({ id: movement.id, rawText: movement.rawText, source: movement.source }).from(movement).where(and(
       eq(movement.caseId, caseId),
-      sql`(${movement.occurredAt} at time zone 'America/Sao_Paulo')::date between (${day}::date - 1) and (${day}::date + 1)`,
+      sql`(${movement.occurredAt} at time zone 'America/Sao_Paulo')::date between (${day}::date - 3) and (${day}::date + 3)`,
     ));
     const twin = near.find((m) => m.rawText && sameUpdateText(m.rawText, i.rawText));
-    if (twin) return { id: twin.id, created: false, linked: true };
+    if (twin) { await noteAlsoSeen(twin.id, twin.source, i.source); return { id: twin.id, created: false, linked: true }; }
   }
   const [row] = await db
     .insert(movement)

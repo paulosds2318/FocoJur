@@ -175,3 +175,28 @@ A estimativa e o detalhamento acima são o plano original (revisão 3) e ficam c
 | [1c] Contingência (15%) — reserva de esforço da etapa 1c | 09/04/2027 | 12/04/2027 | 0% |
 
 **Pendências externas que seguram itens:** credencial do Domicílio Judicial; chave do OpenRouter (itens de IA); planilha e export do Planner reais (migrações); resposta da Projuris sobre a API oficial; termos de uso dos portais e a conversa com o Jurídico (robô); domínio e DNS com o TI (e-mail); ambiente AWS.
+
+
+---
+
+## Revisão 4: decisões e andamento (03/12/2026)
+
+As seções acima ficam como histórico. Esta revisão registra o que mudou desde 30/11/2026. **As datas não foram alteradas**: o Gantt da plataforma e este documento têm datas diferentes e falta o Jurídico/Lailson dizer qual vale; até lá, valem as datas do Gantt da plataforma para o acompanhamento e as deste documento para o plano contratado.
+
+**Decisões**
+
+- Conectores em produção: **só DJEN e Projuris**. **Domicílio e DataJud saem** (o item "Conector Domicílio" deixa de existir e a credencial do Domicílio sai das dependências). Tudo mais vem por **robô com login por portal, pelo menos 4 vezes ao dia**; isso exige atualizar a regra do PRD (seção 9.4, feita na versão 1.4) e liberar o piloto.
+- Produção na **AWS, vazia**: a tarefa "Zerar e recarregar o banco" vira **"Carga inicial da AWS"** (importação da planilha com relatório de exceções e conferência pelo Jurídico). A Vercel segue só para validação.
+- **Painel de Contencioso**, exportação (Excel e PDF) e **Agenda editável** entram no escopo (RF-128 a RF-131).
+
+**Entregue desde a revisão anterior**
+
+| Item | Situação |
+|---|---|
+| Painel de Contencioso (metas, comparativos, causas, pedidos, lojas, consolidado, pagamentos por tipo; diárias e metas configuráveis) | Pronto, em teste na Vercel |
+| Gráficos com números, cores da marca e exportação Excel/PDF nos dois painéis | Pronto, em teste na Vercel |
+| Agenda editável (remarcar audiência, prazos e acompanhamento) | Pronto |
+| Hora das publicações igual à do portal (data sem hora quando a fonte não traz; hora do evento do texto) | Pronto |
+| Infraestrutura da AWS em código (rede, banco, arquivos, segredos, app, worker, e-mail, alarmes, acesso do GitHub), fluxos de teste e publicação e roteiro | Escrito e validado localmente; **nunca aplicado** na conta AWS |
+
+**Dependências que continuam abertas:** conta e permissão AWS (Infraestrutura), domínio e DNS, planilha histórica para ensaiar a importação, números mensais de diárias, lista de portais/credenciais/janela do robô e resposta do Projuris sobre a API oficial.

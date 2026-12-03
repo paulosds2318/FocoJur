@@ -4,7 +4,7 @@
 |---|---|
 | **Produto** | FocoJur, plataforma de gestão do contencioso da Foco Aluguel de Carros |
 | **Responsável** | Lailson de Lima Sobral (DUO Technology) |
-| **Versão** | 1.3, 23/11/2026 (captura pelo Projuris + monitoramento no FocoJur; robô de enriquecimento, opção C; Triagem como única tela de decisão, tarefa com prazo manual, edição de tarefa, intervalo único de captura) |
+| **Versão** | 1.4, 03/12/2026 (decisões de 24/11 a 03/12: só DJEN e Projuris como conectores; demais portais por robô com login; DataJud e Domicílio fora da produção; produção na AWS começando vazia; Painel de Contencioso, exportação e Agenda editável). Anterior: 1.3, 23/11/2026 (captura pelo Projuris + monitoramento no FocoJur; robô de enriquecimento, opção C; Triagem como única tela de decisão, tarefa com prazo manual, edição de tarefa, intervalo único de captura) |
 | **Status** | Aprovado para início do desenvolvimento em 23/11/2026 |
 | **Documentos relacionados** | `docs/proposta-fase1.md`, `docs/cronograma.md`, `docs/design/` (protótipo) |
 | **Protótipo navegável** | Canvas "FocoJur - Telas da Fase 1": https://claude.ai/artifact/X1jPTPxa6EhXmhj8ug3kUM |
@@ -61,7 +61,7 @@ O FocoJur substitui a planilha **Contencioso** e o Planner **Rotina Jurídico** 
 |---|---|---|
 | **0. Setup** | Projeto, banco, autenticação (usuário criado pelo admin), layout | 23/11 a 27/11/2026 |
 | **1a. Base** | Ficha do processo, listas oficiais, processos, tarefas e prazos, financeiro, usuários e auditoria, migração (planilha e Planner), deploy AWS | 30/11/2026 a 18/02/2027 |
-| **1b. Captura e monitoramento** | Caixa de entrada, entrada do Projuris (API ou importação em lote), monitoramento (DJEN por termos, DataJud, Domicílio), triagem, camada OpenRouter, robô de enriquecimento com piloto (seção 9.4), sistema de locação, rotinas agendadas | 19/02 a 05/05/2027 |
+| **1b. Captura e monitoramento** | Caixa de entrada, entrada do Projuris (API ou importação em lote), monitoramento (DJEN por termos e Projuris; demais portais pelo robô, seção 9.4), triagem, camada OpenRouter, robô de portais com piloto (seção 9.4), sistema de locação, rotinas agendadas | 19/02 a 05/05/2027 |
 | **1c. Inteligência** | Tarefas de IA nas telas, admin de modelos, painel de custos de IA, painéis de negócio | 06/05 a 07/06/2027 |
 
 ### 3.2 Fora da Fase 1
@@ -243,6 +243,8 @@ Cada requisito aponta para a tela de referência em `docs/design/` e no canvas. 
 | RF-03 | Tabela "Prazos de hoje e atrasados" com processo, ato, carteira, prazo e responsável | Ordenada por prazo; atrasados primeiro |
 | RF-04 | Lista "Movimentações com sugestão da IA" com Confirmar prazo, Ajustar e Recusar (aparece quando a IA gerou sugestões; sem IA o prazo se cria pelo RF-107 na tela Alertas) | Confirmar cria a tarefa e grava `deadline_suggestion.decision = accepted`; Ajustar abre o formulário pré-preenchido e grava `edited`; nada cria tarefa sem clique |
 
+| RF-131 | **Agenda editável** (Início): cada audiência, prazo limite, prazo interno e acompanhamento tem o botão "Remarcar", que muda data (e hora, na audiência e no prazo) sem sair da tela | Audiência exige horário; prazo interno nunca passa do limite e o limite nunca fica antes do interno; acompanhamento só em dia útil e não no passado; tudo na Auditoria; perfil leitura não vê o botão |
+
 ### 6.2 Caixa de entrada (`docs/design/CaixaEntrada.dc.html`), etapa 1b
 
 > **Decisão de 23/11/2026:** a Caixa de entrada passa a ser **somente consulta e visualização** (histórico do que foi capturado, com busca, filtros e o conteúdo das publicações). Todas as ações dos requisitos RF-12 a RF-19b (revisar, aceitar sugestões da IA, confirmar e criar processo, marcar duplicado, descartar, "Buscar no portal", importar do Projuris, cadastrar pelo número) acontecem na **Triagem** (RF-106). Na Caixa, itens pendentes têm o atalho "Classificar na Triagem". Motivo: duas filas parecidas confundiam a advogada; uma só fila de pendências é mais simples.
@@ -361,6 +363,10 @@ A decisão sobre a captura fica em **duas telas** (decisão de 23/11/2026, porqu
 | RF-55 | Indicadores Procon equivalentes à aba atual da planilha | Validar com o Jurídico quais |
 | RF-56 | Filtro de período nos painéis: padrão "Visão geral", "Mês e ano" e "Período personalizado" (de/até), além do filtro de carteira | Parâmetros na URL, validados no servidor (mês 1-12, datas válidas, final não anterior à inicial, máximo de 5 anos; inválido cai no padrão com aviso). Com período, os indicadores contam os processos **recebidos** no período (e "Encerrados no período" os encerrados no período); o gráfico mensal acompanha o período. A tela informa em uma linha o que o filtro afeta |
 
+| RF-128 | **Painel de Contencioso** (`/paineis/contencioso`), que substitui a aba "Ap Trabalhista" da planilha: abas Cível, Trabalhista, Consolidado e Pagamentos por tipo, com fluxo mensal (remanescente, entrada, saída, em andamento), quadro de contingência por prognóstico, metas de fechamento (estoque 65% e novos 38%, editáveis), comparativos anual e mensal, aumento de diárias e processos, principais causas (Cível), pedidos e lojas (Trabalhista), consolidado e pagamentos discriminados (condenação, acordo, custas, depósitos, honorários, correspondente, escritório externo). "Valor pago" dos indicadores soma só condenação e acordo dos encerrados; "Agrupador 404" é um objeto comum | Calculado dos processos cadastrados; divisão por zero mostra "—"; sem data de recebimento usa a de cadastro, com aviso; diárias mensais lançadas em Configuração |
+| RF-129 | Gráficos com os valores impressos, nas cores da marca (claro e escuro), com tabela dos números recolhível; mesmo visual na tela geral de Painéis | Marcas finas, legenda, dica em cada marca, rolagem horizontal em tela estreita |
+| RF-130 | **Exportar** os dois painéis: Excel (todas as tabelas, valores numéricos) e PDF (impressão do navegador sem menu nem botões) | Excel respeita os filtros da tela (carteira e período; ano e mês de corte) |
+
 ### 6.7 Usuários e acesso (`docs/design/AdminUsuarios.dc.html`, `docs/design/Login.dc.html`)
 
 | ID | Requisito | Critério de aceite |
@@ -469,7 +475,7 @@ A decisão sobre a captura fica em **duas telas** (decisão de 23/11/2026, porqu
 
 ### 9.1 Interface de conectores (etapa 1b)
 
-Todo conector implementa a mesma interface e roda como job do pg-boss:
+**Decisão de 03/12/2026:** os únicos conectores em produção são **DJEN** e **Projuris**. Todos os outros portais e tribunais entram pelo **robô** (seção 9.4). Todo conector implementa a mesma interface e roda como job do pg-boss:
 
 ```ts
 interface Connector {
@@ -482,10 +488,10 @@ interface Connector {
 
 | Conector | Frequência | Status |
 |---|---|---|
-| Projuris (API) | A cada 2 h em dias úteis | Só se o contrato incluir API; senão, importação em lote (RF-19a) |
-| Domicílio Judicial Eletrônico | A cada 2 h em dias úteis | Depende da credencial da Foco |
+| Projuris (rota interna por login, ver RF-19) | A cada 2 h em dias úteis | **Em produção**, junto com o DJEN. API oficial ainda a confirmar (questão 1) |
+| Domicílio Judicial Eletrônico | **Fora da produção (decisão de 03/12/2026)** | O código do conector existe, mas não terá agenda. A cobertura dos portais passa a ser do robô (9.4) |
 | DJEN por termos (nome, advogado, OAB; CNPJ só como referência) | Conforme o intervalo único (RF-68; padrão 1 hora) | Publicações de processos cadastrados vão para os andamentos da Triagem; de processos não cadastrados, para "Processos novos" (RF-103). **API validada em 17/11/2026** (ver abaixo) |
-| DataJud | Diário, 6h30, só para processos com `monitoring = true` | API pública do CNJ, por número, em lote de 50 por tribunal, com espera e nova tentativa para 429/5xx/timeout, teto de requisições e execução "Parcial". **Em 17 e 18/11/2026 o CNJ respondeu 429 em todas as tentativas** (chave aceita, sem dados); nunca insistir em laço. Consulta de amostra agendada e reavaliação pendente |
+| DataJud | **Fora da produção (decisão de 03/12/2026).** Mantido só como consulta pontual de capa (RF-17) | Histórico: diário, 6h30. API pública do CNJ, por número, em lote de 50 por tribunal, com espera e nova tentativa para 429/5xx/timeout, teto de requisições e execução "Parcial". **Em 17 e 18/11/2026 o CNJ respondeu 429 em todas as tentativas** (chave aceita, sem dados); nunca insistir em laço. Consulta de amostra agendada e reavaliação pendente |
 | Sistema de locação | Sob demanda, por código de contrato | Depende do time do sistema |
 
 Cada execução grava `connector_run`. Três falhas seguidas geram e-mail aos admins.
@@ -515,7 +521,9 @@ Script em `scripts/migracao/planilha` (TypeScript ou Python), idempotente, com m
 
 ### 9.4 Robô de enriquecimento nos portais (opção C, etapa 1b)
 
-**Objetivo:** completar os dados de um processo **já conhecido pelo número** (vindo do Projuris, do Domicílio, do DJEN ou de cadastro manual) direto no portal do tribunal, sem digitação. Não serve para descobrir processos novos; isso continua com o Projuris.
+**Objetivo:** completar os dados de um processo **já conhecido pelo número** (vindo do Projuris, do Domicílio, do DJEN ou de cadastro manual) direto no portal do tribunal, sem digitação, e **buscar atualizações** (andamentos) dos processos monitorados nos portais que o DJEN e o Projuris não cobrem. Não serve para descobrir processos novos; isso continua com o Projuris.
+
+> **Decisão de 03/12/2026 (revisa as regras abaixo):** o robô passa a **entrar com login e senha de cada portal** (credenciais da Foco, guardadas no cofre de segredos, nunca no código), e consulta **pelo menos 4 vezes ao dia** os processos com monitoramento ligado. Atualização encontrada vira alerta, como as demais fontes. A regra de captcha continua valendo sem exceção, e o Jurídico avalia os termos de uso de cada portal antes de ligar o adaptador. O piloto e a lista de portais seguem na seção 12.
 
 **Como funciona (híbrido):**
 
@@ -528,9 +536,9 @@ Script em `scripts/migracao/planilha` (TypeScript ou Python), idempotente, com m
 
 **Regras obrigatórias:**
 
-- Só consulta pública, sem certificado digital no piloto. Processo em segredo de justiça ou não público = `not_public` e preenchimento manual.
+- ~~Só consulta pública, sem certificado digital~~ → **revisado em 03/12/2026:** com login por portal, usando credenciais da Foco guardadas em cofre; sem certificado digital no piloto. Processo em segredo de justiça ou sem permissão da conta = `not_public` e preenchimento manual.
 - **Captcha nunca é contornado.** Se aparecer, o status vira `blocked_captcha` e o item segue para preenchimento manual (RF-18).
-- No máximo 1 requisição a cada 5 segundos por portal, apenas em horário comercial, com identificação do robô no user-agent.
+- No máximo 1 requisição a cada 5 segundos por portal, com identificação do robô no user-agent. A janela é a combinada com o Jurídico (pelo menos 4 execuções ao dia), respeitando o horário de cada portal.
 - Os termos de uso de cada portal são avaliados pelo Jurídico antes de ligar o adaptador.
 - O que vem do robô nunca sobrescreve dado digitado pela advogada sem confirmação.
 
@@ -622,10 +630,19 @@ Cada marco termina com testes passando, migração aplicada e demonstração pos
 | 4 | Mapeamento dos buckets do Planner para tipos de tarefa; destino das tarefas sem processo | Jurídico | 22/01/2027 |
 | 5 | Ao atingir 100% do limite de IA: só alertar ou suspender | DUO | 08/04/2027 |
 | 6 | Tailwind + shadcn/ui e pg-boss (recomendados nesta versão) | DUO | 23/11/2026 |
-| 7 | Credencial do Domicílio Judicial Eletrônico e forma de acesso por sistema | Jurídico | 26/02/2027 |
+| 7 | ~~Credencial do Domicílio Judicial Eletrônico~~ **Retirada em 03/12/2026** (Domicílio e DataJud fora da produção). Nova questão: lista de portais, credenciais e janela de consulta do robô | Jurídico | A definir |
 | 8 | Forma de consulta ao sistema de locação (API, banco réplica, outro) | Time do sistema de locação | 13/04/2027 |
 | 9 | Termos de uso dos portais do piloto e escolha do tribunal PJe | Jurídico | 31/03/2027 |
 | 10 | Ligar ou não o plano B de navegação por IA após o piloto | DUO | 12/04/2027 |
+
+---
+
+### 12.1 Decisões registradas (03/12/2026)
+
+- **Ambientes:** Vercel + Neon é **só teste e validação**; a produção vai para a **AWS** e **começa vazia**, carregada pela importação da planilha (RF-122). Infraestrutura em código (`infra/terraform`) e publicação automática (`.github/workflows`); ver `docs/DEPLOY-AWS.md`.
+- **Conectores:** só DJEN e Projuris. Demais portais pelo robô com login (9.4).
+- **Duplicidade:** um número de processo nunca vira dois registros (RF-117 e `case_number_uq`).
+- **Pendente de decisão:** carteira parada, hoje 90 dias configuráveis, contra "+5 dias líquidos" da revisão 3 do cronograma; unir o Painel de Contencioso e os Painéis gerais numa tela com abas; datas do Gantt da plataforma contra o `docs/cronograma.md`.
 
 ---
 

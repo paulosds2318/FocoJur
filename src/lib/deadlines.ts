@@ -76,3 +76,11 @@ export function urgency(due: string | null, today: string, holidays: ReadonlySet
 export function todayInSaoPaulo(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now); // YYYY-MM-DD
 }
+
+/** 'YYYY-MM-DD' que existe no calendário (rejeita 2026-02-31, mês 13). */
+export function isValidDay(s: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}

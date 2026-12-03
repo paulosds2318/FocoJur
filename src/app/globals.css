@@ -3,10 +3,9 @@
 @theme {
   --color-brand: #f20000;
   --color-auth-panel: #f20000;
+  --color-auth-symbol: #ffffff;
+  --color-auth-symbol-opacity: 0.17;
   --color-auth-side: #ffffff;
-  --color-auth-ring: rgb(255 255 255 / 0.16);
-  --color-auth-arc: #7a0000;
-  --color-auth-dot: #7a0000;
   --color-auth-accent: #8f0000;
   --color-auth-title: #4d0000;
   --color-auth-input: #fdeded;
@@ -66,10 +65,9 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-auth-panel: #1d1d21;
+  --color-auth-symbol: #ffffff;
+  --color-auth-symbol-opacity: 0.06;
   --color-auth-side: #121214;
-  --color-auth-ring: rgb(255 255 255 / 0.07);
-  --color-auth-arc: rgb(242 58 58 / 0.2);
-  --color-auth-dot: #f23a3a;
   --color-auth-accent: #f25a5a;
   --color-auth-title: #ffffff;
   --color-auth-input: #28282d;
@@ -117,11 +115,10 @@
   :root[data-theme='auto'] {
     color-scheme: dark;
     --color-auth-panel: #1d1d21;
+    --color-auth-symbol: #ffffff;
+    --color-auth-symbol-opacity: 0.06;
     --color-auth-side: #121214;
-    --color-auth-ring: rgb(255 255 255 / 0.07);
-    --color-auth-arc: rgb(242 58 58 / 0.2);
-    --color-auth-dot: #f23a3a;
-    --color-auth-accent: #f25a5a;
+          --color-auth-accent: #f25a5a;
     --color-auth-title: #ffffff;
     --color-auth-input: #28282d;
     --color-auth-logo: #f20000;

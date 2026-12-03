@@ -3,10 +3,19 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <section className="relative flex min-h-[200px] flex-1 flex-col justify-between gap-10 overflow-hidden bg-auth-panel px-8 py-10 text-white lg:min-h-screen lg:px-14 lg:py-14">
-        {/* formas decorativas (anéis e ponto) */}
-        <div aria-hidden="true" className="pointer-events-none absolute -right-[110px] -top-[190px] size-[520px] rounded-full border-[90px] border-auth-ring" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[170px] -left-[90px] size-[320px] rounded-full border-[70px] border-auth-arc" />
-        <div aria-hidden="true" className="pointer-events-none absolute left-[73%] top-[35%] hidden size-6 rounded-full bg-auth-dot lg:block" />
+        {/* símbolo do Jurídico (balança), discreto, no fundo do painel */}
+        <svg aria-hidden="true" viewBox="0 0 200 220" fill="currentColor" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
+          style={{ color: 'var(--color-auth-symbol)', opacity: 'var(--color-auth-symbol-opacity)' }}
+          className="pointer-events-none absolute -right-10 top-1/2 hidden h-[640px] w-[580px] -translate-y-1/2 lg:block">
+          <path d="M100 4c-6 8-6 14 0 20 6-6 6-12 0-20z" stroke="none" />
+          <path d="M100 26v160" strokeWidth="7" fill="none" />
+          <path d="M92 70q8 6 16 0M92 110q8 6 16 0M92 150q8 6 16 0" strokeWidth="4" fill="none" />
+          <path d="M30 58Q64 30 100 48Q136 30 170 58" strokeWidth="6" fill="none" />
+          <path d="M30 58 4 130M30 58l26 72M170 58l-26 72M170 58l26 72" strokeWidth="2.2" fill="none" />
+          <path d="M2 130h56Q56 156 30 158 4 156 2 130z" stroke="none" />
+          <path d="M142 130h56q-2 26-28 28-26-2-28-28z" stroke="none" />
+          <path d="M72 196h56M60 206h80" strokeWidth="7" fill="none" />
+        </svg>
 
         <div className="relative flex items-center gap-3">
           <div className="flex size-14 items-center justify-center rounded-2xl bg-auth-logo text-[30px] font-extrabold text-auth-logo-text">F</div>

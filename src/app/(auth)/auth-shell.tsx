@@ -4,9 +4,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col lg:flex-row">
       <section className="relative flex min-h-[200px] flex-1 flex-col justify-between gap-10 overflow-hidden bg-auth-panel px-8 py-10 text-white lg:min-h-screen lg:px-14 lg:py-14">
         {/* símbolo do Jurídico (balança), discreto, no fundo do painel */}
-        <svg aria-hidden="true" viewBox="0 0 200 220" fill="currentColor" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
+        <svg aria-hidden="true" viewBox="0 0 200 210" preserveAspectRatio="xMaxYMax meet" fill="currentColor" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
           style={{ color: 'var(--color-auth-symbol)', opacity: 'var(--color-auth-symbol-opacity)' }}
-          className="pointer-events-none absolute -right-10 top-1/2 hidden h-[640px] w-[580px] -translate-y-1/2 lg:block">
+          className="pointer-events-none absolute inset-0 hidden size-full lg:block">
           <path d="M100 4c-6 8-6 14 0 20 6-6 6-12 0-20z" stroke="none" />
           <path d="M100 26v160" strokeWidth="7" fill="none" />
           <path d="M92 70q8 6 16 0M92 110q8 6 16 0M92 150q8 6 16 0" strokeWidth="4" fill="none" />

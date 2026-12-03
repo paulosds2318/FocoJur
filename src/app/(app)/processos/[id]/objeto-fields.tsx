@@ -1,11 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { needsNegativeReason } from '@/lib/negative-reason';
 
 type Opt = { id: string; label: string };
-
-/** Objetos cuja negativa precisa de explicação: 404 e no show (a empresa nega a reserva; a pergunta é se a negativa foi falsa). */
-export const needsNegativeReason = (label: string | undefined) => /404|no[\s-]?show/i.test(label ?? '');
 
 /**
  * Objeto, objeto secundário e pedido. Quando o objeto é 404 ou No Show, abre o campo

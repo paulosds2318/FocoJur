@@ -10,7 +10,7 @@ export type AgendaItem = { id: string; date: string; time: string | null; kind: 
 const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const KIND_LABEL = { audiencia: 'Audiência', prazo: 'Prazo limite', interno: 'Prazo interno', acompanhamento: 'Acompanhar' } as const;
 const KIND_CLS = { audiencia: 'b-red', prazo: 'b-yel', interno: 'b-gray', acompanhamento: 'b-teal' } as const;
-const RANGES = [['7', 'Próximos 7 dias'], ['30', 'Próximos 30 dias'], ['90', 'Próximos 90 dias'], ['all', 'Tudo']] as const;
+const RANGES = [['0', 'Hoje'], ['7', 'Próximos 7 dias'], ['30', 'Próximos 30 dias'], ['90', 'Próximos 90 dias'], ['all', 'Tudo']] as const;
 const KINDS = [['all', 'Todos os tipos'], ['audiencia', 'Audiências'], ['prazo', 'Prazos limite'], ['interno', 'Prazos internos'], ['acompanhamento', 'Acompanhamentos']] as const;
 
 const addDays = (day: string, n: number) => new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -18,7 +18,7 @@ const monthOf = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('pt
 
 /** Agenda com resumo (hoje, amanhã, 7 dias), filtros (período, tipo, só os meus) e destaque de hoje/amanhã: com muitos processos a lista continua legível. */
 export function AgendaList({ items, today, userId, canWrite }: { items: AgendaItem[]; today: string; userId: string; canWrite: boolean }) {
-  const [range, setRange] = useState<(typeof RANGES)[number][0]>('30');
+  const [range, setRange] = useState<(typeof RANGES)[number][0]>('0');
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('all');
   const [mine, setMine] = useState(false);
   const [limitDays, setLimitDays] = useState(60); // quantos dias mostrar antes de "ver mais"
@@ -51,7 +51,7 @@ export function AgendaList({ items, today, userId, canWrite }: { items: AgendaIt
         <label className="flex items-center gap-1.5 text-xs font-bold text-text-muted"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Só os meus</label>
         <span className="ml-auto text-xs text-text-muted">{shown.length} compromisso(s) em {days.length} dia(s)</span>
       </div>
-      {days.length === 0 && <p className="rounded-control border border-border p-4 text-sm text-text-muted">Nada marcado neste filtro.</p>}
+      {days.length === 0 && <p className="rounded-control border border-border p-4 text-sm text-text-muted">{range === '0' ? 'Nada marcado para hoje. Use os filtros acima para ver os próximos dias.' : 'Nada marcado neste filtro.'}</p>}
       <div className="flex max-h-[70vh] flex-col overflow-auto rounded-control border border-border">
         {visible.map(([day, events], idx, all) => {
           const newMonth = idx === 0 || monthOf(all[idx - 1][0]) !== monthOf(day);

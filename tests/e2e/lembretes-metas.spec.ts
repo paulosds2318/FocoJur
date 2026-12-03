@@ -10,7 +10,7 @@ test('Início: lembrete do dia em pop-up e Agenda com filtros; Painel: metas em 
 
   // Agenda: resumo e filtros
   await expect(page.getByLabel('Resumo da agenda')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Próximos 30 dias' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Hoje', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Tudo' }).click();
   await expect(page.getByRole('button', { name: 'Tudo' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Só os meus').check();

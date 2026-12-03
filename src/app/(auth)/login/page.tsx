@@ -26,7 +26,7 @@ export default function LoginPage() {
           <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{state.error}</p>
         )}
         <button className="btn min-h-12 w-full text-base" type="submit" disabled={pending}>{pending ? 'Entrando…' : 'Entrar'}</button>
-        <p className="text-center text-[13px] text-text-muted">
+        <p className="text-center text-sm leading-relaxed text-soft">
           Esqueceu a senha ou não tem acesso? Peça a um administrador do FocoJur uma nova senha temporária.
         </p>
       </form>

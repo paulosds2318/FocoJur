@@ -1,3 +1,4 @@
+import { staleSql } from '@/lib/stale';
 import { and, desc, eq, exists, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db';
@@ -112,7 +113,7 @@ export async function searchCases(f: CaseFilters, opts: { all?: boolean } = {}) 
   if (f.monitoring === 'on') conds.push(eq(cases.monitoring, true));
   if (f.monitoring === 'off') conds.push(eq(cases.monitoring, false));
   if (f.monitoring === 'stale') {
-    conds.push(isNull(cases.closedAt), sql`coalesce(${cases.lastMovementAt}, ${cases.createdAt}) < now() - interval '90 days'`);
+    conds.push(staleSql('"case"'));
   }
 
   const where = and(...conds);
@@ -130,6 +131,7 @@ export async function searchCases(f: CaseFilters, opts: { all?: boolean } = {}) 
       closedAt: cases.closedAt,
       monitoring: cases.monitoring,
       lastMovementAt: cases.lastMovementAt,
+      stale: sql<boolean>`${staleSql('"case"')}`,
       createdAt: cases.createdAt,
       ownerName: user.name,
       subjectId: caseCivil.subjectId,
@@ -286,4 +288,10 @@ export async function caseHistory(id: string) {
     .leftJoin(user, eq(user.id, auditLog.actorId))
     .where(and(eq(auditLog.entityId, id), or(eq(auditLog.entity, 'case'), eq(auditLog.entity, 'case_risk'))))
     .orderBy(desc(auditLog.at));
+}
+
+/** Quantos processos estão parados (regra única em `src/lib/stale.ts`): aparece no lembrete e no painel. */
+export async function staleCaseCount() {
+  const [r] = await db.execute<{ n: number }>(sql`select count(*)::int as n from "case" c where ${staleSql('c')}`).then((x) => x.rows);
+  return r?.n ?? 0;
 }

@@ -55,6 +55,8 @@ O admin gerencia termos (nome da parte, advogado, OAB), lojas/CNPJs e variaçõe
 
 - **Minha conta** (`/conta`, 03/12/2026): nome editável, troca de senha (exige a atual; encerra as outras sessões), sessões abertas (encerrar uma ou todas as outras), tema e a preferência **resumo diário de prazos por e-mail** (`user_preference.daily_digest`, ligado por padrão; `sendDailyDeadlineDigest` pula quem desligou, inclusive nas tarefas sem responsável). Serviço em `src/server/account.ts`; tudo audita.
 
+- **Carteira parada** (decisão do Jurídico, 03/12/2026): 30 dias corridos sem movimentação, igual para todas as carteiras, **exceto** processos com situação "Aguardando sentença" ou "Concluso para sentença". Regra única em `src/lib/stale.ts` (`staleSql`), usada pelo painel, pelo filtro/selo de `/processos`, e por `staleCaseCount` no pop-up de Lembretes (Início).
+
 ## Triagem, Alertas e Caixa de entrada
 A decisão fica em duas telas: **Triagem** (`/triagem`, processos novos: itens abertos de `inbox_item`; classificar/confirmar, duplicado, descartar, importar Projuris, cadastrar pelo número; componente `triagem/novos.tsx`, actions em `caixa-entrada/actions.ts`) e **Alertas** (`/alertas`, publicações/movimentações de processos já cadastrados: criar tarefa, vincular, lida, descartar, lote; actions em `triagem/actions.ts`). Tarefa com prazo sem IA: bloco opcional no formulário de confirmar processo novo e botão "Criar tarefa com prazo" em cada andamento vinculado (`createTaskFromMovement`, prazo por data ou N dias úteis/corridos calculados pelo sistema). A **Caixa de entrada** (`/caixa-entrada`) é só consulta, sem ações; o atalho "Classificar na Triagem" leva ao item. Cada item do menu (Triagem, Alertas) tem o próprio selo.
 

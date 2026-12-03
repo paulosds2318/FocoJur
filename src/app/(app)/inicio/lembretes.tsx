@@ -15,7 +15,7 @@ const add = (d: string, n: number) => new Date(new Date(`${d}T12:00:00Z`).getTim
  * Lembrete ao abrir o sistema: pop-up uma vez por dia (por navegador) com atrasados, hoje, amanhã e audiências/prazos limite dos próximos 7 dias.
  * O botão "Lembretes" no topo da tela reabre quando quiser.
  */
-export function Lembretes({ userId, today, late, upcoming }: { userId: string; today: string; late: LateItem[]; upcoming: AgendaItem[] }) {
+export function Lembretes({ userId, today, late, upcoming, staleCount }: { userId: string; today: string; late: LateItem[]; upcoming: AgendaItem[]; staleCount: number }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mounted, setMounted] = useState(false);
   const key = `focojur-lembrete:${userId}:${today}`;
@@ -24,7 +24,7 @@ export function Lembretes({ userId, today, late, upcoming }: { userId: string; t
   const hoje = upcoming.filter((e) => e.date === today);
   const amanha = upcoming.filter((e) => e.date === tomorrow);
   const semana = upcoming.filter((e) => e.date > tomorrow && e.date <= week && (e.kind === 'audiencia' || e.kind === 'prazo'));
-  const total = late.length + hoje.length + amanha.length + semana.length;
+  const total = late.length + hoje.length + amanha.length + semana.length + (staleCount > 0 ? 1 : 0);
 
   useEffect(() => {
     setMounted(true);
@@ -58,6 +58,13 @@ export function Lembretes({ userId, today, late, upcoming }: { userId: string; t
         </div>
         <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto p-5">
           {total === 0 && <p className="text-sm text-text-muted">Nada atrasado nem marcado para os próximos dias. 🎉</p>}
+          {staleCount > 0 && (
+            <section className="flex flex-col gap-1.5 rounded-control bg-warn-bg px-3.5 py-3">
+              <h3 className="text-sm font-extrabold text-warn">Processos parados · {staleCount}</h3>
+              <p className="text-sm">{staleCount === 1 ? 'Há 1 processo em andamento' : `Há ${staleCount} processos em andamento`} sem nenhuma movimentação há mais de 30 dias (sem contar os que aguardam sentença).</p>
+              <Link className="text-sm font-bold" href="/processos?monitoring=stale" onClick={close}>Ver os processos parados</Link>
+            </section>
+          )}
           {group('Atrasados', 'text-danger', late.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="badge b-red">Venceu {dm(l.dueDate)}</span>

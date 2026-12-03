@@ -59,7 +59,7 @@ export default async function ProcessosPage({ searchParams }: { searchParams: Pr
           <Select name="subjectId" label="Objeto" value={f.subjectId} options={[['', 'Todos'], ...lk.subject.map((s) => [s.id, s.label] as [string, string])]} />
           <label className="flex flex-col gap-1"><span className="label">UF</span><input className="input" name="state" maxLength={2} defaultValue={f.state} placeholder="Todas" /></label>
           <Select name="ownerId" label="Responsável" value={f.ownerId} options={[['', 'Todas'], ...users.filter((u) => u.role !== 'viewer').map((u) => [u.id, u.name] as [string, string])]} />
-          <Select name="monitoring" label="Monitoramento" value={f.monitoring ?? ''} options={[['', 'Todos'], ['on', 'Ativo'], ['off', 'Desligado'], ['stale', 'Carteira parada (90+ dias)']]} />
+          <Select name="monitoring" label="Monitoramento" value={f.monitoring ?? ''} options={[['', 'Todos'], ['on', 'Ativo'], ['off', 'Desligado'], ['stale', 'Carteira parada (30+ dias)']]} />
         </div>
         <div className="flex gap-2"><button className="btn" type="submit">Filtrar</button><Link className="btn-secondary" href="/processos">Limpar</Link></div>
       </form>
@@ -71,7 +71,7 @@ export default async function ProcessosPage({ searchParams }: { searchParams: Pr
             <tbody>
               {rows.length === 0 && <tr><td colSpan={8} className="text-text-muted">Nenhum processo encontrado.</td></tr>}
               {rows.map((r) => {
-                const stale = !r.closedAt && r.monitoring && Date.now() - new Date(r.lastMovementAt ?? r.createdAt).getTime() > 90 * 86400_000;
+                const stale = r.stale;
                 return (
                   <tr key={r.id}>
                     <td>
@@ -89,7 +89,7 @@ export default async function ProcessosPage({ searchParams }: { searchParams: Pr
                     <td>
                       {r.ownerName ?? '—'}
                       {r.closedAt && <div><span className="badge b-gray">Encerrado</span></div>}
-                      {stale && <div><span className="badge b-yel">Parado 90+ dias</span></div>}
+                      {stale && <div><span className="badge b-yel">Parado 30+ dias</span></div>}
                     </td>
                   </tr>
                 );

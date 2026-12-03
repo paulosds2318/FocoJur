@@ -28,7 +28,7 @@ export async function GET(req: Request) {
         ['Entradas', String(k.entries_period)],
         ['Encerrados', String(k.closed_period)],
         ['Evitáveis (% dos analisados)', k.avoid_known > 0 ? `${Math.round((k.avoid_yes / k.avoid_known) * 100)}%` : '—'],
-        ['Carteira parada (90+ dias)', String(k.stale)],
+        ['Carteira parada (30+ dias, exceto aguardando sentença)', String(k.stale)],
       ],
     },
     {

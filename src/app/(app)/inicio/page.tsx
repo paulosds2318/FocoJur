@@ -8,6 +8,7 @@ import { dashboardCounts, dueTodayAndLate, getHolidaySet } from '@/server/tasks'
 import { SuggestionBox } from '../triagem/suggestion';
 import { agendaFrom } from '@/server/agenda';
 import { followUpsDueCount } from '@/server/inbox';
+import { staleCaseCount } from '@/server/cases';
 import { AgendaList } from './agenda-list';
 import { Lembretes } from './lembretes';
 
@@ -15,9 +16,9 @@ import { Lembretes } from './lembretes';
 export default async function InicioPage() {
   const session = await requireUser();
   const today = todayInSaoPaulo();
-  const [counts, rows, holidays, suggestionsPage, warnFor, agenda, followUps] = await Promise.all([
+  const [counts, rows, holidays, suggestionsPage, warnFor, agenda, followUps, stale] = await Promise.all([
     dashboardCounts(today), dueTodayAndLate(today), getHolidaySet(),
-    listPendingMovements({ withSuggestion: true }, { pageSize: 5 }), localHolidayWarnings(), agendaFrom(today), followUpsDueCount(),
+    listPendingMovements({ withSuggestion: true }, { pageSize: 5 }), localHolidayWarnings(), agendaFrom(today), followUpsDueCount(), staleCaseCount(),
   ]);
   const weekEnd = new Date(new Date(`${today}T12:00:00Z`).getTime() + 7 * 86400000).toISOString().slice(0, 10);
   const suggestions = suggestionsPage.rows;
@@ -46,7 +47,7 @@ export default async function InicioPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Lembretes userId={session.user.id} today={today}
+          <Lembretes userId={session.user.id} today={today} staleCount={stale}
             late={rows.filter((r) => r.dueDate !== null && r.dueDate < today).map((r) => ({ id: r.id, title: r.title, dueDate: r.dueDate as string, caseNumber: r.caseNumber, who: r.ownerName }))}
             upcoming={agenda.filter((e) => e.date <= weekEnd)} />
           <Link className="btn-secondary" href="/processos">Buscar processo</Link>

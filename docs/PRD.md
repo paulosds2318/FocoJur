@@ -333,7 +333,7 @@ A decisão sobre a captura fica em **duas telas** (decisão de 23/11/2026, porqu
 | RF-32 | Tabela paginada com processo, carteira, objeto, local, loja, prognóstico, valor de risco e próximo prazo | Paginação no servidor |
 | RF-33 | Exportar para Excel o resultado filtrado | Colunas equivalentes às da planilha atual |
 | RF-34 | Chave de monitoramento por processo e em lote | Processo com `monitoring = false` não é consultado no DataJud nem no robô; encerrar processo desliga o monitoramento por padrão |
-| RF-35 | Alerta de carteira parada | Processos em andamento sem movimentação há mais de 90 dias (configurável) aparecem com selo na lista, em filtro próprio e no painel |
+| RF-35 | Alerta de carteira parada | Decisão do Jurídico de 03/12/2026: processos em andamento **sem movimentação há mais de 30 dias corridos**, o mesmo prazo para todas as carteiras, **exceto** os que aguardam sentença (situação "Aguardando sentença" ou "Concluso para sentença"). Aparecem com selo na lista de processos, em filtro próprio, no indicador do painel e como aviso no pop-up de Lembretes ao abrir o sistema. Regra única em `src/lib/stale.ts` |
 
 ### 6.5 Ficha do processo (`docs/design/FichaProcesso.dc.html`)
 
@@ -642,7 +642,8 @@ Cada marco termina com testes passando, migração aplicada e demonstração pos
 - **Ambientes:** Vercel + Neon é **só teste e validação**; a produção vai para a **AWS** e **começa vazia**, carregada pela importação da planilha (RF-122). Infraestrutura em código (`infra/terraform`) e publicação automática (`.github/workflows`); ver `docs/DEPLOY-AWS.md`.
 - **Conectores:** só DJEN e Projuris. Demais portais pelo robô com login (9.4).
 - **Duplicidade:** um número de processo nunca vira dois registros (RF-117 e `case_number_uq`).
-- **Pendente de decisão:** carteira parada, hoje 90 dias configuráveis, contra "+5 dias líquidos" da revisão 3 do cronograma; datas do Gantt da plataforma contra o `docs/cronograma.md`.
+- **Pendente de decisão:** datas do Gantt da plataforma contra o `docs/cronograma.md`.
+- **Decidido em 03/12/2026 (carteira parada):** 30 dias corridos para todas as carteiras, fora os que aguardam sentença; selo, painel e aviso nos Lembretes (RF-35). O "+5 dias líquidos" da revisão 3 do cronograma fica superado.
 - **Decidido em 03/12/2026:** o Painel de Contencioso e os Painéis gerais **continuam como duas telas separadas** (não serão unidos).
 
 ---

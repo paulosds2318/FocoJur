@@ -29,7 +29,7 @@ export default async function PaineisPage({ searchParams }: { searchParams: Prom
     { label: ranged ? 'Entradas no período' : 'Entradas no mês', value: String(k.entries_period), hint: ranged ? 'Processos recebidos no período' : 'Processos recebidos' },
     { label: ranged ? 'Encerrados no período' : 'Encerrados no mês', value: String(k.closed_period), hint: ranged ? 'Com data de encerramento no período' : 'Com data de encerramento no mês' },
     { label: 'Evitáveis', value: avoidPct === null ? '—' : `${avoidPct}%`, hint: 'Dos processos com análise preenchida' },
-    { label: 'Carteira parada', value: String(k.stale), hint: 'Em andamento sem movimentação há 90+ dias' },
+    { label: 'Carteira parada', value: String(k.stale), hint: 'Em andamento sem movimentação há 30+ dias (exceto aguardando sentença)' },
   ];
 
   return (

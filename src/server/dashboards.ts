@@ -1,3 +1,4 @@
+import { staleSql } from '@/lib/stale';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { todayInSaoPaulo } from '@/lib/deadlines';
@@ -55,7 +56,7 @@ export async function dashboardData(portfolio: Portfolio, period?: Period) {
       (select count(*) from "case" cx where cx.deleted_at is null ${portfolio ? sql`and cx.portfolio = ${portfolio}` : sql``}
          and cx.closed_at is not null
          ${ranged ? sql`and cx.closed_at between ${from}::date and ${to}::date` : sql`and date_trunc('month', cx.closed_at::timestamptz) = date_trunc('month', now())`})::int as closed_period,
-      count(*) filter (where c.closed_at is null and coalesce(c.last_movement_at, c.created_at) < now() - interval '90 days')::int as stale,
+      count(*) filter (where ${staleSql('c')})::int as stale,
       (select count(*) from case_civil cc join "case" c3 on c3.id = cc.case_id where c3.deleted_at is null and cc.avoidable is true ${civilOnly} ${inEntry('c3')})::int as avoid_yes,
       (select count(*) from case_civil cc join "case" c3 on c3.id = cc.case_id where c3.deleted_at is null and cc.avoidable is not null ${civilOnly} ${inEntry('c3')})::int as avoid_known
     ${base}`);

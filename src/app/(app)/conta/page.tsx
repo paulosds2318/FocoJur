@@ -85,7 +85,7 @@ export default async function ContaPage() {
             <h2 id="h-pref" className="text-lg font-extrabold">Preferências</h2>
             <h3 className="text-sm font-extrabold">Tema</h3>
             <ThemePicker />
-            <p className="text-xs text-text-muted">Vale neste navegador. “Sistema” segue o tema do seu computador. O menu lateral também lembra se você o recolheu.</p>
+            <p className="text-xs text-text-muted">Vale neste navegador. “Sistema” segue o tema do seu computador. O menu lateral sempre abre expandido; se você o recolher, ele fica assim só até fechar a aba.</p>
             <h3 className="mt-2 text-sm font-extrabold">Avisos por e-mail</h3>
             <ActionForm action={savePreferencesAction} submitLabel="Salvar preferências" className="flex flex-col gap-3">
               <label className="flex items-start gap-3 rounded-control border border-border p-3 text-sm">

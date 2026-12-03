@@ -2,12 +2,12 @@
 
 import { MENU_KEY } from '@/lib/theme';
 
-/** "Recolher menu" no rodapé do menu lateral: troca entre o menu completo e a faixa só de ícones. A escolha fica guardada neste navegador. */
+/** "Recolher menu" no rodapé do menu lateral: troca entre o menu completo e a faixa só de ícones. A escolha vale só enquanto a aba estiver aberta: ao abrir o sistema de novo, o menu começa aberto. */
 export function MenuToggle() {
   const toggle = () => {
     const collapsed = document.documentElement.dataset.menu !== 'collapsed';
     document.documentElement.dataset.menu = collapsed ? 'collapsed' : 'open';
-    try { localStorage.setItem(MENU_KEY, collapsed ? 'collapsed' : 'open'); } catch { /* vale só nesta sessão */ }
+    try { sessionStorage.setItem(MENU_KEY, collapsed ? 'collapsed' : 'open'); } catch { /* vale só nesta sessão */ }
   };
   return (
     <button type="button" onClick={toggle} title="Recolher ou expandir o menu" aria-label="Recolher ou expandir o menu"

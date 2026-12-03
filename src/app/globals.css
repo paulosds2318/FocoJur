@@ -199,10 +199,17 @@ body {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* Menu lateral recolhível (só em telas largas; no celular já existe o botão Menu) */
-.menu-open { display: none; }
+/* Menu lateral recolhível em faixa de ícones (só em telas largas; no celular já existe o botão Menu) */
 @media (min-width: 768px) {
-  html[data-menu='collapsed'] .menu-nav { display: none; }
-  html[data-menu='collapsed'] .menu-open { display: inline-flex; }
+  html[data-menu='collapsed'] .menu-nav { flex: 0 0 76px; max-width: 76px; padding-left: 0.5rem; padding-right: 0.5rem; }
+  html[data-menu='collapsed'] .menu-nav .nav-label,
+  html[data-menu='collapsed'] .menu-nav .menu-user,
+  html[data-menu='collapsed'] .menu-nav .menu-brand-text,
+  html[data-menu='collapsed'] .menu-nav .menu-group { display: none; }
+  html[data-menu='collapsed'] .menu-nav .nav-link { justify-content: center; padding-left: 0; padding-right: 0; position: relative; }
+  html[data-menu='collapsed'] .menu-nav .nav-badge { position: absolute; top: 2px; right: 6px; margin: 0; padding: 0 5px; font-size: 10px; line-height: 16px; }
+  html[data-menu='collapsed'] .menu-nav .menu-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+  html[data-menu='collapsed'] .menu-nav .menu-foot-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+  html[data-menu='collapsed'] .menu-nav .nav-link svg { margin-right: 0; }
+  html[data-menu='collapsed'] .menu-chevron { transform: rotate(180deg); }
 }
-@media print { .menu-open { display: none !important; } }

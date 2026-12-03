@@ -31,23 +31,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-wrap bg-bg">
       <nav aria-label="Menu principal" className="menu-nav print:hidden flex flex-[1_1_240px] flex-col gap-0.5 border-r border-border bg-surface px-3 py-6 md:sticky md:top-0 md:h-screen md:max-w-[260px] md:self-start">
-        <div className="flex shrink-0 items-center gap-2.5 px-3.5 pb-5">
+        <div className="menu-brand flex shrink-0 items-center gap-2.5 px-3.5 pb-5">
           <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-lg font-extrabold text-white">F</div>
-          <div className="text-xl font-extrabold">Foco<span className="text-link">Jur</span></div>
-          <MenuToggle mode="collapse" />
+          <div className="menu-brand-text text-xl font-extrabold">Foco<span className="text-link">Jur</span></div>
         </div>
         <MobileNav>
         <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-3">
             <NavLinks role={role} badges={{ '/triagem': inbox.all, '/alertas': triage }} />
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t border-border px-3.5 pt-4">
-            <div>
+            <div className="menu-user">
               <div className="text-sm font-extrabold">{session.user.name}</div>
               <div className="text-xs text-text-muted">{roleLabel(session.user.role)}</div>
             </div>
             <form action={signOutAction}>
-              <button className="btn-secondary w-full" type="submit">Sair da conta</button>
+              <button className="btn-secondary menu-foot-btn w-full" type="submit" title="Sair da conta">
+                <svg className="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>
+                <span className="nav-label ml-2">Sair da conta</span>
+              </button>
             </form>
+            <MenuToggle />
           </div>
         </MobileNav>
       </nav>
@@ -59,7 +62,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         }))}
       /></div>
       <div className="print:hidden"><ThemeToggle /></div>
-      <MenuToggle mode="expand" />
       <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pb-8 pt-[72px] print:p-0"><BackProvider>{triage > 0 && (
           <Link href="/alertas" aria-label="Atualizações de processos aguardando decisão" className="print:hidden flex flex-wrap items-center gap-2 rounded-control border border-danger bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger no-underline hover:text-danger">
             <span className="badge b-red">{triage}</span> {triage === 1 ? 'atualização de processo aguarda' : 'atualizações de processos aguardam'} sua decisão: criar tarefa ou ignorar. Ver alertas

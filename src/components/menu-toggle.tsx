@@ -2,23 +2,18 @@
 
 import { MENU_KEY } from '@/lib/theme';
 
-function setMenu(collapsed: boolean) {
-  document.documentElement.dataset.menu = collapsed ? 'collapsed' : 'open';
-  try { localStorage.setItem(MENU_KEY, collapsed ? 'collapsed' : 'open'); } catch { /* vale só nesta sessão */ }
-}
-
-/** Recolher o menu lateral (dentro do menu) e reabrir (botão no canto superior esquerdo). A escolha fica guardada neste navegador. */
-export function MenuToggle({ mode }: { mode: 'collapse' | 'expand' }) {
-  if (mode === 'collapse') {
-    return (
-      <button type="button" onClick={() => setMenu(true)} title="Recolher o menu para ver mais da tela" aria-label="Recolher menu"
-        className="ml-auto hidden size-9 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-surface text-lg font-extrabold text-text-muted hover:bg-surface-2 hover:text-text md:inline-flex">«</button>
-    );
-  }
+/** "Recolher menu" no rodapé do menu lateral: troca entre o menu completo e a faixa só de ícones. A escolha fica guardada neste navegador. */
+export function MenuToggle() {
+  const toggle = () => {
+    const collapsed = document.documentElement.dataset.menu !== 'collapsed';
+    document.documentElement.dataset.menu = collapsed ? 'collapsed' : 'open';
+    try { localStorage.setItem(MENU_KEY, collapsed ? 'collapsed' : 'open'); } catch { /* vale só nesta sessão */ }
+  };
   return (
-    <button type="button" onClick={() => setMenu(false)} title="Mostrar o menu" aria-label="Mostrar menu"
-      className="menu-open absolute left-4 top-4 z-40 h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-extrabold text-text shadow-sm hover:bg-surface-2">
-      <span aria-hidden="true">☰</span> Menu
+    <button type="button" onClick={toggle} title="Recolher ou expandir o menu" aria-label="Recolher ou expandir o menu"
+      className="menu-foot-btn hidden min-h-10 cursor-pointer items-center gap-3 rounded-control px-3.5 text-sm font-bold text-soft hover:bg-surface-2 hover:text-text md:flex">
+      <svg className="menu-chevron size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16M15 9l-3 3 3 3" /></svg>
+      <span className="nav-label">Recolher menu</span>
     </button>
   );
 }

@@ -1,10 +1,7 @@
-import { ThemeToggle } from '@/components/theme-toggle';
-
 /** Telas de entrada: painel da marca com a mensagem à esquerda e o formulário à direita (no celular, o painel da marca vira uma faixa no topo). */
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <ThemeToggle />
       <section className="relative flex min-h-[200px] flex-1 flex-col justify-between gap-10 overflow-hidden bg-auth-panel px-8 py-10 text-white lg:min-h-screen lg:px-14 lg:py-14">
         {/* formas decorativas (anéis e ponto) */}
         <div aria-hidden="true" className="pointer-events-none absolute -right-[110px] -top-[190px] size-[520px] rounded-full border-[90px] border-auth-ring" />

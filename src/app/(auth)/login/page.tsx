@@ -16,11 +16,11 @@ export default function LoginPage() {
         </div>
         <label className="flex flex-col gap-2">
           <span className="label uppercase tracking-wide !text-auth-accent">E-mail</span>
-          <input className="input !min-h-12 !border-transparent !bg-auth-input" name="email" type="email" autoComplete="username" required placeholder="nome@empresa.com.br" />
+          <input className="input auth-field !min-h-12 !border-transparent !bg-auth-input" name="email" type="email" autoComplete="username" required placeholder="nome@empresa.com.br" />
         </label>
         <label className="flex flex-col gap-2">
           <span className="label uppercase tracking-wide !text-auth-accent">Senha</span>
-          <input className="input !min-h-12 !border-transparent !bg-auth-input" name="password" type="password" autoComplete="current-password" required />
+          <input className="input auth-field !min-h-12 !border-transparent !bg-auth-input" name="password" type="password" autoComplete="current-password" required />
         </label>
         {state?.error && (
           <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{state.error}</p>

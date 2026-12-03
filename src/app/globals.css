@@ -248,3 +248,13 @@ body {
   html[data-menu='collapsed'] .menu-nav .nav-link svg { margin-right: 0; }
   html[data-menu='collapsed'] .menu-chevron { transform: rotate(180deg); }
 }
+
+/* Campos da tela de entrada: o preenchimento automático do navegador não troca a cor de fundo (nem o texto) */
+.auth-field:-webkit-autofill,
+.auth-field:-webkit-autofill:hover,
+.auth-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px var(--color-auth-input) inset;
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  transition: background-color 9999s ease-out 0s;
+}

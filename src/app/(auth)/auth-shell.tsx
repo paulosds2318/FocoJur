@@ -1,22 +1,28 @@
 import { ThemeToggle } from '@/components/theme-toggle';
 
+/** Telas de entrada: painel da marca com a mensagem à esquerda e o formulário à direita (no celular, o painel da marca vira uma faixa no topo). */
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-wrap">
+    <div className="flex min-h-screen flex-col lg:flex-row">
       <ThemeToggle />
-      <section className="flex flex-[1_1_420px] flex-col justify-between gap-8 bg-brand p-14 text-white">
-        <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-surface text-[22px] font-extrabold text-brand">F</div>
-          <div className="text-[26px] font-extrabold">FocoJur</div>
+      <section className="relative flex min-h-[200px] flex-1 flex-col justify-between gap-10 overflow-hidden bg-brand px-8 py-10 text-white lg:min-h-screen lg:px-14 lg:py-14">
+        {/* formas decorativas (anéis e ponto) */}
+        <div aria-hidden="true" className="pointer-events-none absolute -right-[110px] -top-[190px] size-[520px] rounded-full border-[90px] border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[170px] -left-[90px] size-[320px] rounded-full border-[70px] border-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute left-[73%] top-[35%] hidden size-6 rounded-full bg-white/70 lg:block" />
+
+        <div className="relative flex items-center gap-3">
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-surface text-[30px] font-extrabold text-brand">F</div>
+          <div className="text-[34px] font-extrabold leading-none">FocoJur</div>
         </div>
-        <div className="flex max-w-[460px] flex-col gap-3">
-          <h1 className="text-[40px] font-extrabold leading-[1.15]">Todos os processos da Foco, num só lugar.</h1>
-          <p className="text-[17px] leading-normal">Captura, cadastro, prazos e painéis do Jurídico.</p>
+        <div className="relative hidden max-w-[560px] flex-col gap-5 lg:flex">
+          <h1 className="text-[56px] font-extrabold leading-[1.05]">Gestão<br />do Contencioso</h1>
+          <p className="max-w-[460px] text-[18px] leading-relaxed text-white/90">Captura, cadastro, prazos e painéis do Jurídico em um só lugar. <em>Sem planilhas dispersas, sem prazo esquecido.</em></p>
         </div>
-        <p className="text-[13px]">DUO Technology · Grupo Foco</p>
+        <p className="relative hidden text-xs font-extrabold uppercase tracking-widest text-white/80 lg:block">DUO Technology · Grupo Foco</p>
       </section>
-      <section className="flex flex-[1_1_420px] items-center justify-center bg-surface px-8 py-14">
-        <div className="flex w-full max-w-[400px] flex-col gap-5">{children}</div>
+      <section className="flex items-center justify-center bg-surface px-8 py-14 lg:w-[32%] lg:min-w-[460px] lg:max-w-[560px]">
+        <div className="flex w-full max-w-[420px] flex-col gap-5">{children}</div>
       </section>
     </div>
   );

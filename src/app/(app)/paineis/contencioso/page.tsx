@@ -97,10 +97,10 @@ function ContingencyBlock({ cases, year, month, tipo }: { cases: CaseRow[]; year
       <div className="flex flex-col gap-2">
         <Sub>Valor em andamento por prognóstico (resultados)</Sub>
         <SegmentedBar label="Valor em andamento por prognóstico" format={compactBrl} parts={[
-          { name: 'Provável', value: Math.max(0, t.lines.find((l) => l.key === 'probable')?.resV ?? 0), color: 's2' },
-          { name: 'Possível', value: Math.max(0, t.lines.find((l) => l.key === 'possible')?.resV ?? 0), color: 's4', dark: true },
-          { name: 'Remoto', value: Math.max(0, t.lines.find((l) => l.key === 'remote')?.resV ?? 0), color: 's3' },
-          { name: 'Sem prognóstico', value: Math.max(0, t.lines.find((l) => l.key === 'none')?.resV ?? 0), color: 's1' },
+          { name: 'Provável', value: Math.max(0, t.lines.find((l) => l.key === 'probable')?.resV ?? 0), color: 's1' },
+          { name: 'Possível', value: Math.max(0, t.lines.find((l) => l.key === 'possible')?.resV ?? 0), color: 's3' },
+          { name: 'Remoto', value: Math.max(0, t.lines.find((l) => l.key === 'remote')?.resV ?? 0), color: 's2' },
+          { name: 'Sem prognóstico', value: Math.max(0, t.lines.find((l) => l.key === 'none')?.resV ?? 0), color: 's4' },
         ]} />
       </div>
       <Table>

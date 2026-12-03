@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 export type SeriesColor = 's1' | 's2' | 's3' | 's4';
 const FILL: Record<SeriesColor, string> = { s1: 'var(--color-s1)', s2: 'var(--color-s2)', s3: 'var(--color-s3)', s4: 'var(--color-s4)' };
 
+const INK: Record<SeriesColor, string> = { s1: 'var(--ink-1)', s2: 'var(--ink-2)', s3: 'var(--ink-3)', s4: 'var(--ink-4)' };
 const compact = (v: number) => {
   const a = Math.abs(v);
   if (a >= 1e9) return `${(v / 1e9).toFixed(1).replace('.', ',')} bi`;
@@ -157,7 +158,7 @@ export function SegmentedBar({ parts, format = fmtInt, label }: { parts: { name:
         {live.map((p) => {
           const share = (p.value / total) * 100;
           return (
-            <div key={p.name} className="flex h-full items-center overflow-visible rounded-[4px] px-2 text-xs font-extrabold" style={{ width: `${share}%`, background: FILL[p.color], color: p.dark ? '#0b0b0b' : '#fff' }} title={`${p.name}: ${format(p.value)} (${share.toFixed(0)}%)`}>
+            <div key={p.name} className="flex h-full items-center overflow-visible rounded-[4px] px-2 text-xs font-extrabold" style={{ width: `${share}%`, background: FILL[p.color], color: INK[p.color] }} title={`${p.name}: ${format(p.value)} (${share.toFixed(0)}%)`}>
               {share >= 14 && <span className="whitespace-nowrap">{format(p.value)}</span>}
             </div>
           );

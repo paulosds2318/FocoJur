@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-wrap bg-bg">
       <nav aria-label="Menu principal" className="menu-nav print:hidden flex flex-[1_1_240px] flex-col gap-0.5 border-r border-border bg-surface px-3 pb-6 pt-0 md:sticky md:top-0 md:h-screen md:max-w-[260px] md:self-start">
-        <div className="menu-brand -mx-3 mb-3 flex h-24 shrink-0 items-center gap-2.5 border-b border-border px-6">
+        <div className="menu-brand -mx-3 mb-3 flex h-[88px] shrink-0 items-center gap-2.5 border-b border-border px-6">
           <div className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-lg font-extrabold text-white">F</div>
           <div className="menu-brand-text text-xl font-extrabold">Foco<span className="text-link">Jur</span></div>
         </div>
@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </MobileNav>
       </nav>
       <div className="flex min-w-0 flex-[999_1_560px] flex-col">
-        <header className="print:hidden sticky top-0 z-30 flex h-24 items-center justify-between gap-4 border-b border-border bg-surface px-8">
+        <header className="print:hidden sticky top-0 z-30 flex h-[88px] items-center justify-between gap-4 border-b border-border bg-surface px-8">
           <div className="text-xs font-extrabold uppercase tracking-widest text-text-muted">Gestão do contencioso</div>
           <div className="flex items-center gap-3">
             <ProfileMenu name={session.user.name} email={session.user.email} role={roleLabel(session.user.role)} signOutAction={signOutAction} />

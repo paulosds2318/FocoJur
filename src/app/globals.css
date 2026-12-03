@@ -201,16 +201,16 @@ body {
 
 /* Menu lateral recolhível em faixa de ícones (só em telas largas; no celular já existe o botão Menu) */
 @media (min-width: 768px) {
-  html[data-menu='collapsed'] .menu-nav { flex: 0 0 96px; max-width: 96px; padding-left: 0.75rem; padding-right: 0.75rem; }
+  html[data-menu='collapsed'] .menu-nav { flex: 0 0 80px; max-width: 80px; padding-left: 0.75rem; padding-right: 0.75rem; }
   html[data-menu='collapsed'] .menu-nav .nav-label,
   html[data-menu='collapsed'] .menu-nav .menu-user,
   html[data-menu='collapsed'] .menu-nav .menu-brand-text,
   html[data-menu='collapsed'] .menu-nav .menu-group { display: none; }
-  html[data-menu='collapsed'] .menu-nav .nav-link { justify-content: center; padding-left: 0; padding-right: 0; position: relative; min-height: 2.9rem; }
-  html[data-menu='collapsed'] .menu-nav .nav-link svg, html[data-menu='collapsed'] .menu-nav .menu-foot-btn svg { width: 24px; height: 24px; }
+  html[data-menu='collapsed'] .menu-nav .nav-link { justify-content: center; padding-left: 0; padding-right: 0; position: relative; min-height: 2.75rem; }
+  html[data-menu='collapsed'] .menu-nav .nav-link svg, html[data-menu='collapsed'] .menu-nav .menu-foot-btn svg { width: 20px; height: 20px; }
   html[data-menu='collapsed'] .menu-scroll { scrollbar-width: none; gap: 0.25rem; }
   html[data-menu='collapsed'] .menu-scroll::-webkit-scrollbar { display: none; }
-  html[data-menu='collapsed'] .menu-nav .menu-foot-btn { min-height: 2.9rem; }
+  html[data-menu='collapsed'] .menu-nav .menu-foot-btn { min-height: 2.75rem; }
   html[data-menu='collapsed'] .menu-nav .nav-badge { position: absolute; top: 0; right: 10px; margin: 0; padding: 0 5px; font-size: 10px; line-height: 16px; }
   html[data-menu='collapsed'] .menu-nav .menu-brand { justify-content: center; padding-left: 0; padding-right: 0; }
   html[data-menu='collapsed'] .menu-nav .menu-foot-btn { justify-content: center; padding-left: 0; padding-right: 0; }

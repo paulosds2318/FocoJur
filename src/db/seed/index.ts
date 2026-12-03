@@ -9,10 +9,12 @@ async function main() {
   const { tempPasswordExpiry } = await import('../../lib/auth/password');
 
   const email = (process.env.SEED_ADMIN_EMAIL ?? 'admin@focojur.local').toLowerCase();
-  if (process.env.NODE_ENV === 'production' && !process.env.SEED_ADMIN_PASSWORD) {
-    throw new Error('Em produção, defina SEED_ADMIN_PASSWORD (a senha padrão de desenvolvimento não é permitida).');
+  const isProd = process.env.NODE_ENV === 'production';
+  const DEV_PASSWORD = 'Trocar12345';
+  if (isProd && (!process.env.SEED_ADMIN_PASSWORD || process.env.SEED_ADMIN_PASSWORD === DEV_PASSWORD)) {
+    throw new Error('Em produção, defina SEED_ADMIN_PASSWORD com uma senha própria (a senha padrão de desenvolvimento não é permitida).');
   }
-  const password = process.env.SEED_ADMIN_PASSWORD ?? 'Trocar12345';
+  const password = process.env.SEED_ADMIN_PASSWORD ?? DEV_PASSWORD;
   const [exists] = await db.select().from(user).where(eq(user.email, email)).limit(1);
   if (exists) {
     console.log(`Admin ${email} já existe.`);
@@ -36,7 +38,8 @@ async function main() {
       userId: id,
       password: await ctx.password.hash(password),
     });
-    console.log(`Admin criado: ${email} / ${password} (troca obrigatória no primeiro acesso)`);
+    // em produção o log vai para o CloudWatch: nunca imprimir a senha lá
+    console.log(isProd ? `Admin criado: ${email} (troca obrigatória no primeiro acesso)` : `Admin criado: ${email} / ${password} (troca obrigatória no primeiro acesso)`);
   }
 
   // listas oficiais iniciais (idempotente: só insere o que falta)

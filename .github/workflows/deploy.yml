@@ -1,0 +1,102 @@
+name: Publicar na AWS
+
+# Fica DESLIGADO até a variável do repositório AWS_DEPLOY_ENABLED valer "true" (ver docs/DEPLOY-AWS.md).
+# Sequência: testes -> imagens no ECR -> migração do banco (tarefa única) -> nova versão do app e do worker.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Rodar a carga inicial (administrador, listas oficiais, feriados). Só na primeira vez; é idempotente.'
+        type: boolean
+        default: false
+
+concurrency:
+  group: publicar-aws
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    if: vars.AWS_DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  publicar:
+    needs: testes
+    if: vars.AWS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production # exija aprovação neste ambiente (Settings > Environments) se quiser um "ok" antes de publicar
+    permissions:
+      id-token: write # login na AWS por OIDC, sem chave de acesso guardada
+      contents: read
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      CLUSTER: ${{ vars.ECS_CLUSTER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Constrói e envia as imagens
+        env:
+          ECR_APP: ${{ vars.ECR_APP }}
+          ECR_WORKER: ${{ vars.ECR_WORKER }}
+          SHA: ${{ github.sha }}
+        run: |
+          docker build --target runner -t "$ECR_APP:$SHA" -t "$ECR_APP:latest" .
+          docker build --target worker -t "$ECR_WORKER:$SHA" -t "$ECR_WORKER:latest" .
+          docker push "$ECR_APP:$SHA";    docker push "$ECR_APP:latest"
+          docker push "$ECR_WORKER:$SHA"; docker push "$ECR_WORKER:latest"
+
+      - name: Migração do banco (tarefa única)
+        env:
+          TASK_DEF: ${{ vars.MIGRATE_TASK_DEF }}
+          SUBNETS: ${{ vars.PRIVATE_SUBNETS }}
+          SG: ${{ vars.TASK_SECURITY_GROUP }}
+        run: |
+          set -euo pipefail
+          arn=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$TASK_DEF" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Migração: $arn"
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$arn"
+          code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$arn" --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "Código de saída da migração: $code"
+          [ "$code" = "0" ]
+
+      - name: Carga inicial (só quando pedida)
+        if: github.event_name == 'workflow_dispatch' && inputs.seed
+        env:
+          TASK_DEF: ${{ vars.SEED_TASK_DEF }}
+          SUBNETS: ${{ vars.PRIVATE_SUBNETS }}
+          SG: ${{ vars.TASK_SECURITY_GROUP }}
+        run: |
+          set -euo pipefail
+          arn=$(aws ecs run-task --cluster "$CLUSTER" --launch-type FARGATE --task-definition "$TASK_DEF" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$arn"
+          code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$arn" --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "Código de saída da carga inicial: $code"
+          [ "$code" = "0" ]
+
+      - name: Nova versão do app e do worker
+        env:
+          APP_SERVICE: ${{ vars.ECS_APP_SERVICE }}
+          WORKER_SERVICE: ${{ vars.ECS_WORKER_SERVICE }}
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "$CLUSTER" --service "$APP_SERVICE" --force-new-deployment > /dev/null
+          aws ecs update-service --cluster "$CLUSTER" --service "$WORKER_SERVICE" --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$APP_SERVICE" "$WORKER_SERVICE"
+          echo "Publicado: ${{ github.sha }}"

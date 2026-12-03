@@ -1,0 +1,60 @@
+name: Testes
+
+# Roda a cada envio e em pull request; o fluxo de publicação (deploy.yml) reaproveita este mesmo trabalho.
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: focojur
+          POSTGRES_PASSWORD: focojur
+          POSTGRES_DB: focojur
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U focojur" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://focojur:focojur@localhost:5432/focojur
+      BETTER_AUTH_SECRET: segredo-so-para-testes-0123456789abcdef0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:3100
+      STORAGE_DRIVER: local
+      TZ_APP: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Tipos (TypeScript)
+        run: pnpm typecheck
+      - name: Migrações do banco
+        run: pnpm db:migrate
+      - name: Testes
+        run: pnpm test
+      - name: Build do app
+        run: pnpm build
+
+  imagens:
+    # Confere que as duas imagens (app e worker) constroem. Nada é publicado aqui.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Imagem do app
+        run: docker build --target runner -t focojur-app:ci .
+      - name: Imagem do worker
+        run: docker build --target worker -t focojur-worker:ci .

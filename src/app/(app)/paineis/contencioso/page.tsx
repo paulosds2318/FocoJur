@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm } from '@/components/action-form';
+import { BarList, ColumnChart, compactBrl, fmtInt, Legend, LineChart, SegmentedBar, Stat } from '@/components/charts';
 import { requireUser } from '@/lib/auth/session';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 import { money, PROGNOSIS_LABEL } from '@/lib/format';
@@ -31,8 +32,8 @@ function Var({ v, kind = 'pct', goodWhenDown = true }: { v: number | null | unde
 
 function Card({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="card flex min-w-0 flex-col gap-3 p-5" aria-labelledby={id}>
-      <div><h2 id={id} className="text-[17px] font-extrabold">{title}</h2>{hint && <p className="mt-1 text-[13px] text-text-muted">{hint}</p>}</div>
+    <section className="card flex min-w-0 flex-col gap-4 p-6" aria-labelledby={id}>
+      <div className="border-b border-border pb-3"><h2 id={id} className="text-[17px] font-extrabold">{title}</h2>{hint && <p className="mt-1 max-w-4xl text-[13px] leading-relaxed text-text-muted">{hint}</p>}</div>
       {children}
     </section>
   );
@@ -40,12 +41,16 @@ function Card({ id, title, hint, children }: { id: string; title: string; hint?:
 const Table = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto"><table className="tbl">{children}</table></div>;
 const R = 'text-right tabular-nums';
 
+function Sub({ children }: { children: ReactNode }) {
+  return <h3 className="text-[13px] font-extrabold uppercase tracking-wide text-text-muted">{children}</h3>;
+}
+
 function Progress({ value, goal }: { value: number | null; goal: number }) {
   const w = Math.min(100, Math.max(0, (value ?? 0) * 100));
   return (
     <div className="flex flex-col gap-1">
-      <div className="relative h-3.5 overflow-hidden rounded-[7px] bg-surface-3" role="img" aria-label={`${pct(value)} fechados, meta ${goal}%`}>
-        <div className="h-full rounded-[7px] bg-primary" style={{ width: `${w}%` }} />
+      <div className="relative h-4 overflow-hidden rounded-[8px] bg-surface-3" role="img" aria-label={`${pct(value)} fechados, meta ${goal}%`}>
+        <div className="h-full rounded-[8px]" style={{ width: `${w}%`, background: 'var(--color-s1)' }} />
         <div className="absolute inset-y-0 w-0.5 bg-text" style={{ left: `${goal}%` }} title={`Meta ${goal}%`} />
       </div>
       <div className="text-xs text-text-muted">{pct(value)} fechados · meta {goal}%{value !== null && <> · {value * 100 >= goal ? <span className="font-bold text-ok">meta atingida</span> : <span className="font-bold text-danger">faltam {(goal - value * 100).toFixed(1).replace('.', ',')} p.p.</span>}</>}</div>
@@ -58,20 +63,16 @@ function FlowBlock({ title, cases, year, today }: { title: string; cases: CaseRo
   const max = Math.max(1, ...f.flatMap((r) => [r.ent, r.sai, r.and]));
   return (
     <Card id={`flow-${title}`} title={`Número de processos ${title}`} hint={`Remanescente = em andamento do mês anterior (janeiro = saldo de 31/12/${year - 1}). Em andamento = remanescente + entrada − saída. Meses futuros aparecem projetados, com entrada e saída 0.`}>
-      <div className="flex h-[150px] items-end gap-2 border-b border-input-border">
-        {f.map((r) => (
-          <div key={r.m} className="flex h-full min-w-0 flex-1 items-end justify-center gap-px" title={`${SHORT[r.m - 1]}: entrada ${r.ent}, saída ${r.sai}, em andamento ${r.and}`}>
-            <div className="w-[30%] rounded-t bg-primary" style={{ height: `${(r.ent / max) * 140}px` }} />
-            <div className="w-[30%] rounded-t bg-[#9a9aa0]" style={{ height: `${(r.sai / max) * 140}px` }} />
-            <div className="w-[30%] rounded-t bg-[#f4a3a3]" style={{ height: `${(r.and / max) * 140}px` }} />
-          </div>
-        ))}
+      <div className="flex flex-col gap-2">
+        <Sub>Entrada × saída por mês</Sub>
+        <ColumnChart height={190} label={`Entrada e saída de processos ${title} por mês em ${year}`} categories={f.map((r) => SHORT[r.m - 1])} series={[{ name: 'Entrada', color: 's1', values: f.map((r) => r.ent) }, { name: 'Saída', color: 's2', values: f.map((r) => r.sai) }]} />
+        <Legend items={[{ name: 'Entrada', color: 's1' }, { name: 'Saída', color: 's2' }]} />
       </div>
-      <div className="flex gap-4 text-xs font-bold text-soft">
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-primary" />Entrada</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-[#9a9aa0]" />Saída</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded-[3px] bg-[#f4a3a3]" />Em andamento</span>
+      <div className="flex flex-col gap-2">
+        <Sub>Em andamento no fim de cada mês</Sub>
+        <LineChart label={`Processos ${title} em andamento por mês em ${year}`} categories={f.map((r) => SHORT[r.m - 1])} values={f.map((r) => r.and)} color="s3" height={170} projectedFrom={f.findIndex((r) => r.projected) === -1 ? undefined : f.findIndex((r) => r.projected)} />
       </div>
+      <details className="group"><summary className="cursor-pointer text-[13px] font-bold text-soft">Ver tabela dos números</summary>
       <Table>
         <thead><tr><th></th>{f.map((r) => <th key={r.m} className="text-right">{SHORT[r.m - 1]}{r.projected ? '*' : ''}</th>)}</tr></thead>
         <tbody>
@@ -81,6 +82,7 @@ function FlowBlock({ title, cases, year, today }: { title: string; cases: CaseRo
           <tr><td className="font-extrabold">Em andamento</td>{f.map((r) => <td key={r.m} className={`${R} font-extrabold`}>{r.and}</td>)}</tr>
         </tbody>
       </Table>
+      </details>
       <p className="text-xs text-text-muted">* mês ainda não iniciado (projetado).</p>
     </Card>
   );
@@ -92,6 +94,15 @@ function ContingencyBlock({ cases, year, month, tipo }: { cases: CaseRow[]; year
   const all = [...t.lines, t.total];
   return (
     <Card id={`cont-${tipo}`} title="Quadro de contingência por prognóstico" hint={`Ano ${year}, até ${MONTH_NAMES[month - 1]}. Resultados = saldo inicial + novos − encerrados. % de gasto = valor pago ÷ risco dos encerrados. Economia = risco dos encerrados − valor pago.`}>
+      <div className="flex flex-col gap-2">
+        <Sub>Valor em andamento por prognóstico (resultados)</Sub>
+        <SegmentedBar label="Valor em andamento por prognóstico" format={compactBrl} parts={[
+          { name: 'Provável', value: Math.max(0, t.lines.find((l) => l.key === 'probable')?.resV ?? 0), color: 's2' },
+          { name: 'Possível', value: Math.max(0, t.lines.find((l) => l.key === 'possible')?.resV ?? 0), color: 's4', dark: true },
+          { name: 'Remoto', value: Math.max(0, t.lines.find((l) => l.key === 'remote')?.resV ?? 0), color: 's3' },
+          { name: 'Sem prognóstico', value: Math.max(0, t.lines.find((l) => l.key === 'none')?.resV ?? 0), color: 's1' },
+        ]} />
+      </div>
       <Table>
         <thead>
           <tr><th rowSpan={2}>Prognóstico</th><th colSpan={2} className="text-center">Saldo inicial</th><th colSpan={2} className="text-center">Encerrados</th><th colSpan={2} className="text-center">Novos</th><th colSpan={2} className="text-center">Resultados</th><th rowSpan={2} className="text-right">Valor pago</th><th rowSpan={2} className="text-right">% de gasto</th><th rowSpan={2} className="text-right">Economia</th></tr>
@@ -145,6 +156,8 @@ function ComparisonBlocks({ cases, year, month, tipo }: { cases: CaseRow[]; year
   return (
     <>
       <Card id={`anual-${tipo}`} title={`Comparativo anual ${year - 1} × ${year}`} hint="Estoque = processos em andamento em 31/12 do ano anterior ao da linha.">
+        <ColumnChart label={`Comparativo anual de processos ${year - 1} e ${year}`} categories={a.map((r) => String(r.year))} series={[{ name: 'Estoque', color: 's1', values: a.map((r) => r.estQ) }, { name: 'Recebidos', color: 's2', values: a.map((r) => r.recQ) }, { name: 'Fechados', color: 's3', values: a.map((r) => r.encQ) }]} height={200} />
+        <Legend items={[{ name: 'Estoque', color: 's1' }, { name: 'Recebidos', color: 's2' }, { name: 'Fechados', color: 's3' }]} />
         <Table>
           <thead><tr><th>Ano</th><th className="text-right">Estoque (Qnt)</th><th className="text-right">Valor de risco do estoque</th><th className="text-right">Recebidos (Qnt)</th><th className="text-right">Valor de risco dos recebidos</th><th className="text-right">Fechados (Qnt)</th><th className="text-right">Risco dos fechados</th><th className="text-right">Valor pago</th><th className="text-right">Economia</th><th className="text-right">% de gasto</th></tr></thead>
           <tbody>{a.map((r) => (
@@ -153,6 +166,13 @@ function ComparisonBlocks({ cases, year, month, tipo }: { cases: CaseRow[]; year
         </Table>
       </Card>
       <Card id={`mensal-${tipo}`} title={`Comparativo mensal ${year - 1} × ${year}`} hint={`Acumulado de janeiro até ${MONTH_NAMES[month - 1]}.`}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-2"><Sub>Recebidos e fechados</Sub>
+            <ColumnChart label="Recebidos e fechados no acumulado" categories={m.rows.map((r) => String(r.year))} series={[{ name: 'Recebidos', color: 's2', values: m.rows.map((r) => r.recQ) }, { name: 'Fechados', color: 's3', values: m.rows.map((r) => r.encQ) }]} height={200} width={420} />
+            <Legend items={[{ name: 'Recebidos', color: 's2' }, { name: 'Fechados', color: 's3' }]} /></div>
+          <div className="flex flex-col gap-2"><Sub>Valor pago</Sub>
+            <ColumnChart label="Valor pago no acumulado" categories={m.rows.map((r) => String(r.year))} series={[{ name: 'Valor pago', color: 's1', values: m.rows.map((r) => r.pago) }]} format={compactBrl} money height={200} width={420} /></div>
+        </div>
         <Table>
           <thead><tr><th>Período</th><th className="text-right">Recebidos</th><th className="text-right">Valor de risco</th><th className="text-right">Fechados</th><th className="text-right">Risco dos fechados</th><th className="text-right">Valor pago</th><th className="text-right">% de gasto</th><th className="text-right">Economia</th><th className="text-right">Diferença de valor pago (R$)</th><th className="text-right">Diferença (%)</th></tr></thead>
           <tbody>{m.rows.map((r, i) => (
@@ -215,6 +235,10 @@ function CausesBlocks({ cases, year, month }: { cases: CaseRow[]; year: number; 
         </Table>
       </Card>
       <Card id="causas-mes" title="Principais causas por mês (acumulado)" hint={`Janeiro até ${MONTH_NAMES[month - 1]}, todos os objetos.`}>
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="flex flex-col gap-3"><Sub>Processos recebidos em {year}</Sub><BarList rows={acc.filter((r) => r.qty > 0).sort((x, y) => y.qty - x.qty).map((r) => ({ label: r.label, value: r.qty }))} limit={10} empty="Sem dados no período." /></div>
+          <div className="flex flex-col gap-3"><Sub>Valor pago em {year}</Sub><BarList color="s2" format={compactBrl} rows={acc.filter((r) => r.paid > 0).sort((x, y) => y.paid - x.paid).map((r) => ({ label: r.label, value: r.paid }))} limit={10} empty="Sem pagamentos no período." /></div>
+        </div>
         <Table>
           <thead><tr><th>Causa</th><th className="text-right">Qtd {year - 1}</th><th className="text-right">Qtd {year}</th><th className="text-right">% de crescimento</th><th className="text-right">Valor de risco</th><th className="text-right">TM risco</th><th className="text-right">Qtd fechados</th><th className="text-right">Valor pago</th><th className="text-right">TM pago</th></tr></thead>
           <tbody>
@@ -235,18 +259,23 @@ function LaborRankings({ cases, year }: { cases: CaseRow[]; year: number }) {
   return (
     <>
       <Card id="pedidos" title="Principais pedidos trabalhistas" hint={`Processos recebidos em ${year}, por pedido (o campo Pedidos é lido separando por “/”).`}>
+        <BarList rows={claims.map((c) => ({ label: c.label, value: c.n }))} limit={15} empty="Sem pedidos preenchidos nos processos recebidos neste ano." />
+        <details><summary className="cursor-pointer text-[13px] font-bold text-soft">Ver tabela dos números</summary>
         <Table>
           <thead><tr><th>#</th><th>Pedido</th><th className="text-right">Processos</th></tr></thead>
           <tbody>
             {claims.length === 0 && <tr><td colSpan={3} className="text-text-muted">Sem pedidos preenchidos nos processos recebidos neste ano.</td></tr>}
             {claims.slice(0, 15).map((c, i) => <tr key={c.label}><td>{i + 1}</td><td className="font-bold">{c.label}</td><td className={R}>{c.n}</td></tr>)}
           </tbody>
-        </Table>
+        </Table></details>
       </Card>
       <Card id="lojas" title="Ranking de lojas com processos trabalhistas" hint="Por centro de custo/loja, pelo ano de recebimento.">
         <div className="grid gap-4 md:grid-cols-3">
           {stores.map((s) => (
-            <div key={s.year} className="min-w-0">
+            <div key={s.year} className="flex min-w-0 flex-col gap-3">
+              <Sub>{s.year} · {s.total} processos</Sub>
+              <BarList rows={s.rows.map((r) => ({ label: r.store, value: r.n }))} limit={8} empty="Sem processos." />
+              <details><summary className="cursor-pointer text-[13px] font-bold text-soft">Ver tabela</summary>
               <Table>
                 <thead><tr><th>{s.year}</th><th className="text-right">Qtd</th></tr></thead>
                 <tbody>
@@ -254,7 +283,7 @@ function LaborRankings({ cases, year }: { cases: CaseRow[]; year: number }) {
                   {s.rows.map((r) => <tr key={r.store}><td className="font-bold">{r.store}</td><td className={R}>{r.n}</td></tr>)}
                   <tr><td className="font-extrabold">TOTAL</td><td className={`${R} font-extrabold`}>{s.total}</td></tr>
                 </tbody>
-              </Table>
+              </Table></details>
             </div>
           ))}
         </div>
@@ -295,12 +324,13 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
         </form>
       </header>
 
-      <div role="group" aria-label="Tipo de processo" className="flex flex-wrap gap-2">
+      <nav aria-label="Tipo de processo" className="flex flex-wrap gap-1 border-b border-border">
         {ABAS.map(([k, l]) => (
-          <Link key={k} href={href(k)} aria-current={aba === k ? 'true' : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${aba === k ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`}>{l}</Link>
+          <Link key={k} href={href(k)} aria-current={aba === k ? 'page' : undefined}
+            className={`-mb-px inline-flex min-h-10 items-center border-b-[3px] px-4 text-sm font-extrabold no-underline ${aba === k ? 'border-primary text-text hover:text-text' : 'border-transparent text-text-muted hover:text-text'}`}>{l}</Link>
         ))}
-      </div>
+      </nav>
+      {(aba === 'civil' || aba === 'labor') && <Hero cases={(aba === 'civil' ? civil : labor).cases} year={year} month={month} today={today} g={g} />}
 
       {withoutReceived > 0 && (
         <p role="status" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">
@@ -360,6 +390,23 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
   );
 }
 
+function Hero({ cases, year, month, today, g }: { cases: CaseRow[]; year: number; month: number; today: string; g: { stock: number; novos: number } }) {
+  const f = monthlyFlow(cases, year, today).slice(0, month);
+  const r = goals(cases, year, month, g.stock, g.novos);
+  const t = contingencyTable(cases, year, month).total;
+  const ent = f.reduce((s, x) => s + x.ent, 0), sai = f.reduce((s, x) => s + x.sai, 0);
+  const eco = r.economia;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <Stat label="Em andamento" value={fmtInt(f[f.length - 1]?.and ?? 0)} sub={`fim de ${MONTH_NAMES[month - 1].toLowerCase()}`} />
+      <Stat label={`Entradas em ${year}`} value={fmtInt(ent)} sub={`${fmtInt(sai)} saídas no período`} />
+      <Stat label="Valor em andamento" value={compactBrl(Math.max(0, t.resV))} sub="risco dos processos abertos" />
+      <Stat label="Valor pago no ano" value={compactBrl(r.pago)} sub={`% de gasto: ${pct(r.pctGasto)}`} />
+      <Stat label="Economia real" value={eco === null || eco === undefined ? '—' : `${eco < 0 ? '−' : ''}${compactBrl(Math.abs(eco))}`} tone={!eco ? undefined : eco > 0 ? 'ok' : 'danger'} sub="risco dos encerrados − pago" />
+    </div>
+  );
+}
+
 function ConsolidatedBlock({ civil, labor, year, month, g }: { civil: CaseRow[]; labor: CaseRow[]; year: number; month: number; g: { stock: number; novos: number } }) {
   const c = consolidated(civil, labor, year, month, g.stock, g.novos);
   return (
@@ -377,6 +424,8 @@ function ConsolidatedBlock({ civil, labor, year, month, g }: { civil: CaseRow[];
         </div>
       </div>
       <div className="rounded-control bg-bg p-3.5"><div className="text-xs font-bold text-text-muted">Economia total Cível + Trabalhista</div><div className="text-xl font-extrabold"><Var v={c.economia} kind="money" goodWhenDown={false} /></div></div>
+      <div className="flex flex-col gap-2"><Sub>Valor pago Cível + Trabalhista (acumulado)</Sub>
+        <ColumnChart label="Valor pago acumulado, ano anterior e ano atual" categories={[`Até ${SHORT[month - 1]}/${year - 1}`, `Até ${SHORT[month - 1]}/${year}`]} series={[{ name: 'Valor pago', color: 's1', values: [c.pago.prev, c.pago.cur] }]} format={compactBrl} money height={200} width={420} /></div>
       <Table>
         <thead><tr><th>Valor pago Cível + Trabalhista</th><th className="text-right">Até {SHORT[month - 1]}/{year - 1}</th><th className="text-right">Até {SHORT[month - 1]}/{year}</th><th className="text-right">Diferença (R$)</th><th className="text-right">Diferença (%)</th></tr></thead>
         <tbody><tr><td className="font-bold">Total pago</td><td className={R}>{brl(c.pago.prev)}</td><td className={R}>{brl(c.pago.cur)}</td><td className={R}><Var v={c.pago.diff} kind="money" /></td><td className={R}><Var v={c.pago.pct} /></td></tr></tbody>
@@ -389,6 +438,11 @@ function PaymentsBlock({ payments, year, month }: { payments: import('@/lib/indi
   const p = paymentsByKind(payments, year, month);
   return (
     <Card id="pagamentos" title="Pagamentos por tipo" hint={`Cível + Trabalhista, pela data de pagamento. “Valor pago” dos indicadores soma só Condenação e Acordo dos processos encerrados; custas, depósitos, honorários, correspondente e escritório externo ficam aqui, discriminados.`}>
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="flex flex-col gap-3"><Sub>Por tipo, até {SHORT[month - 1]}/{year}</Sub><BarList format={compactBrl} rows={p.rows.map((r) => ({ label: r.label, value: r.cur }))} empty="Sem pagamentos." /></div>
+        <div className="flex flex-col gap-2"><Sub>Total pago mês a mês em {year}</Sub>
+          <ColumnChart label={`Total pago por mês em ${year}`} categories={SHORT.map((x) => x)} series={[{ name: 'Total pago', color: 's1', values: p.total.months }]} format={compactBrl} money height={210} width={460} /></div>
+      </div>
       <Table>
         <thead><tr><th>Tipo</th><th className="text-right">Até {SHORT[month - 1]}/{year - 1}</th><th className="text-right">Até {SHORT[month - 1]}/{year}</th><th className="text-right">Diferença (R$)</th><th className="text-right">Diferença (%)</th></tr></thead>
         <tbody>

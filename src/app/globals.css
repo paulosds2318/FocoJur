@@ -31,12 +31,30 @@
   --color-danger-bg: #fde5e5;
   --radius-control: 10px;
   --radius-card: 14px;
+  --color-s1: var(--chart-1);
+  --color-s2: var(--chart-2);
+  --color-s3: var(--chart-3);
+  --color-s4: var(--chart-4);
+  --color-grid: var(--chart-grid);
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-grid: #e7e7e7;
 }
 
 /* Tema escuro: sobrescreve os mesmos tokens. Vale quando o usuário escolhe "Escuro" ou, em "Automático", quando o sistema está no escuro. */
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-grid: #303030;
   --color-link: #ff8080;
   --color-link-hover: #ffb0b0;
   --color-bg: #121214;
@@ -69,6 +87,11 @@
 @media (prefers-color-scheme: dark) {
   :root[data-theme='auto'] {
     color-scheme: dark;
+    --chart-1: #338ced;
+    --chart-2: #e76624;
+    --chart-3: #00a888;
+    --chart-4: #d28e05;
+    --chart-grid: #303030;
     --color-link: #ff8080;
     --color-link-hover: #ffb0b0;
     --color-bg: #121214;

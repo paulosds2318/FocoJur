@@ -1,0 +1,18 @@
+# Copie para terraform.tfvars e preencha. Este arquivo não leva segredos.
+
+domain_name = "focojur.aluguefoco.com.br"
+github_repo = "dono/repositorio" # quem pode publicar na AWS
+
+# Zona do Route 53 do domínio (cria certificado, DNS do app e verificação do e-mail sozinho).
+# Sem zona: deixe vazio e informe certificate_arn (certificado ACM já emitido na região sa-east-1).
+route53_zone_id = ""
+certificate_arn = ""
+
+# E-mail do sistema (SES): domínio a verificar e remetente.
+ses_domain = "aluguefoco.com.br"
+ses_from   = "FocoJur <nao-responda@aluguefoco.com.br>"
+
+alert_emails = ["juridico@aluguefoco.com.br"]
+
+# Para reduzir custo em homologação: single_nat = true, db_multi_az = false, app_desired_count = 1.
+# Para produção (padrões): app_desired_count = 2, db_multi_az = true.

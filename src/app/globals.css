@@ -2,6 +2,12 @@
 
 @theme {
   --color-brand: #f20000;
+  --color-auth-panel: #f20000;
+  --color-auth-side: #ffffff;
+  --color-auth-ring: rgb(255 255 255 / 0.1);
+  --color-auth-dot: rgb(255 255 255 / 0.7);
+  --color-auth-logo: #ffffff;
+  --color-auth-logo-text: #f20000;
   --color-primary: #c20000;
   --color-primary-hover: #a30000;
   --color-link: #c20000;
@@ -55,6 +61,12 @@
 /* Tema escuro: sobrescreve os mesmos tokens. Vale quando o usuário escolhe "Escuro" ou, em "Automático", quando o sistema está no escuro. */
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --color-auth-panel: #1b1315;
+  --color-auth-side: #121214;
+  --color-auth-ring: rgb(242 0 0 / 0.22);
+  --color-auth-dot: #f20000;
+  --color-auth-logo: #f20000;
+  --color-auth-logo-text: #ffffff;
   --chart-1: #f24a4a;
   --chart-2: #9a9aa3;
   --chart-3: #c24444;
@@ -96,6 +108,12 @@
 @media (prefers-color-scheme: dark) {
   :root[data-theme='auto'] {
     color-scheme: dark;
+    --color-auth-panel: #1b1315;
+    --color-auth-side: #121214;
+    --color-auth-ring: rgb(242 0 0 / 0.22);
+    --color-auth-dot: #f20000;
+    --color-auth-logo: #f20000;
+    --color-auth-logo-text: #ffffff;
     --chart-1: #f24a4a;
     --chart-2: #9a9aa3;
     --chart-3: #c24444;

@@ -48,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="print:hidden sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-border bg-surface px-8">
           <div className="text-xs font-extrabold uppercase tracking-widest text-text-muted">Gestão do contencioso</div>
           <div className="flex items-center gap-3">
+            <ProfileMenu name={session.user.name} email={session.user.email} role={roleLabel(session.user.role)} signOutAction={signOutAction} />
             <AlertBell
               total={triage}
               items={recent.map((m) => ({
@@ -55,7 +56,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 text: (m.summary ?? m.rawText ?? '').replace(/\s+/g, ' ').slice(0, 120), when: `chegou em ${dateTimeBr(m.arrivedAt)}`,
               }))}
             />
-            <ProfileMenu name={session.user.name} email={session.user.email} role={roleLabel(session.user.role)} signOutAction={signOutAction} />
           </div>
         </header>
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pb-8 pt-8 print:p-0"><BackProvider>{triage > 0 && (

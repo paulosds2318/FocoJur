@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { THEME_KEY, type Theme } from '@/lib/theme';
 
@@ -54,6 +55,10 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
             <div className="text-sm font-extrabold">{name}</div>
             <div className="break-all text-xs text-text-muted">{email}</div>
           </div>
+          <Link href="/conta" role="menuitem" onClick={() => setOpen(false)} className="mt-2 flex min-h-10 items-center gap-3 rounded-control px-2 text-sm font-bold text-text no-underline hover:bg-surface-2 hover:no-underline">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><path d="M16 19v-1a4 4 0 00-4-4H8a4 4 0 00-4 4v1M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" /></svg>
+            Minha conta
+          </Link>
           <div className="px-2 pb-2 pt-3 text-[11px] font-extrabold uppercase tracking-widest text-text-muted">Tema</div>
           <div className="grid grid-cols-3 gap-2 pb-3" role="group" aria-label="Tema">
             {THEMES.map((t) => (

@@ -23,12 +23,12 @@ export function AlertBell({ total, items }: { total: number; items: BellItem[] }
       <button
         type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="true"
         aria-label={total ? `Alertas: ${total} aguardando decisão` : 'Alertas: nenhum pendente'}
-        className="relative inline-flex h-10 w-11 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface text-text shadow-sm hover:bg-surface-2"
+        className="relative inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-surface-2 hover:text-text"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
-        {total > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] font-extrabold leading-5 text-white">{total > 99 ? '99+' : total}</span>}
+        {total > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-extrabold leading-[18px] text-white">{total > 99 ? '99+' : total}</span>}
       </button>
       {open && (
         <div role="region" aria-label="Alertas pendentes" className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-card border border-border bg-surface shadow-[0_12px_40px_rgba(0,0,0,0.25)]">

@@ -1,6 +1,6 @@
 import { and, asc, eq, lte, ne } from 'drizzle-orm';
 import { db } from '@/db';
-import { user } from '@/db/schema';
+import { user, userPreference } from '@/db/schema';
 import { cases } from '@/db/schema/case';
 import { task, taskAssignee } from '@/db/schema/task';
 import { isBusinessDay, todayInSaoPaulo } from '@/lib/deadlines';
@@ -28,7 +28,9 @@ export async function sendDailyDeadlineDigest(now = new Date()) {
   const byTask = new Map<string, string[]>();
   for (const a of assigned) byTask.set(a.taskId, [...(byTask.get(a.taskId) ?? []), a.userId]);
 
-  const people = (await db.select().from(user)).filter((u) => u.active !== false && u.role !== 'viewer');
+  // quem desligou o resumo em "Minha conta" não recebe (nem conta como destinatária das tarefas sem responsável)
+  const optedOut = new Set((await db.select({ id: userPreference.userId }).from(userPreference).where(eq(userPreference.dailyDigest, false))).map((r) => r.id));
+  const people = (await db.select().from(user)).filter((u) => u.active !== false && u.role !== 'viewer' && !optedOut.has(u.id));
   const recipients = new Map<string, typeof rows>();
   for (const r of rows) {
     // com responsáveis: cada um recebe; sem responsável: todas as pessoas ativas que trabalham as tarefas
@@ -39,7 +41,7 @@ export async function sendDailyDeadlineDigest(now = new Date()) {
   let sent = 0;
   for (const [userId, list] of recipients) {
     const [u] = await db.select().from(user).where(eq(user.id, userId));
-    if (!u || u.active === false) continue;
+    if (!u || u.active === false || optedOut.has(u.id)) continue;
     const late = list.filter((r) => r.dueDate! < today);
     const due = list.filter((r) => r.dueDate === today);
     const li = (r: (typeof rows)[number]) =>

@@ -4,8 +4,12 @@
   --color-brand: #f20000;
   --color-auth-panel: #f20000;
   --color-auth-side: #ffffff;
-  --color-auth-ring: rgb(255 255 255 / 0.24);
-  --color-auth-dot: rgb(255 255 255 / 0.95);
+  --color-auth-ring: rgb(255 255 255 / 0.16);
+  --color-auth-arc: #7a0000;
+  --color-auth-dot: #7a0000;
+  --color-auth-accent: #8f0000;
+  --color-auth-title: #4d0000;
+  --color-auth-input: #fdeded;
   --color-auth-logo: #ffffff;
   --color-auth-logo-text: #f20000;
   --color-primary: #c20000;
@@ -61,10 +65,14 @@
 /* Tema escuro: sobrescreve os mesmos tokens. Vale quando o usuário escolhe "Escuro" ou, em "Automático", quando o sistema está no escuro. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-auth-panel: #1b1315;
-  --color-auth-side: #121214;
-  --color-auth-ring: rgb(242 0 0 / 0.22);
-  --color-auth-dot: #f20000;
+  --color-auth-panel: #2a1317;
+  --color-auth-side: #150f11;
+  --color-auth-ring: rgb(255 255 255 / 0.09);
+  --color-auth-arc: rgb(242 58 58 / 0.3);
+  --color-auth-dot: #f23a3a;
+  --color-auth-accent: #f25a5a;
+  --color-auth-title: #ffffff;
+  --color-auth-input: #2a2327;
   --color-auth-logo: #f20000;
   --color-auth-logo-text: #ffffff;
   --chart-1: #f24a4a;
@@ -108,13 +116,17 @@
 @media (prefers-color-scheme: dark) {
   :root[data-theme='auto'] {
     color-scheme: dark;
-    --color-auth-panel: #1b1315;
-    --color-auth-side: #121214;
-    --color-auth-ring: rgb(242 0 0 / 0.22);
-    --color-auth-dot: #f20000;
+    --color-auth-panel: #2a1317;
+    --color-auth-side: #150f11;
+    --color-auth-ring: rgb(255 255 255 / 0.09);
+    --color-auth-arc: rgb(242 58 58 / 0.3);
+    --color-auth-dot: #f23a3a;
+    --color-auth-accent: #f25a5a;
+    --color-auth-title: #ffffff;
+    --color-auth-input: #2a2327;
     --color-auth-logo: #f20000;
     --color-auth-logo-text: #ffffff;
-    --chart-1: #f24a4a;
+                --chart-1: #f24a4a;
     --chart-2: #9a9aa3;
     --chart-3: #c24444;
     --chart-4: #6b6b74;

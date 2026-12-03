@@ -8,7 +8,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <section className="relative flex min-h-[200px] flex-1 flex-col justify-between gap-10 overflow-hidden bg-auth-panel px-8 py-10 text-white lg:min-h-screen lg:px-14 lg:py-14">
         {/* formas decorativas (anéis e ponto) */}
         <div aria-hidden="true" className="pointer-events-none absolute -right-[110px] -top-[190px] size-[520px] rounded-full border-[90px] border-auth-ring" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[170px] -left-[90px] size-[320px] rounded-full border-[70px] border-auth-ring" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-[170px] -left-[90px] size-[320px] rounded-full border-[70px] border-auth-arc" />
         <div aria-hidden="true" className="pointer-events-none absolute left-[73%] top-[35%] hidden size-6 rounded-full bg-auth-dot lg:block" />
 
         <div className="relative flex items-center gap-3">

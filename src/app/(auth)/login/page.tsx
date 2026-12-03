@@ -10,17 +10,17 @@ export default function LoginPage() {
     <AuthShell>
       <form action={action} className="flex flex-col gap-5">
         <div>
-          <div className="text-xs font-extrabold uppercase tracking-widest text-link">Acesso restrito</div>
-          <h2 className="mt-2 text-[30px] font-extrabold leading-tight">Entre na plataforma</h2>
+          <div className="text-xs font-extrabold uppercase tracking-widest text-auth-accent">Acesso restrito</div>
+          <h2 className="mt-2 text-[30px] font-extrabold leading-tight text-auth-title">Entre na plataforma</h2>
           <p className="mt-1.5 text-[15px] text-text-muted">Use seu e-mail corporativo. No primeiro acesso, use a senha temporária que o administrador te passou.</p>
         </div>
         <label className="flex flex-col gap-2">
-          <span className="label uppercase tracking-wide">E-mail</span>
-          <input className="input !min-h-12" name="email" type="email" autoComplete="username" required placeholder="nome@empresa.com.br" />
+          <span className="label uppercase tracking-wide !text-auth-accent">E-mail</span>
+          <input className="input !min-h-12 !border-transparent !bg-auth-input" name="email" type="email" autoComplete="username" required placeholder="nome@empresa.com.br" />
         </label>
         <label className="flex flex-col gap-2">
-          <span className="label uppercase tracking-wide">Senha</span>
-          <input className="input !min-h-12" name="password" type="password" autoComplete="current-password" required />
+          <span className="label uppercase tracking-wide !text-auth-accent">Senha</span>
+          <input className="input !min-h-12 !border-transparent !bg-auth-input" name="password" type="password" autoComplete="current-password" required />
         </label>
         {state?.error && (
           <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{state.error}</p>

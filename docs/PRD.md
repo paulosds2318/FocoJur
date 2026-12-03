@@ -642,7 +642,8 @@ Cada marco termina com testes passando, migração aplicada e demonstração pos
 - **Ambientes:** Vercel + Neon é **só teste e validação**; a produção vai para a **AWS** e **começa vazia**, carregada pela importação da planilha (RF-122). Infraestrutura em código (`infra/terraform`) e publicação automática (`.github/workflows`); ver `docs/DEPLOY-AWS.md`.
 - **Conectores:** só DJEN e Projuris. Demais portais pelo robô com login (9.4).
 - **Duplicidade:** um número de processo nunca vira dois registros (RF-117 e `case_number_uq`).
-- **Pendente de decisão:** carteira parada, hoje 90 dias configuráveis, contra "+5 dias líquidos" da revisão 3 do cronograma; unir o Painel de Contencioso e os Painéis gerais numa tela com abas; datas do Gantt da plataforma contra o `docs/cronograma.md`.
+- **Pendente de decisão:** carteira parada, hoje 90 dias configuráveis, contra "+5 dias líquidos" da revisão 3 do cronograma; datas do Gantt da plataforma contra o `docs/cronograma.md`.
+- **Decidido em 03/12/2026:** o Painel de Contencioso e os Painéis gerais **continuam como duas telas separadas** (não serão unidos).
 
 ---
 

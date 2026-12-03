@@ -198,3 +198,11 @@ body {
   details > :not(summary) { display: block; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Menu lateral recolhível (só em telas largas; no celular já existe o botão Menu) */
+.menu-open { display: none; }
+@media (min-width: 768px) {
+  html[data-menu='collapsed'] .menu-nav { display: none; }
+  html[data-menu='collapsed'] .menu-open { display: inline-flex; }
+}
+@media print { .menu-open { display: none !important; } }

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'FocoJur', description: 'Gestão do c
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={nunito.variable} data-theme="auto" suppressHydrationWarning>
+    <html lang="pt-BR" className={nunito.variable} data-theme="auto" data-menu="open" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

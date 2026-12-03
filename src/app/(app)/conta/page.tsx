@@ -30,7 +30,7 @@ export default async function ContaPage() {
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <section id="perfil" className="card flex scroll-mt-24 flex-col gap-4 p-5" aria-labelledby="h-perfil">
+          <section id="perfil" className="card flex scroll-mt-28 flex-col gap-4 p-5" aria-labelledby="h-perfil">
             <h2 id="h-perfil" className="text-lg font-extrabold">Perfil</h2>
             <div className="flex flex-wrap items-start gap-6">
               <div className="flex size-24 shrink-0 items-center justify-center rounded-full bg-primary text-3xl font-extrabold text-white" aria-hidden="true">{initials}</div>
@@ -45,7 +45,7 @@ export default async function ContaPage() {
             </div>
           </section>
 
-          <section id="senha" className="card flex scroll-mt-24 flex-col gap-4 p-5" aria-labelledby="h-senha">
+          <section id="senha" className="card flex scroll-mt-28 flex-col gap-4 p-5" aria-labelledby="h-senha">
             <h2 id="h-senha" className="text-lg font-extrabold">Senha e sessões</h2>
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="flex flex-col gap-2">
@@ -81,7 +81,7 @@ export default async function ContaPage() {
             </div>
           </section>
 
-          <section id="preferencias" className="card flex scroll-mt-24 flex-col gap-3 p-5" aria-labelledby="h-pref">
+          <section id="preferencias" className="card flex scroll-mt-28 flex-col gap-3 p-5" aria-labelledby="h-pref">
             <h2 id="h-pref" className="text-lg font-extrabold">Preferências</h2>
             <h3 className="text-sm font-extrabold">Tema</h3>
             <ThemePicker />
@@ -96,7 +96,7 @@ export default async function ContaPage() {
             </ActionForm>
           </section>
 
-          <section id="acesso" className="card flex scroll-mt-24 flex-col gap-3 p-5" aria-labelledby="h-acesso">
+          <section id="acesso" className="card flex scroll-mt-28 flex-col gap-3 p-5" aria-labelledby="h-acesso">
             <h2 id="h-acesso" className="text-lg font-extrabold">Dados de acesso</h2>
             <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
               <div><dt className="label">Perfil</dt><dd className="font-bold">{roleLabel(s.user.role)}{info.isMaster && <span className="badge b-pur ml-2">conta mestre</span>}</dd></div>
@@ -109,7 +109,7 @@ export default async function ContaPage() {
           </section>
         </div>
 
-        <nav aria-label="Seções da conta" className="card hidden shrink-0 flex-col gap-1 p-3 lg:sticky lg:top-24 lg:flex lg:w-52">
+        <nav aria-label="Seções da conta" className="card hidden shrink-0 flex-col gap-1 p-3 lg:sticky lg:top-28 lg:flex lg:w-52">
           <div className="px-2 pb-1 text-[11px] font-extrabold uppercase tracking-widest text-text-muted">Minha conta</div>
           {NAV.map(([id, label]) => <a key={id} href={`#${id}`} className="nav-link no-underline">{label}</a>)}
         </nav>

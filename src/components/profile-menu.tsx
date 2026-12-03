@@ -43,10 +43,10 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu do perfil"
         className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1 hover:bg-surface-2">
         <span className="hidden flex-col items-end leading-tight sm:flex">
-          <span className="text-[11px] font-bold uppercase tracking-wide text-text-muted">{role}</span>
-          <span className="text-sm font-extrabold">{name}</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-text-muted">{role}</span>
+          <span className="text-base font-extrabold">{name}</span>
         </span>
-        <span className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-white" aria-hidden="true">{initials(name)}</span>
+        <span className="flex size-11 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-white" aria-hidden="true">{initials(name)}</span>
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" className="text-text-muted" {...stroke}><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (

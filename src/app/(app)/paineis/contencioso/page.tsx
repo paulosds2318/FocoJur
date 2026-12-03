@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm } from '@/components/action-form';
 import { ExportBar } from '@/components/export-bar';
+import { ModalButton } from '@/components/modal-button';
 import { BarList, ColumnChart, compactBrl, DeltaChips, fmtInt, Legend, LineChart, SegmentedBar, Stat } from '@/components/charts';
 import { requireUser } from '@/lib/auth/session';
 import { todayInSaoPaulo } from '@/lib/deadlines';
@@ -129,7 +130,7 @@ function ContingencyBlock({ cases, year, month, tipo }: { cases: CaseRow[]; year
 function GoalsBlock({ cases, year, month, g }: { cases: CaseRow[]; year: number; month: number; g: { stock: number; novos: number } }) {
   const r = goals(cases, year, month, g.stock, g.novos);
   return (
-    <Card id={`metas-${year}`} title="Metas de fechamento" hint={`Até ${MONTH_NAMES[month - 1]} de ${year}. As metas são editáveis em “Configuração” (rodapé desta tela).`}>
+    <Card id={`metas-${year}`} title="Metas de fechamento" hint={`Até ${MONTH_NAMES[month - 1]} de ${year}. Para mudar as metas, use o botão “Metas” no topo da tela.`}>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-2 rounded-control bg-bg p-3.5">
           <div className="text-[13px] font-extrabold text-text-muted">Meta de fechamento do estoque ({g.stock}%)</div>
@@ -221,7 +222,7 @@ function IncreaseBlock({ cases, year, month, civil, diarias }: { cases: CaseRow[
           );
         })}
       </div>
-      {civil && !diarias?.size && <p className="text-sm text-text-muted">Diárias ainda não lançadas: a coluna aparece com “—” até alguém registrar o volume mensal em “Configuração”.</p>}
+      {civil && !diarias?.size && <p className="text-sm text-text-muted">Diárias ainda não lançadas: a coluna aparece com “—” até alguém registrar o volume mensal pelo botão “Diárias” no topo da tela.</p>}
     </Card>
   );
 }
@@ -329,7 +330,27 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
             <h1 className="text-[28px] font-extrabold">Painel de Contencioso</h1>
             <p className="max-w-3xl text-[15px] text-text-muted">Apuração do Jurídico calculada dos processos cadastrados (substitui a aba “Ap Trabalhista”). <Link href="/paineis">Voltar aos painéis gerais</Link></p>
           </div>
-          <ExportBar excelHref={`/paineis/contencioso/export?ano=${year}&mes=${month}`} />
+          <div className="flex flex-wrap items-center gap-2">
+          {canWrite && (
+            <>
+              <ModalButton label="Metas" title="Metas de fechamento (%)">
+              <ActionForm action={saveGoalsAction} submitLabel="Salvar metas" className="grid items-end gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1"><span className="label">Estoque (saldo de 31/12)</span><input className="input" name="stock" type="number" step="0.1" min="1" max="100" defaultValue={g.stock} required /></label>
+                <label className="flex flex-col gap-1"><span className="label">Novos (recebidos no ano)</span><input className="input" name="novos" type="number" step="0.1" min="1" max="100" defaultValue={g.novos} required /></label>
+              </ActionForm>
+              </ModalButton>
+              <ModalButton label="Diárias" title="Diárias de locação (volume da operação)">
+              <ActionForm action={saveDiariasAction} submitLabel="Salvar diárias" className="grid items-end gap-3 sm:grid-cols-3">
+                <label className="flex flex-col gap-1"><span className="label">Ano</span><input className="input" name="year" type="number" min="2000" max="2100" defaultValue={year} required /></label>
+                <label className="flex flex-col gap-1"><span className="label">Mês</span><select className="input" name="month" defaultValue={month}>{MONTH_NAMES.map((l, i) => <option key={l} value={i + 1}>{l}</option>)}</select></label>
+                <label className="flex flex-col gap-1"><span className="label">Quantidade (vazio remove)</span><input className="input" name="quantity" inputMode="numeric" /></label>
+              </ActionForm>
+              <p className="text-xs text-text-muted">Lançadas em {year}: {Array.from({ length: 12 }, (_, i) => diarias.get(`${year}-${String(i + 1).padStart(2, '0')}`)).filter((v) => v !== undefined).length} de 12 meses.</p>
+              </ModalButton>
+            </>
+          )}
+            <ExportBar excelHref={`/paineis/contencioso/export?ano=${year}&mes=${month}`} />
+          </div>
         </div>
         <form className="flex flex-wrap items-end gap-3" action="/paineis/contencioso">
           <input type="hidden" name="aba" value={aba} />
@@ -380,29 +401,6 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
         {aba === 'pagamentos' && <PaymentsBlock payments={payments} year={year} month={month} />}
       </div>
 
-      {canWrite && (
-        <section className="card flex flex-col gap-4 p-5 print:hidden" aria-labelledby="h-config">
-          <h2 id="h-config" className="text-[17px] font-extrabold">Configuração</h2>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-extrabold">Metas de fechamento (%)</h3>
-              <ActionForm action={saveGoalsAction} submitLabel="Salvar metas" className="grid items-end gap-3 sm:grid-cols-2">
-                <label className="flex flex-col gap-1"><span className="label">Estoque (saldo de 31/12)</span><input className="input" name="stock" type="number" step="0.1" min="1" max="100" defaultValue={g.stock} required /></label>
-                <label className="flex flex-col gap-1"><span className="label">Novos (recebidos no ano)</span><input className="input" name="novos" type="number" step="0.1" min="1" max="100" defaultValue={g.novos} required /></label>
-              </ActionForm>
-            </div>
-            <div className="flex flex-col gap-2">
-              <h3 className="text-sm font-extrabold">Diárias de locação (volume da operação)</h3>
-              <ActionForm action={saveDiariasAction} submitLabel="Salvar diárias" className="grid items-end gap-3 sm:grid-cols-3">
-                <label className="flex flex-col gap-1"><span className="label">Ano</span><input className="input" name="year" type="number" min="2000" max="2100" defaultValue={year} required /></label>
-                <label className="flex flex-col gap-1"><span className="label">Mês</span><select className="input" name="month" defaultValue={month}>{MONTH_NAMES.map((l, i) => <option key={l} value={i + 1}>{l}</option>)}</select></label>
-                <label className="flex flex-col gap-1"><span className="label">Quantidade (vazio remove)</span><input className="input" name="quantity" inputMode="numeric" /></label>
-              </ActionForm>
-              <p className="text-xs text-text-muted">Lançadas em {year}: {Array.from({ length: 12 }, (_, i) => diarias.get(`${year}-${String(i + 1).padStart(2, '0')}`)).filter((v) => v !== undefined).length} de 12 meses.</p>
-            </div>
-          </div>
-        </section>
-      )}
     </>
   );
 }

@@ -6,13 +6,11 @@ import { dateBr, PORTFOLIO_LABEL } from '@/lib/format';
 import { listPendingMovements, localHolidayWarnings } from '@/server/movements';
 import { dashboardCounts, dueTodayAndLate, getHolidaySet } from '@/server/tasks';
 import { SuggestionBox } from '../triagem/suggestion';
-import { agendaFrom, type AgendaKind } from '@/server/agenda';
+import { agendaFrom } from '@/server/agenda';
 import { followUpsDueCount } from '@/server/inbox';
-import { AgendaEdit } from './agenda-edit';
+import { AgendaList } from './agenda-list';
+import { Lembretes } from './lembretes';
 
-const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const KIND_LABEL: Record<AgendaKind, string> = { audiencia: 'Audiência', prazo: 'Prazo limite', interno: 'Prazo interno', acompanhamento: 'Acompanhar' };
-const KIND_CLS: Record<AgendaKind, string> = { audiencia: 'b-red', prazo: 'b-yel', interno: 'b-gray', acompanhamento: 'b-teal' };
 
 export default async function InicioPage() {
   const session = await requireUser();
@@ -21,9 +19,7 @@ export default async function InicioPage() {
     dashboardCounts(today), dueTodayAndLate(today), getHolidaySet(),
     listPendingMovements({ withSuggestion: true }, { pageSize: 5 }), localHolidayWarnings(), agendaFrom(today), followUpsDueCount(),
   ]);
-  const byDay = new Map<string, typeof agenda>();
-  for (const e of agenda) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
-  const monthOf = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  const weekEnd = new Date(new Date(`${today}T12:00:00Z`).getTime() + 7 * 86400000).toISOString().slice(0, 10);
   const suggestions = suggestionsPage.rows;
   const canWrite = session.user.role !== 'viewer';
   const first = session.user.name.split(' ')[0];
@@ -50,6 +46,9 @@ export default async function InicioPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Lembretes userId={session.user.id} today={today}
+            late={rows.filter((r) => r.dueDate !== null && r.dueDate < today).map((r) => ({ id: r.id, title: r.title, dueDate: r.dueDate as string, caseNumber: r.caseNumber, who: r.ownerName }))}
+            upcoming={agenda.filter((e) => e.date <= weekEnd)} />
           <Link className="btn-secondary" href="/processos">Buscar processo</Link>
           <Link className="btn" href="/tarefas">Abrir tarefas</Link>
         </div>
@@ -98,37 +97,9 @@ export default async function InicioPage() {
       <section className="card flex flex-col gap-3 p-5" aria-labelledby="t-agenda">
         <div className="flex flex-col gap-1">
           <h2 id="t-agenda" className="text-lg font-extrabold">Agenda</h2>
-          <p className="text-[13px] text-text-muted">Audiências, prazos limite, prazos internos e acompanhamentos de hoje em diante, sem data final. Role para ver o que vem depois. Use “Remarcar” para mudar a data ou o horário sem sair daqui.</p>
+          <p className="text-[13px] text-text-muted">Audiências, prazos limite, prazos internos e acompanhamentos. Hoje e amanhã ficam destacados; filtre por período, tipo ou “só os meus”. Use “Remarcar” para mudar a data ou o horário sem sair daqui.</p>
         </div>
-        {byDay.size === 0 && <p className="text-sm text-text-muted">Nada marcado daqui para frente.</p>}
-        <div className="flex max-h-[70vh] flex-col overflow-auto rounded-control border border-border">
-          {[...byDay.entries()].map(([day, events], idx, all) => {
-            const newMonth = idx === 0 || monthOf(all[idx - 1][0]) !== monthOf(day);
-            return (
-              <div key={day}>
-                {newMonth && <div className="sticky top-0 z-10 bg-bg px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-text-muted">{monthOf(day)}</div>}
-                <div className="flex gap-3 border-t border-border px-3 py-2.5">
-                  <div className="w-14 shrink-0 text-center">
-                    <div className="text-xl font-extrabold leading-none">{day.slice(8)}</div>
-                    <div className="text-[11px] font-bold uppercase text-text-muted">{WEEKDAY[new Date(`${day}T12:00:00Z`).getUTCDay()]}{day === today ? ' · hoje' : ''}</div>
-                  </div>
-                  <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    {events.map((e, i) => (
-                      <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className={`badge ${KIND_CLS[e.kind]}`}>{KIND_LABEL[e.kind]}</span>
-                        {e.time && <span className="font-bold tabular-nums">{e.time}</span>}
-                        <Link className="font-bold" href={e.href}>{e.title}</Link>
-                        {e.caseNumber && <span className="text-xs text-text-muted">{formatCaseNumber(e.caseNumber)}</span>}
-                        {e.who && <span className="text-xs text-text-muted">· {e.who}</span>}
-                        {canWrite && <AgendaEdit kind={e.kind} id={e.id} date={e.date} time={e.time} />}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <AgendaList items={agenda} today={today} userId={session.user.id} canWrite={canWrite} />
       </section>
 
       <section className="card flex flex-col gap-3 p-5" aria-labelledby="t-mov">

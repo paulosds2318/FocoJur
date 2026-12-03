@@ -107,6 +107,12 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                 </ActionForm>
               )}
               {canWrite && (
+                <div className="flex flex-col gap-2 border-b border-surface-3 pb-3">
+                  <div className="text-xs font-extrabold text-text-muted">Acompanhamento (sempre em dia útil)</div>
+                  {sel.followUpNext && (
+                    <p className="text-sm">Próximo acompanhamento: <strong>{dateBr(sel.followUpNext)}</strong> · {sel.followUpEvery === 'weekly' ? 'semanal' : 'quinzenal'}{sel.followUpNext <= today ? <span className="badge b-red ml-2">chegou a hora</span> : null}</p>
+                  )}
+              {canWrite && (
                 <ActionForm key={`${sel.id}-${sel.updatedAt.getTime()}`} action={confirmAction} submitLabel="Confirmar e criar processo" className="grid grid-cols-2 gap-3" pendingLabel="Criando…">
                   <input type="hidden" name="itemId" value={sel.id} />
                   <label className="flex flex-col gap-1"><span className="label">Carteira</span>
@@ -144,12 +150,6 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                   <label className="col-span-2 flex flex-col gap-1"><span className="label">Detalhamento</span><textarea className="input min-h-16 py-2" name="details" defaultValue={p.details ?? ''} /></label>
                 </ActionForm>
               )}
-              {canWrite && (
-                <div className="flex flex-col gap-2 border-t border-surface-3 pt-3">
-                  <div className="text-xs font-extrabold text-text-muted">Acompanhamento (sempre em dia útil)</div>
-                  {sel.followUpNext && (
-                    <p className="text-sm">Próximo acompanhamento: <strong>{dateBr(sel.followUpNext)}</strong> · {sel.followUpEvery === 'weekly' ? 'semanal' : 'quinzenal'}{sel.followUpNext <= today ? <span className="badge b-red ml-2">chegou a hora</span> : null}</p>
-                  )}
                   <div className="flex flex-wrap gap-2">
                     <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="weekly" /><button className={sel.followUpEvery === 'weekly' ? 'btn' : 'btn-secondary'} type="submit">Semanal</button></form>
                     <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="biweekly" /><button className={sel.followUpEvery === 'biweekly' ? 'btn' : 'btn-secondary'} type="submit">Quinzenal</button></form>

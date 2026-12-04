@@ -17,7 +17,8 @@ import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../t
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 const SOURCES: Record<string, string> = { djen: 'DJEN', projuris: 'Projuris', domicilio: 'Domicílio Judicial', datajud: 'DataJud', portal: 'Portal do tribunal' };
-const VIEWS: [AlertView, string][] = [['pending', 'Pendentes'], ['handled', 'Tratados'], ['all', 'Todos']];
+const VIEWS: [AlertView, string][] = [['pending', 'Pendentes'], ['handled', 'Tratadas'], ['all', 'Todas']];
+const DAYS: [string, string][] = [['1', 'Hoje'], ['7', '7 dias'], ['15', '15 dias'], ['30', '30 dias'], ['60', '60 dias'], ['90', '90 dias']];
 const OUTCOME: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Pendente', cls: 'b-red' }, task_created: { label: 'Tarefa criada', cls: 'b-teal' },
   discarded: { label: 'Ignorado', cls: 'b-gray' }, linked: { label: 'Lido', cls: 'b-gray' },
@@ -28,13 +29,14 @@ const snippet = (r: AlertRow) => {
   return `${d.headline}${d.teor ? ` — ${d.teor}` : ''}`.slice(0, 130);
 };
 
-export default async function AlertasPage({ searchParams }: { searchParams: Promise<SP> }) {
+export default async function PublicacoesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const session = await requireUser();
   const sp = await searchParams;
   const view = (VIEWS.some(([k]) => k === one(sp.vista)) ? one(sp.vista) : 'pending') as AlertView;
   const f = {
     view, source: one(sp.fonte), state: one(sp.uf), portfolio: one(sp.carteira), unlinked: one(sp.semprocesso) === '1', withSuggestion: one(sp.comprazo) === '1',
     outcome: one(sp.desfecho), decidedBy: one(sp.por), from: one(sp.de), to: one(sp.ate),
+    days: DAYS.some(([k]) => k === one(sp.dias)) ? Number(one(sp.dias)) : undefined,
   };
   const canWrite = session.user.role !== 'viewer';
   const [data, totals, warnFor, lk, people] = await Promise.all([
@@ -44,24 +46,24 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
   const owners = people.map((u) => ({ id: u.id, label: u.name }));
   const rows = data.rows;
 
-  // painel: o alerta escolhido; se ele saiu da fila (foi decidido) ou nada foi escolhido, abre o próximo da lista
+  // painel: a publicação escolhida; se ele saiu da fila (foi decidido) ou nada foi escolhido, abre o próximo da lista
   const wanted = one(sp.item);
   // item pedido: na lista; senão busca direto (atualização agrupada dentro de outro alerta, ou já tratada); sem pedido, o primeiro
   const sel = (wanted ? rows.find((r) => r.id === wanted) ?? (await getAlert(wanted)) : null) ?? (view === 'pending' || !wanted ? rows[0] : null);
   const history = sel ? await alertHistory(sel.id) : [];
   const detail = sel ? describeUpdate(sel.rawText, sel.title) : null;
-  // histórico dos alertas do processo (pendentes e já tratados), do mais recente ao mais antigo
+  // histórico das publicações do processo (pendentes e já tratados), do mais recente ao mais antigo
   const timeline = sel?.caseId ? (await listCaseMovements(sel.caseId)).slice(0, 30) : [];
   const novos = timeline.filter((m) => m.status === 'pending').length;
   const openTasks =sel?.caseId && sel.status === 'pending' ? await openTasksForAlert(sel.caseId) : [];
 
   const chip = (on: boolean) => `inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${on ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`;
-  const base = { vista: view === 'pending' ? '' : view, fonte: f.source, uf: f.state, carteira: f.portfolio, semprocesso: f.unlinked ? '1' : '', comprazo: f.withSuggestion ? '1' : '', desfecho: f.outcome, por: f.decidedBy, de: f.from, ate: f.to };
+  const base = { vista: view === 'pending' ? '' : view, fonte: f.source, uf: f.state, carteira: f.portfolio, semprocesso: f.unlinked ? '1' : '', comprazo: f.withSuggestion ? '1' : '', desfecho: f.outcome, por: f.decidedBy, de: f.from, ate: f.to, dias: f.days ? String(f.days) : '' };
   const href = (o: Record<string, string>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...base, ...o })) if (v) p.set(k, v);
     const q = p.toString();
-    return q ? `/alertas?${q}` : '/alertas';
+    return q ? `/publicacoes?${q}` : '/publicacoes';
   };
   const handled = view !== 'pending';
   const atualizada = one(sp.atualizada) === '1';
@@ -70,19 +72,19 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <header className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] font-extrabold">Alertas</h1>
+        <h1 className="text-[28px] font-extrabold">Publicações</h1>
         <p className="text-[15px] text-text-muted">
-          Cada processo já cadastrado tem um alerta só: se chega outra atualização dele enquanto o alerta espera, ela entra no mesmo alerta (marcado como "chegou novo") e o histórico fica dentro dele. O alerta fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (o alerta vira lido) ou ignorar com motivo.
-          Em <strong>Tratados</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam em Distribuições.
+          Cada processo já cadastrado tem uma publicação só na fila: se chega outra atualização dele enquanto ela espera, entra na mesma (marcada como "chegou novo") e o histórico fica dentro dela. A publicação fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (ela vira lida) ou ignorar com motivo.
+          Em <strong>Tratadas</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam em Distribuições.
         </p>
       </header>
 
-      {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. O alerta ficou como lido.</p>}
+      {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. A publicação ficou como lida.</p>}
 
-      {atualizada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa existente atualizada. O alerta ficou como lido.</p>}
+      {atualizada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa existente atualizada. A publicação ficou como lida.</p>}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Situação dos alertas" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Situação das publicações" className="flex flex-wrap gap-2">
           {VIEWS.map(([k, l]) => (
             <Link key={k} className={chip(view === k)} aria-current={view === k ? 'true' : undefined} href={href({ vista: k === 'pending' ? '' : k, item: '', p: '', desfecho: '', por: '', de: '', ate: '' })}>
               {l}{k === 'pending' ? ` · ${totals.pending}` : k === 'handled' ? ` · ${totals.handled}` : ` · ${totals.pending + totals.handled}`}
@@ -108,26 +110,28 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
               <select className="input w-40" name="desfecho" defaultValue={f.outcome}><option value="">Todos</option><option value="task_created">Tarefa criada</option><option value="discarded">Ignorado</option><option value="linked">Lido (antigo)</option></select></label>
             <label className="flex flex-col gap-1"><span className="label">Decidido por</span>
               <select className="input w-44" name="por" defaultValue={f.decidedBy}><option value="">Qualquer pessoa</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
-            <label className="flex flex-col gap-1"><span className="label">Tratado de</span><input className="input" type="date" name="de" defaultValue={f.from} /></label>
+            <label className="flex flex-col gap-1"><span className="label">Tratada de</span><input className="input" type="date" name="de" defaultValue={f.from} /></label>
             <label className="flex flex-col gap-1"><span className="label">até</span><input className="input" type="date" name="ate" defaultValue={f.to} /></label>
           </>
         )}
+        <label className="flex flex-col gap-1"><span className="label">Publicadas</span>
+          <select className="input w-36" name="dias" defaultValue={f.days ? String(f.days) : ''}><option value="">Todo o período</option>{DAYS.map(([k, l]) => <option key={k} value={k}>{k === '1' ? 'Hoje' : `Últimos ${l}`}</option>)}</select></label>
         <button className="btn-secondary" type="submit">Filtrar</button>
-        {(f.source || f.state || f.outcome || f.decidedBy || f.from || f.to) && <Link className="text-sm font-bold" href={href({ fonte: '', uf: '', desfecho: '', por: '', de: '', ate: '', p: '', item: '' })}>Limpar filtros</Link>}
+        {(f.source || f.state || f.days || f.outcome || f.decidedBy || f.from || f.to) && <Link className="text-sm font-bold" href={href({ fonte: '', uf: '', dias: '', desfecho: '', por: '', de: '', ate: '', p: '', item: '' })}>Limpar filtros</Link>}
       </form>
 
       <form id="batch" action={batchAction} />
       {data.total === 0 ? (
         <section className="card p-5 text-sm text-text-muted">
-          {view === 'pending' ? 'Nenhum alerta pendente. As publicações e movimentações chegam pelos conectores.' : 'Nenhum alerta tratado para esses filtros.'}
+          {view === 'pending' ? 'Nenhuma publicação pendente. As publicações e movimentações chegam pelos conectores.' : 'Nenhuma publicação tratada para esses filtros.'}
         </section>
       ) : (
         <div className="flex flex-wrap items-start gap-5">
-          <section className="card min-w-0 flex-[2_1_380px] p-2 pb-0" aria-label="Lista de alertas">
+          <section className="card min-w-0 flex-[2_1_380px] p-2 pb-0" aria-label="Lista de publicações">
             {canWrite && view === 'pending' && (
               <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
                 <SelectAll name="ids" form="batch" />
-                <span className="text-xs text-text-muted">Marque alertas para ignorar vários de uma vez.</span>
+                <span className="text-xs text-text-muted">Marque publicações para ignorar vários de uma vez.</span>
               </div>
             )}
             <ul className="flex flex-col">
@@ -153,11 +157,11 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                 );
               })}
             </ul>
-            <Pager page={data.page} size={data.pageSize} total={data.total} href={(p) => href({ p: String(p), item: '' })} label="alertas" />
+            <Pager page={data.page} size={data.pageSize} total={data.total} href={(p) => href({ p: String(p), item: '' })} label="publicações" />
           </section>
 
           {sel && (
-            <aside key={sel.id} className="card flex min-w-0 flex-[3_1_460px] flex-col gap-4 p-5" aria-label="Detalhe do alerta">
+            <aside key={sel.id} className="card flex min-w-0 flex-[3_1_460px] flex-col gap-4 p-5" aria-label="Detalhe da publicação">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {sel.caseId ? <Link className="text-[17px] font-extrabold" href={`/processos/${sel.caseId}`}>{formatCaseNumber(sel.caseNumber ?? '')}</Link> : <span className="text-[17px] font-extrabold">{sel.title ?? 'Sem processo vinculado'}</span>}
@@ -174,7 +178,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
 
               {sel.status === 'pending' && sel.groupCount > 1 && (
                 <p role="status" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">
-                  Chegou novo neste processo: {sel.groupCount} atualizações aguardam decisão (a mais recente é de {publishedBr(sel.occurredAt)}). Decidir este alerta vale para todas elas; o histórico está abaixo.
+                  Chegou novo neste processo: {sel.groupCount} atualizações aguardam decisão (a mais recente é de {publishedBr(sel.occurredAt)}). Decidir esta publicação vale para todas elas; o histórico está abaixo.
                 </p>
               )}
 
@@ -239,12 +243,12 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
                       )}
                       <div className="flex flex-col gap-2 border-t border-border pt-3">
                         <h3 className="text-sm font-extrabold">{openTasks.length > 0 ? 'Ou criar uma nova tarefa' : 'Criar tarefa'}</h3>
-                        <TaskBox alwaysOpen back="alertas" movementId={sel.id} defaultTitle={sel.sugAct ?? sel.title ?? ''} types={types} owners={owners} />
+                        <TaskBox alwaysOpen back="publicacoes" movementId={sel.id} defaultTitle={sel.sugAct ?? sel.title ?? ''} types={types} owners={owners} />
                       </div>
                     </>
                   ) : (
                     <div className="flex flex-col gap-2 border-t border-border pt-3">
-                      <p className="text-xs text-text-muted">Para criar tarefa, vincule este alerta a um processo cadastrado.</p>
+                      <p className="text-xs text-text-muted">Para criar tarefa, vincule esta publicação a um processo cadastrado.</p>
                       <LinkBox movementId={sel.id} />
                     </div>
                   )}
@@ -257,7 +261,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
 
               {timeline.length > 1 && (
                 <div className="flex flex-col gap-2 border-t border-border pt-3">
-                  <h3 className="text-sm font-extrabold">Histórico dos alertas deste processo ({timeline.length}{novos > 0 ? ` · ${novos} pendente${novos > 1 ? 's' : ''}` : ''})</h3>
+                  <h3 className="text-sm font-extrabold">Histórico das publicações deste processo ({timeline.length}{novos > 0 ? ` · ${novos} pendente${novos > 1 ? 's' : ''}` : ''})</h3>
                   <ol className="flex max-h-96 flex-col gap-2 overflow-auto">
                     {timeline.map((m) => (
                       <li key={m.id} className={`rounded-control border px-3 py-2 text-[13px] ${m.id === sel.id ? 'border-primary' : 'border-border'}`}>
@@ -278,7 +282,7 @@ export default async function AlertasPage({ searchParams }: { searchParams: Prom
               )}
 
               <div className="flex flex-col gap-1.5 border-t border-border pt-3">
-                <h3 className="text-sm font-extrabold">Histórico do alerta</h3>
+                <h3 className="text-sm font-extrabold">Histórico da publicação</h3>
                 <ol className="flex flex-col gap-1 text-[13px] text-soft">
                   <li>{dateTimeBr(sel.arrivedAt)} · Chegou ao FocoJur por {SOURCES[sel.source]} (publicação de {publishedBr(sel.occurredAt)})</li>
                   {history.map((h) => <li key={h.id}>{dateTimeBr(h.at)} · {h.actorName ?? 'Sistema'}: {describeAlertEvent(h.diff)}</li>)}

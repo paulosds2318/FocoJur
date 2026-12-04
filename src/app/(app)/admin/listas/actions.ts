@@ -25,7 +25,7 @@ export async function updateDescriptionAction(_: ActionState, fd: FormData): Pro
   if (!res.ok) return { error: res.error };
   revalidatePath('/admin/listas');
   revalidatePath('/triagem');
-  revalidatePath('/alertas');
+  revalidatePath('/publicacoes');
   return { message: res.changed ? 'Descrição salva.' : 'Nada mudou.' };
 }
 

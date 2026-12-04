@@ -63,7 +63,7 @@ test('triagem: cadastro pelo número, revisão e confirmação criam o processo'
 test('triagem e telas de IA e monitoramento carregam sem erro', async ({ page }) => {
   await login(page);
   for (const [url, heading] of [
-    ['/triagem', 'Triagem'], ['/alertas', 'Alertas'], ['/admin/ia', 'Modelos de IA'], ['/admin/ia/custos', 'Custos de IA'],
+    ['/triagem', 'Triagem'], ['/publicacoes', 'Publicações'], ['/admin/ia', 'Modelos de IA'], ['/admin/ia/custos', 'Custos de IA'],
     ['/admin/monitoramento', 'Monitoramento'], ['/caixa-entrada', 'Caixa de entrada'], ['/inicio', null],
   ] as const) {
     await page.goto(url);

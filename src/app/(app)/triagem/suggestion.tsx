@@ -64,7 +64,7 @@ export function DiscardBox({ movementId, reasons }: { movementId: string; reason
 
 /** Criar tarefa à mão: o prazo é uma data ou "N dias úteis/corridos" a partir da publicação (o sistema calcula). */
 export function TaskBox({ movementId, defaultTitle, types, owners, alwaysOpen = false, back }: {
-  movementId: string; defaultTitle: string; alwaysOpen?: boolean; back?: 'alertas'; types: { id: string; label: string; description?: string | null }[]; owners: { id: string; label: string }[];
+  movementId: string; defaultTitle: string; alwaysOpen?: boolean; back?: 'publicacoes'; types: { id: string; label: string; description?: string | null }[]; owners: { id: string; label: string }[];
 }) {
   const [open, setOpen] = useState(alwaysOpen);
   return (
@@ -103,7 +103,7 @@ export function UpdateTaskBox({ movementId, tasks }: { movementId: string; tasks
         <label className="flex flex-col gap-1"><span className="label">ou calcular: dias</span><input className="input w-24" type="number" min={1} max={365} name="days" placeholder="15" /></label>
         <select className="input w-32" name="dayCount" defaultValue="business" aria-label="Contagem"><option value="business">úteis</option><option value="calendar">corridos</option></select>
       </div>
-      <p className="text-xs text-text-muted sm:col-span-2">Em branco, os prazos da tarefa ficam como estão e o alerta só é dado como tratado. Os dias contam a partir da data da publicação.</p>
+      <p className="text-xs text-text-muted sm:col-span-2">Em branco, os prazos da tarefa ficam como estão e a publicação só é dada como tratada. Os dias contam a partir da data da publicação.</p>
     </ActionForm>
   );
 }

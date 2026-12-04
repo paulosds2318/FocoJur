@@ -31,7 +31,7 @@ export default async function InicioPage() {
     { label: 'Prazos hoje', value: counts.prazosHoje, hint: 'Tarefas com prazo para hoje', danger: true, href: '/tarefas' },
     { label: 'Tarefas atrasadas', value: counts.atrasadas, hint: 'Prazo já vencido', danger: true, href: '/tarefas' },
     { label: 'Processos novos a cadastrar', value: counts.inbox, hint: 'Aguardando classificação em Distribuições', danger: false, href: '/triagem' },
-    { label: 'Alertas pendentes', value: counts.movimentacoes, hint: 'Processos com atualização aguardando decisão', danger: false, href: '/alertas' },
+    { label: 'Publicações pendentes', value: counts.movimentacoes, hint: 'Processos com atualização aguardando decisão', danger: false, href: '/publicacoes' },
     { label: 'Acompanhar hoje', value: followUps, hint: 'Distribuições com acompanhamento para hoje', danger: true, href: '/triagem' },
   ];
 
@@ -122,7 +122,7 @@ export default async function InicioPage() {
             )}
           </article>
         ))}
-        {suggestionsPage.total > suggestions.length && <Link href="/alertas?comprazo=1" className="text-sm font-bold">Ver todas em Alertas ({suggestionsPage.total})</Link>}
+        {suggestionsPage.total > suggestions.length && <Link href="/publicacoes?comprazo=1" className="text-sm font-bold">Ver todas em Publicações ({suggestionsPage.total})</Link>}
       </section>
     </>
   );

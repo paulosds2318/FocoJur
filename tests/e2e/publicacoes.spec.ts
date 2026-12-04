@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
-// Alertas (tela /alertas): seleção (checkbox) + ações em lote. Cria andamentos de teste direto no banco e remove no fim.
+// Alertas (tela /publicacoes): seleção (checkbox) + ações em lote. Cria andamentos de teste direto no banco e remove no fim.
 const ADMIN = { email: 'admin@focojur.local', password: 'AdminSenha2026' };
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const TAG = `E2E-LOTE-${Date.now()}`;
@@ -28,8 +28,8 @@ test.afterAll(async () => {
 test('checkbox seleciona o alerta e a barra age só nos selecionados (ignorar com motivo)', async ({ page }) => {
   await login(page);
   for (const n of [1, 2, 3]) await novo(n);
-  await page.goto('/alertas');
-  const card = (n: number) => page.locator('section[aria-label="Lista de alertas"] li', { hasText: `${TAG} texto do andamento ${n}` });
+  await page.goto('/publicacoes');
+  const card = (n: number) => page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${TAG} texto do andamento ${n}` });
   await expect(card(1)).toBeVisible();
 
   // a barra de lote só aparece com itens marcados, e conta quantos
@@ -58,7 +58,7 @@ test('checkbox seleciona o alerta e a barra age só nos selecionados (ignorar co
 
   // ignorar um só, pelo botão do próprio alerta
   await card(3).getByRole('link').click(); // abre o painel de detalhe do alerta
-  const painel = page.getByRole('complementary', { name: 'Detalhe do alerta' });
+  const painel = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(painel).toContainText(`${TAG} texto do andamento 3`);
   await painel.locator('select[name=reason]').selectOption('Duplicado');
   await painel.getByRole('button', { name: 'Ignorar', exact: true }).click();
@@ -82,24 +82,24 @@ test('andamentos paginam de 20 em 20 e a página além do fim cai na última', a
   const ultima = Math.ceil(total / 20);
   const resto = total - (ultima - 1) * 20;
 
-  await page.goto('/alertas');
+  await page.goto('/publicacoes');
   const pager = page.getByRole('navigation', { name: 'Paginação' });
   await expect(pager).toContainText(new RegExp(`Mostrando 1 a 20 de ${total}`));
-  await expect(page.locator('section[aria-label="Lista de alertas"] li')).toHaveCount(20);
-  const primeiro = await page.locator('section[aria-label="Lista de alertas"] li').first().innerText();
+  await expect(page.locator('section[aria-label="Lista de publicações"] li')).toHaveCount(20);
+  const primeiro = await page.locator('section[aria-label="Lista de publicações"] li').first().innerText();
 
   await pager.getByRole('link', { name: 'Próxima' }).click();
   await expect(page).toHaveURL(/p=2/);
   await expect(page.getByRole('navigation', { name: 'Paginação' })).toContainText(new RegExp(`Mostrando 21 a ${Math.min(40, total)} de ${total}`));
-  expect(await page.locator('section[aria-label="Lista de alertas"] li').first().innerText()).not.toBe(primeiro);
+  expect(await page.locator('section[aria-label="Lista de publicações"] li').first().innerText()).not.toBe(primeiro);
 
   // página inexistente cai na última, com o resto dos itens
-  await page.goto('/alertas?p=9999');
+  await page.goto('/publicacoes?p=9999');
   await expect(page.getByRole('navigation', { name: 'Paginação' })).toContainText(new RegExp(`de ${total}`));
-  await expect(page.locator('section[aria-label="Lista de alertas"] li')).toHaveCount(resto);
+  await expect(page.locator('section[aria-label="Lista de publicações"] li')).toHaveCount(resto);
 
   // o filtro "Sem processo vinculado" reduz o total e a paginação acompanha
-  await page.goto('/alertas?semprocesso=1');
+  await page.goto('/publicacoes?semprocesso=1');
   await expect(page.getByRole('navigation', { name: 'Paginação' })).toBeVisible();
 });
 
@@ -120,7 +120,7 @@ test('ficha do processo tem a aba Andamentos com a linha do tempo e o estado de 
     await expect(lista).toHaveCount(3);
     await expect(lista.nth(0)).toContainText('Título 1'); // mais recente primeiro
     await expect(lista.nth(0)).toContainText('Pendente de decisão');
-    await expect(lista.nth(0).getByRole('link', { name: 'Tratar em Alertas' })).toBeVisible();
+    await expect(lista.nth(0).getByRole('link', { name: 'Tratar em Publicações' })).toBeVisible();
     await expect(lista.nth(1)).toContainText('Marcado como lido');
     await expect(lista.nth(2)).toContainText('Descartado: Duplicado');
     await lista.nth(0).getByText('Texto original').click();
@@ -139,15 +139,15 @@ test('alertas tratados vão para o histórico, com a decisão e o filtro de desf
      values ('djen', $1, now(), 'Intimação', $2, 'discarded', 'Duplicado', now()) returning id`,
     [T, `${T} texto histórico`],
   );
-  await page.goto('/alertas'); // pendentes: o tratado não aparece
+  await page.goto('/publicacoes'); // pendentes: o tratado não aparece
   await expect(page.getByText(`${T} texto histórico`)).toHaveCount(0);
-  await page.goto('/alertas?vista=handled&desfecho=discarded');
-  await page.locator('section[aria-label="Lista de alertas"] li', { hasText: `${T} texto histórico` }).getByRole('link').click();
-  const painel = page.getByRole('complementary', { name: 'Detalhe do alerta' });
+  await page.goto('/publicacoes?vista=handled&desfecho=discarded');
+  await page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${T} texto histórico` }).getByRole('link').click();
+  const painel = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(painel).toContainText('Ignorado: Duplicado');
   await expect(painel).toContainText('Histórico do alerta');
   await expect(painel.getByRole('button', { name: 'Ignorar', exact: true })).toHaveCount(0); // tratado não tem ações
-  await page.goto('/alertas?vista=handled&desfecho=task_created');
+  await page.goto('/publicacoes?vista=handled&desfecho=task_created');
   await expect(page.getByText(`${T} texto histórico`)).toHaveCount(0);
   void m;
 });
@@ -158,8 +158,8 @@ test('botão Voltar leva sempre à tela pai, não à página anterior do navegad
 
   // andamentos: abrir vários alertas e trocar de aba não muda o destino
   await page.goto('/tarefas');
-  await page.goto('/alertas');
-  await page.goto('/alertas?vista=handled');
+  await page.goto('/publicacoes');
+  await page.goto('/publicacoes?vista=handled');
   await page.getByRole('link', { name: /Voltar para Início/ }).click();
   await expect(page).toHaveURL(/\/inicio$/);
 
@@ -172,7 +172,7 @@ test('botão Voltar leva sempre à tela pai, não à página anterior do navegad
 
   // criar tarefa a partir do alerta volta aos alertas
   await page.goto('/tarefas?andamento=00000000-0000-4000-8000-000000000000');
-  await expect(page.getByRole('link', { name: /Voltar para Alertas/ })).toHaveAttribute('href', '/alertas');
+  await expect(page.getByRole('link', { name: /Voltar para Publicações/ })).toHaveAttribute('href', '/publicacoes');
 
   // editar tarefa volta à ficha do processo da tarefa
   const { rows: [t] } = await pool.query(`select t.id, t.case_id from task t where t.case_id is not null limit 1`);
@@ -227,11 +227,11 @@ test('editar tarefa volta à tela de onde veio (lista de Tarefas ou ficha do pro
   }
 });
 
-test('o endereço antigo /andamentos redireciona para /alertas e o menu chama a tela de Alertas', async ({ page }) => {
+test('o endereço antigo /andamentos redireciona para /publicacoes e o menu chama a tela de Publicações', async ({ page }) => {
   await login(page);
   await page.goto('/andamentos?vista=handled');
-  await expect(page).toHaveURL(/\/alertas\?vista=handled/);
-  await expect(page.getByRole('heading', { name: 'Alertas', level: 1 })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: /^Alertas/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/publicacoes\?vista=handled/);
+  await expect(page.getByRole('heading', { name: 'Publicações', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: /^Publicações/ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: /^Andamentos/ })).toHaveCount(0);
 });

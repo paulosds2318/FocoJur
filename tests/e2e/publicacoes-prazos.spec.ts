@@ -37,10 +37,10 @@ test('alerta vira tarefa com prazo limite e interno; o interno não passa do lim
   );
 
   // o aviso global aparece e o alerta oferece só "Criar tarefa" e "Ignorar"
-  await page.goto('/alertas');
+  await page.goto('/publicacoes');
   await expect(page.getByRole('link', { name: 'Atualizações de processos aguardando decisão' })).toBeVisible();
-  await page.locator('section[aria-label="Lista de alertas"] li', { hasText: `${TAG} texto` }).getByRole('link').click();
-  const box = page.getByRole('complementary', { name: 'Detalhe do alerta' });
+  await page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${TAG} texto` }).getByRole('link').click();
+  const box = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(box.getByRole('button', { name: /marcar como lida/i })).toHaveCount(0);
   await expect(box.getByRole('group', { name: /Responsáveis/ })).toContainText('nenhuma = sem responsável'); // vários responsáveis: nenhum marcado = sem responsável
   await box.locator('input[name=title]').fill(`${TAG} tarefa`);
@@ -50,7 +50,7 @@ test('alerta vira tarefa com prazo limite e interno; o interno não passa do lim
   await expect(page.getByText('O prazo interno não pode ser depois do prazo limite.')).toBeVisible();
   await box.locator('input[name=internalDueDate]').fill('2031-08-18');
   await box.getByRole('button', { name: 'Criar tarefa' }).click();
-  await expect(page).toHaveURL(/alertas\?criada=2031-08-20/); // volta à tela de alertas, que abre o próximo
+  await expect(page).toHaveURL(/publicacoes\?criada=2031-08-20/); // volta à tela de alertas, que abre o próximo
   await expect(page.getByText('O alerta ficou como lido.')).toBeVisible();
 
   const { rows: [m] } = await pool.query(`select triage_status from movement where external_id = $1`, [`${TAG}-1`]);

@@ -1,0 +1,1 @@
+ALTER TABLE "user_preference" ADD COLUMN "onboarding_done_at" timestamp with time zone;

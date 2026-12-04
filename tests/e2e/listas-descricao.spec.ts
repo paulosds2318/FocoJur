@@ -72,9 +72,9 @@ test('admin escreve a descrição e ela aparece na Triagem (Objeto) e em Alertas
     `insert into movement (case_id, source, external_id, occurred_at, title, raw_text, triage_status) values ($1, 'djen', $2, now(), 'Intimação', $3, 'pending')`,
     [c.id, `E2E-DESC-${TS}`, `E2E-DESC texto ${TS}`],
   );
-  await page.goto('/alertas');
-  await page.locator('section[aria-label="Lista de alertas"] li', { hasText: `E2E-DESC texto ${TS}` }).getByRole('link').click();
-  const card = page.getByRole('complementary', { name: 'Detalhe do alerta' });
+  await page.goto('/publicacoes');
+  await page.locator('section[aria-label="Lista de publicações"] li', { hasText: `E2E-DESC texto ${TS}` }).getByRole('link').click();
+  const card = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await card.locator('select[name=typeId]').selectOption({ label: TIPO });
   await expect(card.getByTestId('hint-typeId')).toHaveText(`Dica do tipo: ${DESC_TIPO}`);
 });

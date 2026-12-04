@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { THEME_KEY, type Theme } from '@/lib/theme';
+import { openTour } from './tour';
 
 const THEMES: { id: Theme; label: string; path: string }[] = [
   { id: 'light', label: 'Claro', path: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 100 8 4 4 0 000-8z' },
@@ -59,6 +60,14 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><path d="M16 19v-1a4 4 0 00-4-4H8a4 4 0 00-4 4v1M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" /></svg>
             Minha conta
           </Link>
+          <Link href="/ajuda" role="menuitem" onClick={() => setOpen(false)} className="flex min-h-10 items-center gap-3 rounded-control px-2 text-sm font-bold text-text no-underline hover:bg-surface-2 hover:no-underline">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01" /></svg>
+            Central de ajuda
+          </Link>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); openTour(); }} className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-sm font-bold text-text hover:bg-surface-2">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><path d="M3 11l18-8-8 18-2-8z" /></svg>
+            Tour guiado
+          </button>
           <div className="px-2 pb-2 pt-3 text-[11px] font-extrabold uppercase tracking-widest text-text-muted">Tema</div>
           <div className="grid grid-cols-3 gap-2 pb-3" role="group" aria-label="Tema">
             {THEMES.map((t) => (

@@ -4,7 +4,7 @@ import { auditLog } from '@/db/schema';
 import { cases } from '@/db/schema/case';
 import { movement } from '@/db/schema/movement';
 
-/** Alertas = andamentos dos processos. Pendentes aguardam decisão; tratados viraram tarefa, foram ignorados (ou lidos, no legado). */
+/** Publicações (antes "Alertas") = andamentos dos processos. Pendentes aguardam decisão; tratados viraram tarefa, foram ignorados (ou lidos, no legado). */
 export type AlertView = 'pending' | 'handled' | 'all';
 export type AlertFilters = {
   view: AlertView; source?: string; state?: string; portfolio?: string; unlinked?: boolean; withSuggestion?: boolean;
@@ -12,6 +12,8 @@ export type AlertFilters = {
   outcome?: string; decidedBy?: string;
   /** datas 'YYYY-MM-DD' (Brasília), inclusivas, sobre o momento em que foi tratado */
   from?: string; to?: string;
+  /** só as publicações dos últimos N dias (1 = só hoje), pela data de publicação; vale em qualquer vista */
+  days?: number;
 };
 export const ALERT_PAGE_SIZE = 20;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,6 +52,10 @@ function conditions(f: AlertFilters): SQL | undefined {
   if (f.portfolio) c.push(eq(cases.portfolio, f.portfolio as 'civil'));
   if (f.state) c.push(eq(cases.state, f.state.toUpperCase()));
   if (f.view === 'pending' && f.withSuggestion) c.push(sql`exists (select 1 from deadline_suggestion d where d.movement_id = ${movement.id} and d.decision is null)`);
+  if (f.days && f.days >= 1) {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    c.push(gte(movement.occurredAt, new Date(startOf(today).getTime() - (f.days - 1) * 24 * 3600 * 1000)));
+  }
   if (f.view !== 'pending') {
     if (f.outcome && ['task_created', 'discarded', 'linked'].includes(f.outcome)) c.push(eq(movement.triageStatus, f.outcome as 'discarded'));
     if (f.decidedBy) c.push(eq(movement.readBy, f.decidedBy));

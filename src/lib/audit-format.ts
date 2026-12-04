@@ -20,7 +20,7 @@ const VALUE: Record<string, Record<string, string>> = {
   status: { todo: 'A fazer', doing: 'Em andamento', review: 'Aguardando revisão', done: 'Concluída', cancelled: 'Cancelada', confirmed: 'Confirmado', discarded: 'Descartado' },
   portfolio: { civil: 'Cível', labor: 'Trabalhista', procon: 'Procon' },
   prognosis: { probable: 'Provável', possible: 'Possível', remote: 'Remoto' },
-  triage: { task_created: 'Criou tarefa (alerta lido)', discarded: 'Ignorado', linked: 'Lido', pending: 'Pendente' },
+  triage: { task_created: 'Criou tarefa (publicação lida)', discarded: 'Ignorado', linked: 'Lido', pending: 'Pendente' },
   origin: { manual: 'Cadastrada à mão', ai_suggestion: 'Sugestão da IA', migration: 'Migração' },
   role: { admin: 'Administrador', lawyer: 'Advogado(a)', viewer: 'Leitura' },
   kind: { name: 'Nome da parte', lawyer: 'Advogado', oab: 'OAB', cnpj: 'CNPJ', digital: 'Digital', physical: 'Físico' },
@@ -88,7 +88,7 @@ export function formatAuditDiff(diff: unknown, names: NameMap = new Map()): Audi
   }
   for (const [k, v] of Object.entries(diff)) {
     if (isObj(v) && ('before' in v || 'after' in v)) push(k, v.before, v.after);
-    else if (k === 'discarded' && Array.isArray(v)) lines.push({ label: 'Alertas ignorados', before: null, after: `${v.length}` });
+    else if (k === 'discarded' && Array.isArray(v)) lines.push({ label: 'Publicações ignoradas', before: null, after: `${v.length}` });
     else push(k, undefined, v);
   }
   return lines;

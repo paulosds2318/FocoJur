@@ -5,5 +5,7 @@ import { user } from './access';
 export const userPreference = pgTable('user_preference', {
   userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
   dailyDigest: boolean('daily_digest').default(true).notNull(),
+  /** quando a pessoa concluiu ou pulou o tour guiado de boas-vindas; vazio = ainda vai aparecer no primeiro acesso */
+  onboardingDoneAt: timestamp('onboarding_done_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

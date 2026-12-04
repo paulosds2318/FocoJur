@@ -6,7 +6,7 @@ import type { ActionState } from '@/components/action-form';
 import { requireRole } from '@/lib/auth/session';
 import { applyMovementToTask, createTaskFromMovement, decideSuggestion, discardMovements, linkMovement } from '@/server/movements';
 
-const refresh = () => { revalidatePath('/alertas'); revalidatePath('/triagem'); revalidatePath('/inicio'); };
+const refresh = () => { revalidatePath('/publicacoes'); revalidatePath('/triagem'); revalidatePath('/inicio'); };
 const ids = (fd: FormData) => fd.getAll('ids').map(String).filter(Boolean);
 
 export async function linkAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -37,7 +37,7 @@ export async function createTaskFromMovementAction(_: ActionState, fd: FormData)
   if (!res.ok) return { error: res.error };
   refresh();
   revalidatePath('/tarefas');
-  redirect(raw.back === 'alertas' ? `/alertas?criada=${res.dueDate}` : `/tarefas?criada=${res.dueDate}`);
+  redirect(raw.back === 'publicacoes' ? `/publicacoes?criada=${res.dueDate}` : `/tarefas?criada=${res.dueDate}`);
 }
 
 /** O processo já tem tarefa: em vez de criar outra, atualiza os prazos da que existe. */
@@ -48,7 +48,7 @@ export async function updateTaskFromMovementAction(_: ActionState, fd: FormData)
   if (!res.ok) return { error: res.error };
   refresh();
   revalidatePath('/tarefas');
-  redirect('/alertas?atualizada=1');
+  redirect('/publicacoes?atualizada=1');
 }
 
 export async function discardOneAction(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -20,7 +20,7 @@ const config: NextConfig = {
   },
   // a tela Andamentos virou Alertas: links e favoritos antigos continuam funcionando
   async redirects() {
-    return [{ source: '/andamentos', destination: '/alertas', permanent: true }];
+    return [{ source: '/andamentos', destination: '/publicacoes', permanent: true }, { source: '/alertas', destination: '/publicacoes', permanent: true }];
   },
 };
 

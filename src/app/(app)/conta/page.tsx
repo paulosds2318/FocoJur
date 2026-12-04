@@ -7,7 +7,7 @@ import { ThemePicker } from './theme-picker';
 
 const ROLE_HELP: Record<string, string> = {
   admin: 'Acesso total: usuários, auditoria, modelos e custos de IA, além de tudo o que o(a) advogado(a) faz.',
-  lawyer: 'Vê e edita processos, tarefas, alertas, triagem, listas oficiais, importação, feriados e monitoramento.',
+  lawyer: 'Vê e edita processos, tarefas, publicações, triagem, listas oficiais, importação, feriados e monitoramento.',
   viewer: 'Somente consulta: não altera processos, tarefas nem configurações.',
 };
 
@@ -37,7 +37,7 @@ export default async function ContaPage() {
               <ActionForm action={saveNameAction} submitLabel="Salvar nome" className="flex min-w-[260px] flex-1 flex-col gap-3">
                 <label className="flex flex-col gap-1"><span className="label">Nome</span>
                   <input className="input" name="name" defaultValue={s.user.name} minLength={2} maxLength={80} required />
-                  <span className="text-xs text-text-muted">Aparece nas tarefas, nos alertas e na Auditoria.</span></label>
+                  <span className="text-xs text-text-muted">Aparece nas tarefas, nas publicações e na Auditoria.</span></label>
                 <label className="flex flex-col gap-1"><span className="label">E-mail</span>
                   <input className="input" value={s.user.email} readOnly aria-readonly="true" />
                   <span className="text-xs text-text-muted">É o seu login. Para mudar, fale com o administrador.</span></label>

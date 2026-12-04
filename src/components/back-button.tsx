@@ -20,13 +20,13 @@ function parentOf(path: string, search: URLSearchParams): Back {
   if (path === '/processos/novo' || /^\/processos\/[^/]+$/.test(path)) return { href: '/processos', label: 'Processos' };
   if (/^\/tarefas\/[^/]+$/.test(path)) return { href: '/tarefas', label: 'Tarefas e prazos' };
   if (/^\/admin\/importacao\/[^/]+$/.test(path)) return { href: '/admin/importacao', label: 'Importação da base' };
-  if (path === '/tarefas' && search.get('andamento')) return { href: '/alertas', label: 'Alertas' };
+  if (path === '/tarefas' && search.get('andamento')) return { href: '/publicacoes', label: 'Publicações' };
   return { href: '/inicio', label: 'Início' };
 }
 
 /** Telas de onde se chega à ficha do processo e para onde ela devolve (com os filtros que estavam na tela). */
 const ORIGINS: Record<string, string> = {
-  '/tarefas': 'Tarefas e prazos', '/alertas': 'Alertas', '/triagem': 'Distribuições', '/inicio': 'Início',
+  '/tarefas': 'Tarefas e prazos', '/publicacoes': 'Publicações', '/triagem': 'Distribuições', '/inicio': 'Início',
   '/caixa-entrada': 'Caixa de entrada', '/paineis': 'Painéis', '/processos': 'Processos',
 };
 

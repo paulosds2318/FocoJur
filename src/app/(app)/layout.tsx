@@ -13,7 +13,11 @@ import { MobileNav } from '@/components/mobile-nav';
 import { formatCaseNumber } from '@/lib/case-number';
 import { dateTimeBr } from '@/lib/format';
 import { recentPending } from '@/server/alerts';
+import { HelpLink } from '@/components/help-link';
 import { ProfileMenu } from '@/components/profile-menu';
+import { Tour } from '@/components/tour';
+import { getOnboardingDone } from '@/server/account';
+import { finishTourAction } from './ajuda/actions';
 import { NavLinks } from './nav-links';
 
 async function signOutAction() {
@@ -27,7 +31,7 @@ async function signOutAction() {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requireUser();
   const role = session.user.role === 'admin' ? 'admin' : session.user.role === 'viewer' ? 'viewer' : 'lawyer';
-  const [inbox, triage, recent] = await Promise.all([inboxCounts(), pendingTriageCount(), recentPending(8)]);
+  const [inbox, triage, recent, onboardingDone] = await Promise.all([inboxCounts(), pendingTriageCount(), recentPending(8), getOnboardingDone(session.user.id)]);
   return (
     <div className="flex min-h-screen flex-wrap bg-bg">
       <nav aria-label="Menu principal" className="menu-nav print:hidden flex flex-[1_1_240px] flex-col gap-0.5 border-r border-border bg-surface px-3 pb-6 pt-0 md:sticky md:top-0 md:h-screen md:max-w-[260px] md:self-start">
@@ -37,9 +41,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <MobileNav>
         <div className="menu-scroll flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pb-3">
-            <NavLinks role={role} badges={{ '/triagem': inbox.all, '/alertas': triage }} />
+            <NavLinks role={role} badges={{ '/triagem': inbox.all, '/publicacoes': triage }} />
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t border-border pt-3">
+            <HelpLink />
             <MenuToggle />
           </div>
         </MobileNav>
@@ -59,11 +64,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </header>
       <main className="flex min-w-0 flex-1 flex-col gap-5 px-8 pb-8 pt-8 print:p-0"><BackProvider>{triage > 0 && (
-          <Link href="/alertas" aria-label="Atualizações de processos aguardando decisão" className="print:hidden flex flex-wrap items-center gap-2 rounded-control border border-danger bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger no-underline hover:text-danger">
-            <span className="badge b-red">{triage}</span> {triage === 1 ? 'atualização de processo aguarda' : 'atualizações de processos aguardam'} sua decisão: criar tarefa ou ignorar. Ver alertas
+          <Link href="/publicacoes" aria-label="Atualizações de processos aguardando decisão" className="print:hidden flex flex-wrap items-center gap-2 rounded-control border border-danger bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger no-underline hover:text-danger">
+            <span className="badge b-red">{triage}</span> {triage === 1 ? 'atualização de processo aguarda' : 'atualizações de processos aguardam'} sua decisão: criar tarefa ou ignorar. Ver publicações
           </Link>
         )}
         {children}</BackProvider></main>
+        <Tour autoOpen={!onboardingDone} finish={finishTourAction} />
       </div>
     </div>
   );

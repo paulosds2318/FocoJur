@@ -35,22 +35,22 @@ test('sininho mostra os alertas pendentes e leva ao alerta; a lista mostra "cheg
   );
 
   await page.goto('/inicio');
-  const sino = page.getByRole('button', { name: /Alertas: \d+ aguardando decisão/ });
+  const sino = page.getByRole('button', { name: /Publicações: \d+ aguardando decisão/ });
   await expect(sino).toBeVisible();
   await sino.click();
-  const lista = page.getByRole('region', { name: 'Alertas pendentes' });
+  const lista = page.getByRole('region', { name: 'Publicações pendentes' });
   await expect(lista).toBeVisible();
   await expect(lista.getByRole('link', { name: 'Ver todos os alertas' })).toBeVisible();
   expect(await lista.getByRole('listitem').count()).toBeLessThanOrEqual(8); // só os mais recentes
   await lista.getByRole('listitem').first().getByRole('link').click(); // leva ao alerta
-  await expect(page).toHaveURL(/\/alertas\?item=/);
+  await expect(page).toHaveURL(/\/publicacoes\?item=/);
 
-  await page.goto(`/alertas?item=${m.id}`); // o nosso alerta (de 3 dias atrás) pelo endereço
-  const detalhe = page.getByRole('complementary', { name: 'Detalhe do alerta' });
+  await page.goto(`/publicacoes?item=${m.id}`); // o nosso alerta (de 3 dias atrás) pelo endereço
+  const detalhe = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(detalhe).toContainText(`${TAG} texto do sino`);
   await expect(detalhe).toContainText('Aguardando decisão há 3 dias');
-  await expect(page.locator('section[aria-label="Lista de alertas"] li', { hasText: `${TAG} texto do sino` })).toContainText('Pendente há 3 dias');
-  await expect(page.locator('section[aria-label="Lista de alertas"] li', { hasText: `${TAG} texto do sino` })).toContainText('chegou em');
+  await expect(page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${TAG} texto do sino` })).toContainText('Pendente há 3 dias');
+  await expect(page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${TAG} texto do sino` })).toContainText('chegou em');
 });
 
 test('tipo de tarefa com regra de prazo interno: admin configura e a tarefa nasce com o prazo interno calculado', async ({ page }) => {

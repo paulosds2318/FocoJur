@@ -90,3 +90,17 @@ export async function setDailyDigest(enabled: boolean): Promise<Result> {
   if (before !== enabled) await audit({ actorId: s.user.id, entity: 'user', entityId: s.user.id, action: 'update', diff: { dailyDigest: { before, after: enabled }, via: 'minha_conta' } });
   return { ok: true };
 }
+
+/** Tour guiado de boas-vindas: aparece sozinho até a pessoa concluir ou pular uma vez. */
+export async function getOnboardingDone(userId: string) {
+  const [p] = await db.select({ v: userPreference.onboardingDoneAt }).from(userPreference).where(eq(userPreference.userId, userId));
+  return !!p?.v;
+}
+
+export async function finishOnboarding(): Promise<Result> {
+  const s = await current();
+  if (!s) return { ok: false, error: 'Sessão expirada. Entre novamente.' };
+  const now = new Date();
+  await db.insert(userPreference).values({ userId: s.user.id, onboardingDoneAt: now }).onConflictDoUpdate({ target: userPreference.userId, set: { onboardingDoneAt: now, updatedAt: now } });
+  return { ok: true };
+}

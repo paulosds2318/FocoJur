@@ -110,7 +110,7 @@ export default async function FichaPage({
       {c.source === 'djen_term' && !c.ownerId && (
         <p role="note" className="rounded-control bg-ai-bg px-4 py-3 text-sm leading-normal text-soft">
           <strong className="text-ai">Processo criado automaticamente pelo DJEN.</strong> Veio de uma publicação de processo que já andava, com cadastro mínimo (número, tribunal e vara).
-          Complete os dados quando puder: responsável, objeto, prognóstico e valores. As publicações que chegarem daqui para frente aparecem em Alertas.
+          Complete os dados quando puder: responsável, objeto, prognóstico e valores. As publicações que chegarem daqui para frente aparecem em Publicações.
           {c.details?.startsWith('Conferir parte') && <span className="mt-1.5 block font-bold text-warn">{c.details}.</span>}
         </p>
       )}
@@ -152,7 +152,7 @@ export default async function FichaPage({
                   {m.status === 'task_created' && m.taskId && <>Tarefa: <Link className="font-bold" href={`/tarefas/${m.taskId}`}>{m.taskTitle}</Link>{m.taskDue ? ` · prazo ${dateBr(m.taskDue)}` : ''}{m.readerName ? ` · por ${m.readerName}` : ''}</>}
                   {m.status === 'linked' && <>Marcado como lido{m.readerName ? ` por ${m.readerName}` : ''}{m.readAt ? ` em ${dateTimeBr(m.readAt)}` : ''}</>}
                   {m.status === 'discarded' && <>Descartado{m.discardReason ? `: ${m.discardReason}` : ''}{m.readerName ? ` · por ${m.readerName}` : ''}</>}
-                  {m.status === 'pending' && <Link className="font-bold" href="/alertas">Tratar em Alertas</Link>}
+                  {m.status === 'pending' && <Link className="font-bold" href="/publicacoes">Tratar em Publicações</Link>}
                 </div>
               </article>
             );

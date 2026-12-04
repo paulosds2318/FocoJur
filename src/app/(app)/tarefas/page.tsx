@@ -85,7 +85,7 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="h-alerta" className="text-[17px] font-extrabold">Criar tarefa a partir do alerta</h2>
           </div>
-          <p className="text-sm text-text-muted">Processo <Link className="font-bold" href={`/processos/${alert.caseId}`}>{formatCaseNumber(alert.caseNumber)}</Link> · publicado em {dateBr(alert.occurredAt.toISOString().slice(0, 10))}. Ao criar a tarefa, o alerta fica como lido e sai da fila de Alertas.</p>
+          <p className="text-sm text-text-muted">Processo <Link className="font-bold" href={`/processos/${alert.caseId}`}>{formatCaseNumber(alert.caseNumber)}</Link> · publicado em {dateBr(alert.occurredAt.toISOString().slice(0, 10))}. Ao criar a tarefa, a publicação fica como lida e sai da fila de Publicações.</p>
           <div className="flex flex-wrap gap-3.5">
             <div className="flex min-w-[260px] flex-1 flex-col gap-1"><div className="text-xs font-extrabold text-ai">Resumo da IA</div><div className="text-sm leading-normal">{alert.aiSummary ?? <span className="text-text-muted">Sem resumo.</span>}</div></div>
             <div className="flex min-w-[260px] flex-1 flex-col gap-1"><div className="text-xs font-extrabold text-text-muted">Texto original</div><div className="max-h-40 overflow-auto rounded-control bg-bg px-3 py-2.5 text-[13px] leading-normal text-soft">{alert.rawText}</div></div>
@@ -93,7 +93,7 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
           <TaskBox alwaysOpen movementId={alert.id} defaultTitle={alert.sugAct ?? alert.title ?? ''} types={lk.task_type.filter((t) => t.active).map((t) => ({ id: t.id, label: t.label, description: t.description }))} owners={owners} />
         </section>
       )}
-      {one(sp.andamento) && !alert && <p className="card p-4 text-sm text-text-muted">Este alerta já foi tratado ou não tem processo vinculado. <Link className="font-bold" href="/alertas">Ver alertas pendentes</Link>.</p>}
+      {one(sp.andamento) && !alert && <p className="card p-4 text-sm text-text-muted">Esta publicação já foi tratada ou não tem processo vinculado. <Link className="font-bold" href="/publicacoes">Ver publicações pendentes</Link>.</p>}
 
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Visão" className="flex flex-wrap gap-2">

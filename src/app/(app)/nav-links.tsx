@@ -59,7 +59,7 @@ export function NavLinks({ role, badges = {} }: { role: 'admin' | 'lawyer' | 'vi
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const render = (list: typeof items) =>
     list.map((i) => (
-      <Link key={i.href} href={i.href} className="nav-link" title={i.label} aria-current={active === i.href ? 'page' : undefined}>
+      <Link key={i.href} href={i.href} className="nav-link" data-tour={i.href} title={i.label} aria-current={active === i.href ? 'page' : undefined}>
         <svg className="size-[18px] shrink-0 mr-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[i.href] ?? 'M5 12h14'} /></svg>
         <span className="nav-label">{i.label}</span>
         {badges[i.href] ? <span className={`nav-badge badge ml-auto ${active === i.href ? 'bg-surface text-danger' : 'b-red'}`}>{badges[i.href]}</span> : null}

@@ -1,6 +1,7 @@
 /** Textos do tour guiado (primeiro acesso) e da Central de ajuda. Um só lugar para manter o que o sistema faz e não faz. */
 
-export type TourStep = { title: string; text: string; href?: string; hrefLabel?: string };
+/** target: item do menu (data-tour) que o tour destaca; sem target, o cartão fica no centro. help: âncora na Central de ajuda. */
+export type TourStep = { title: string; text: string; target?: string; help?: string };
 
 export const TOUR_STEPS: TourStep[] = [
   {
@@ -10,37 +11,37 @@ export const TOUR_STEPS: TourStep[] = [
   {
     title: 'Início e Lembretes',
     text: 'O Início mostra o resumo do dia: o que está atrasado, o que vence hoje e a Agenda da equipe. Ao abrir o sistema aparece o pop-up de Lembretes (uma vez por dia) com atrasos, hoje, amanhã, audiências e prazos da semana e o aviso de processos parados. O botão “Lembretes” reabre quando quiser.',
-    href: '/inicio', hrefLabel: 'Abrir o Início',
+    target: '/inicio', help: '',
   },
   {
     title: 'Distribuições',
     text: 'Processos novos que chegaram (Projuris, Domicílio e diários) e ainda não existem no FocoJur. Confira os dados, classifique, confirme (já dá para criar a tarefa com prazo), marque como duplicado ou descarte. O que for confirmado segue para Processos.',
-    href: '/triagem', hrefLabel: 'Abrir Distribuições',
+    target: '/triagem', help: 'distribuicoes',
   },
   {
     title: 'Publicações',
     text: 'Cada novidade de um processo já cadastrado (intimação, despacho, decisão) cai aqui como pendente. Leia o resumo, veja o prazo sugerido e decida: criar a tarefa, atualizar a que já existe ou ignorar com motivo. Dá para filtrar por fonte, UF e por quantos dias atrás foi publicada.',
-    href: '/publicacoes', hrefLabel: 'Abrir Publicações',
+    target: '/publicacoes', help: 'publicacoes',
   },
   {
     title: 'Tarefas e prazos',
     text: 'Toda tarefa tem prazo limite (o fatal) e, se quiser, prazo interno. Veja em quadro, lista ou calendário, filtre por responsável e por dia. Tarefa sem responsável fica visível para todas as pessoas da equipe.',
-    href: '/tarefas', hrefLabel: 'Abrir Tarefas',
+    target: '/tarefas', help: 'tarefas',
   },
   {
     title: 'Processos',
     text: 'A ficha de cada processo reúne partes, objeto, valores, situação, histórico de publicações e tarefas. Use a busca e os filtros (carteira, situação, carteira parada). Processo em andamento sem nenhuma movimentação há mais de 30 dias ganha o selo “parado”, exceto os que aguardam sentença.',
-    href: '/processos', hrefLabel: 'Abrir Processos',
+    target: '/processos', help: 'processos',
   },
   {
     title: 'Painéis',
     text: 'Números por período (mês, ano ou datas livres). No Painel de Contencioso ficam também as metas e as diárias, em pop-up. Os painéis do Contencioso e os gerais continuam separados.',
-    href: '/paineis', hrefLabel: 'Abrir Painéis',
+    target: '/paineis', help: 'paineis',
   },
   {
     title: 'Sua conta e a Central de ajuda',
     text: 'No menu do seu perfil (canto superior direito) ficam Minha conta (nome, senha, sessões, resumo diário por e-mail), o tema claro ou escuro e a Central de ajuda, que explica tudo o que o sistema faz e o que ele não faz. O sininho avisa das publicações que esperam decisão.',
-    href: '/ajuda', hrefLabel: 'Abrir a Central de ajuda',
+    target: 'perfil', help: 'conta',
   },
 ];
 

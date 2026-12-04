@@ -41,7 +41,7 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
 
   return (
     <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu do perfil"
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" aria-label="Menu do perfil" data-tour="perfil"
         className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1 hover:bg-surface-2">
         <span className="hidden flex-col items-end leading-tight sm:flex">
           <span className="text-xs font-bold uppercase tracking-wide text-text-muted">{role}</span>

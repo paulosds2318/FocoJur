@@ -69,7 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         )}
         {children}</BackProvider></main>
-        <Tour autoOpen={!onboardingDone} finish={finishTourAction} />
+        <Tour autoOpen={!onboardingDone} finish={finishTourAction} role={session.user.role ?? ''} />
       </div>
     </div>
   );

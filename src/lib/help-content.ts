@@ -1,7 +1,12 @@
 /** Textos do tour guiado (primeiro acesso) e da Central de ajuda. Um só lugar para manter o que o sistema faz e não faz. */
 
 /** target: item do menu (data-tour) que o tour destaca; sem target, o cartão fica no centro. help: âncora na Central de ajuda. */
-export type TourStep = { title: string; text: string; target?: string; help?: string };
+/** Quem enxerga: all = todo o time; staff = advogado(a) e admin; admin = só admin. */
+export type Audience = 'all' | 'staff' | 'admin';
+export type TourStep = { title: string; text: string; target?: string; help?: string; audience?: Audience };
+
+/** advogado(a) e admin veem o que é 'staff'; só admin vê o que é 'admin'. */
+export const canSee = (role: string, a: Audience = 'all') => a === 'all' || (a === 'staff' && (role === 'admin' || role === 'lawyer')) || (a === 'admin' && role === 'admin');
 
 export const TOUR_STEPS: TourStep[] = [
   {
@@ -39,13 +44,25 @@ export const TOUR_STEPS: TourStep[] = [
     target: '/paineis', help: 'paineis',
   },
   {
+    title: 'Configurações do Jurídico',
+    text: 'Para advogado(a) e admin: Listas oficiais (os valores fechados dos cadastros), Importação da base (planilha), Feriados (calendário forense que entra no cálculo dos prazos) e Monitoramento (o que o sistema busca nos diários).',
+    target: '/admin/listas', help: 'listas', audience: 'staff',
+  },
+  {
+    title: 'Administração',
+    text: 'Só para admin: Usuários (criar contas e definir perfis), Auditoria (tudo o que cada pessoa fez), Modelos de IA e Custos de IA.',
+    target: '/admin/usuarios', help: 'usuarios', audience: 'admin',
+  },
+  {
     title: 'Sua conta e a Central de ajuda',
     text: 'No menu do seu perfil (canto superior direito) ficam Minha conta (nome, senha, sessões, resumo diário por e-mail), o tema claro ou escuro e a Central de ajuda, que explica tudo o que o sistema faz e o que ele não faz. O sininho avisa das publicações que esperam decisão.',
     target: 'perfil', help: 'conta',
   },
 ];
 
-export type HelpArea = { id: string; title: string; href?: string; does: string[]; doesNot?: string[] };
+export type HelpArea = { id: string; title: string; href?: string; audience?: Audience; does: string[]; doesNot?: string[] };
+
+export const AUDIENCE_TITLE: Record<Audience, string> = { all: 'Para todo o time', staff: 'Configurações (advogado(a) e admin)', admin: 'Administração (só admin)' };
 
 export const HELP_AREAS: HelpArea[] = [
   {
@@ -120,13 +137,83 @@ export const HELP_AREAS: HelpArea[] = [
     doesNot: ['Só mostra o que está cadastrado: dado que não foi preenchido não entra nos números.'],
   },
   {
+    id: 'caixa', title: 'Caixa de entrada', href: '/caixa-entrada',
+    does: ['Mostra tudo o que foi capturado do Projuris, do Domicílio e do DJEN, para consulta.'],
+    doesNot: ['Não é onde se decide: para classificar, confirmar, descartar ou cadastrar processo novo, use Distribuições.'],
+  },
+  {
+    id: 'procon', title: 'Procon', href: '/procon',
+    does: ['Reúne reclamações e audiências em órgãos de defesa do consumidor.', 'Funciona como Processos: ficha, partes, prazos, tarefas e histórico.'],
+  },
+  {
+    id: 'conectores', title: 'Conectores', href: '/conectores',
+    does: ['Mostra de onde vêm as publicações e movimentações e se a última consulta deu certo.', 'Três falhas seguidas de um conector geram e-mail aos admins.'],
+    doesNot: ['Não configura nada por aqui: o que buscar se define em Monitoramento (advogado(a) e admin).'],
+  },
+  {
     id: 'conta', title: 'Minha conta e acesso', href: '/conta',
     does: [
       'Você edita o nome, troca a senha (encerrando as outras sessões), vê e encerra sessões e escolhe o tema.',
-      'Existem três perfis: admin, advogado(a) e leitura. Leitura só consulta.',
+      'Existem três perfis: admin, advogado(a) e leitura. Leitura só consulta; advogado(a) edita tudo e usa as Configurações; só o admin vê a Administração (usuários, auditoria e IA).',
       'Tudo o que alguém altera fica na Auditoria (visível para admin).',
     ],
     doesNot: ['Não há cadastro público: só o admin cria usuários.'],
+  },
+  {
+    id: 'listas', title: 'Listas oficiais', href: '/admin/listas', audience: 'staff',
+    does: [
+      'Mantém os valores fechados usados nos cadastros (tipos de tarefa, objetos, situações e outros).',
+      'Permite descrever cada item: a descrição vira dica na tela e orienta a IA a escolher entre as opções.',
+      'Guarda o histórico da fórmula do valor de risco, com simulador.',
+    ],
+    doesNot: ['Desativar um item não apaga o histórico: quem já usou continua vendo o valor.'],
+  },
+  {
+    id: 'importacao', title: 'Importação da base', href: '/admin/importacao', audience: 'staff',
+    does: [
+      'Traz a planilha Contencioso: os processos ativos vão para Distribuições e os arquivados entram direto em Processos, só para consulta.',
+      'Você confere o de-para das colunas e vê a prévia antes de confirmar; a execução roda em segundo plano.',
+    ],
+    doesNot: ['Não recadastra o que já existe: processos que já estão no FocoJur são pulados.'],
+  },
+  {
+    id: 'feriados', title: 'Feriados', href: '/admin/feriados', audience: 'staff',
+    does: [
+      'Os prazos em dias úteis excluem sábados, domingos e feriados; os nacionais valem para todos.',
+      'Você cadastra feriados estaduais, municipais e do tribunal, que só entram na conta dos processos daquela UF, cidade ou vara.',
+    ],
+    doesNot: ['Sem calendário local cadastrado, o sistema não adivinha: a sugestão de prazo avisa “conferir feriados locais”.'],
+  },
+  {
+    id: 'monitoramento', title: 'Monitoramento', href: '/admin/monitoramento', audience: 'staff',
+    does: [
+      'Define o que o FocoJur busca nos diários (termos) e quais lojas e CNPJs fazem parte do grupo.',
+      'Permite buscar de novo e rodar um conector na hora; variação de nome de parte fica aqui para aprovar ou rejeitar.',
+    ],
+    doesNot: ['Não altera as fontes em si: só define o que procurar nelas.'],
+  },
+  {
+    id: 'usuarios', title: 'Usuários', href: '/admin/usuarios', audience: 'admin',
+    does: [
+      'Só o admin cria contas: a pessoa entra com senha temporária e cria a definitiva no primeiro acesso.',
+      'Define o perfil: admin, advogado(a) ou leitura.',
+      'Um admin altera advogado(a) e leitura; quem altera outros admins é o admin master, e a conta master não é alterada por ninguém.',
+    ],
+    doesNot: ['Não há cadastro aberto: ninguém se cadastra sozinho.'],
+  },
+  {
+    id: 'auditoria', title: 'Auditoria', href: '/admin/auditoria', audience: 'admin',
+    does: ['Mostra tudo o que cada pessoa fez: quem, o quê, em qual registro e quando (horário de Brasília), com filtros.'],
+    doesNot: ['Não permite editar nem apagar registros, nem para o admin.'],
+  },
+  {
+    id: 'ia', title: 'Modelos de IA', href: '/admin/ia', audience: 'admin',
+    does: ['Escolhe o modelo de cada tarefa de IA (resumo, classificação, prazo), entre os disponíveis no OpenRouter.'],
+    doesNot: ['A IA só sugere: nunca decide nem calcula o prazo, quem calcula é o sistema.'],
+  },
+  {
+    id: 'custos', title: 'Custos de IA', href: '/admin/ia/custos', audience: 'admin',
+    does: ['Mostra custo e tokens de cada chamada ao OpenRouter, em reais e dólares, por período, com exportação em CSV.'],
   },
 ];
 

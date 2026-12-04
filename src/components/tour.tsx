@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { TOUR_STEPS } from '@/lib/help-content';
+import { canSee, TOUR_STEPS } from '@/lib/help-content';
 
 export const TOUR_EVENT = 'focojur:tour';
 
@@ -18,12 +18,13 @@ type Box = { top: number; left: number; width: number; height: number };
  * Cada passo destaca o item do menu (ou o perfil) e mostra o cartão ao lado; sem item, o cartão fica no centro.
  * Concluir ou pular grava no servidor que a pessoa já viu; depois disso não abre mais sozinho.
  */
-export function Tour({ autoOpen, finish }: { autoOpen: boolean; finish: () => Promise<void> }) {
+export function Tour({ autoOpen, finish, role }: { autoOpen: boolean; finish: () => Promise<void>; role: string }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
-  const last = TOUR_STEPS.length - 1;
-  const s = TOUR_STEPS[step];
+  const steps = TOUR_STEPS.filter((t) => canSee(role, t.audience));
+  const last = steps.length - 1;
+  const s = steps[step];
 
   useEffect(() => {
     const start = () => { setStep(0); setOpen(true); };
@@ -78,14 +79,14 @@ export function Tour({ autoOpen, finish }: { autoOpen: boolean; finish: () => Pr
       <div className="absolute inset-0" onClick={close} aria-hidden="true" />
       <div style={card} className="fixed flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-6 text-text shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
         <div className="flex items-start justify-between gap-3">
-          <span className="text-sm font-extrabold uppercase tracking-wide text-link">Tour · {step + 1} de {TOUR_STEPS.length}</span>
+          <span className="text-sm font-extrabold uppercase tracking-wide text-link">Tour · {step + 1} de {steps.length}</span>
           <button type="button" className="-mr-1 -mt-1 cursor-pointer rounded-full px-2 py-1 text-lg leading-none text-text-muted hover:bg-surface-2 hover:text-text" onClick={close} aria-label="Fechar o tour">✕</button>
         </div>
         <h2 className="text-xl font-extrabold">{s.title}</h2>
         <p className="text-[15px] leading-relaxed text-soft">{s.text}</p>
         <Link className="text-sm font-extrabold" href={s.help ? `/ajuda#${s.help}` : '/ajuda'} onClick={close}>Ler na ajuda →</Link>
         <div className="flex gap-1.5 pt-1" aria-hidden="true">
-          {TOUR_STEPS.map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === step ? 'w-5 bg-link' : 'w-1.5 bg-surface-3'}`} />)}
+          {steps.map((_, i) => <span key={i} className={`h-1.5 rounded-full ${i === step ? 'w-5 bg-link' : 'w-1.5 bg-surface-3'}`} />)}
         </div>
         <div className="flex items-center justify-between gap-3 pt-1">
           <button type="button" className="cursor-pointer text-sm font-extrabold text-text-muted hover:text-text" onClick={close}>{step === last ? 'Fechar' : 'Pular tour'}</button>

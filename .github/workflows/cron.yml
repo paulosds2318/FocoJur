@@ -1,7 +1,10 @@
 name: Rotinas agendadas
 
-# O plano gratuito da Vercel só aceita 2 crons por dia; aqui o GitHub Actions chama as rotas /api/cron/* nos horários certos (UTC).
-# Segredos do repositório: APP_URL (ex.: https://focojur.vercel.app) e CRON_SECRET (o mesmo da Vercel).
+# O plano gratuito da Vercel só aceita 2 crons por dia e corta cada chamada em 300 s. Por isso:
+# - rotinas curtas (digest, ptax, model-catalog, budget-check): o Actions chama /api/cron/* na Vercel;
+# - conectores longos (djen, datajud, projuris, domicilio): rodam DIRETO aqui (scripts/rotina.ts), sem o limite de 5 minutos.
+# Segredos do repositório: APP_URL e CRON_SECRET (rotinas curtas); DATABASE_URL, DATAJUD_API_KEY, PROJURIS_WEB_URL/USER/PASSWORD (conectores).
+# O repositório é público: o log nunca imprime texto de publicação nem segredo.
 on:
   schedule:
     - cron: '0 10 * * 1-5'   # digest: alerta de prazos, 7h Brasília
@@ -20,10 +23,16 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: rotina-${{ github.event.inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+
 jobs:
   chama:
+    permissions:
+      contents: read   # só para o checkout dos conectores longos
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 120
     steps:
       - name: Escolhe a rotina
         id: job
@@ -44,7 +53,8 @@ jobs:
             *) echo "agenda desconhecida: $AGENDA"; exit 1 ;;
           esac
           echo "nome=$n" >> "$GITHUB_OUTPUT"
-      - name: Chama a rotina
+      - name: Chama a rotina curta na Vercel
+        if: ${{ !contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -54,3 +64,30 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 330 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/$NOME")
           echo "[$NOME] HTTP $code"
           [ "$code" = "200" ]
+      - uses: actions/checkout@v4
+        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+      - uses: pnpm/action-setup@v4
+        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        with:
+          version: 12.21.0
+      - uses: actions/setup-node@v4
+        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Instala dependências
+        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Roda o conector direto (sem o limite de 300 s da Vercel)
+        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        env:
+          NOME: ${{ steps.job.outputs.nome }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATAJUD_API_KEY: ${{ secrets.DATAJUD_API_KEY }}
+          PROJURIS_WEB_URL: ${{ secrets.PROJURIS_WEB_URL }}
+          PROJURIS_WEB_USER: ${{ secrets.PROJURIS_WEB_USER }}
+          PROJURIS_WEB_PASSWORD: ${{ secrets.PROJURIS_WEB_PASSWORD }}
+          BETTER_AUTH_SECRET: segredo-so-para-o-modulo-carregar-0123456789abcdef
+          BETTER_AUTH_URL: http://localhost:3100
+          TZ_APP: America/Sao_Paulo
+        run: pnpm tsx scripts/rotina.ts "$NOME"

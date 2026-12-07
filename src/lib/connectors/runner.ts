@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { user } from '@/db/schema';
 import { cases } from '@/db/schema/case';
@@ -16,6 +16,7 @@ import { projuris } from './projuris';
 import type { Connector, ConnectorContext } from './types';
 
 export const CONNECTORS = { djen, datajud, domicilio, projuris } as const;
+const ORPHAN_AFTER_MS = 2 * 60 * 60 * 1000; // conector que ficou "em execução" além disto foi cortado
 const MAX_FAILURES = 3;
 
 /**
@@ -30,6 +31,9 @@ export async function runConnector(c: Connector, opts: { fetchFn?: typeof fetch;
     if (prev?.status !== 'not_configured') await db.insert(connectorRun).values({ connector: c.name, status: 'not_configured', finishedAt: new Date(), error: cfg.reason });
     return { status: 'not_configured' as const, reason: cfg.reason };
   }
+  // execução que ficou "em execução" por mais de 2 h foi cortada (tempo limite ou queda do servidor): fecha como erro, para o painel não mostrar para sempre
+  await db.update(connectorRun).set({ status: 'error', finishedAt: new Date(), error: 'Interrompida: tempo limite ou queda do servidor antes de terminar.' })
+    .where(and(eq(connectorRun.connector, c.name), eq(connectorRun.status, 'running'), lt(connectorRun.startedAt, new Date(Date.now() - ORPHAN_AFTER_MS))));
   const [run] = await db.insert(connectorRun).values({ connector: c.name }).returning({ id: connectorRun.id });
   // Busca parcial (um termo ou período escolhido): não avança o ponto de retomada global, senão a consulta diária
   // pularia dias dos outros termos.

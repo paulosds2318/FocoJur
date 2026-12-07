@@ -111,7 +111,8 @@ async function alertIfRepeatedFailures(name: string, error: string) {
   if (recent.length === MAX_FAILURES && recent.every((r) => r.status === 'error')) {
     const admins = await db.select({ email: user.email }).from(user).where(eq(user.role, 'admin'));
     if (admins.length) {
-      await sendMail(admins.map((a) => a.email), `FocoJur: o conector ${name} falhou ${MAX_FAILURES} vezes seguidas`, `<p>Último erro: ${error.slice(0, 300).replace(/</g, '&lt;')}</p>`);
+      // o aviso nunca pode derrubar a rodada nem esconder o erro verdadeiro (e-mail não configurado, servidor fora do ar)
+      await sendMail(admins.map((a) => a.email), `FocoJur: o conector ${name} falhou ${MAX_FAILURES} vezes seguidas`, `<p>Último erro: ${error.slice(0, 300).replace(/</g, '&lt;')}</p>`).catch((e) => console.error('[runner] não consegui enviar o aviso de falhas seguidas:', e instanceof Error ? e.message : e));
     }
   }
 }

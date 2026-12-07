@@ -1,12 +1,13 @@
 /**
  * Rotinas agendadas (digest, PTAX, catálogo de IA, orçamento, conectores). Um só lugar, usado por dois chamadores:
  * - a rota /api/cron/[job] (Vercel, limite de 300 s por chamada): digest, ptax, model-catalog, budget-check;
- * - scripts/rotina.ts, que roda direto no GitHub Actions (até 6 h): os conectores djen, datajud, projuris e domicilio.
+ * - scripts/rotina.ts, que roda direto no GitHub Actions (até 6 h): datajud, projuris e domicilio. O DJEN NÃO roda no Actions:
+ *   a API do CNJ responde 403 para os endereços do GitHub (fora do Brasil); ele fica na Vercel (região gru1, São Paulo).
  */
 export type ConnectorJob = 'djen' | 'datajud' | 'domicilio' | 'projuris';
 
-/** Conectores que rodam fora da Vercel (podem passar de 5 minutos). */
-export const LONG_JOBS: ConnectorJob[] = ['djen', 'datajud', 'domicilio', 'projuris'];
+/** Conectores que rodam fora da Vercel (podem passar de 5 minutos e funcionam de fora do Brasil). */
+export const LONG_JOBS: ConnectorJob[] = ['datajud', 'domicilio', 'projuris'];
 
 export async function runConnectorJob(k: ConnectorJob) {
   const { CONNECTORS, runConnector } = await import('@/lib/connectors/runner');

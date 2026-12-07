@@ -2,7 +2,8 @@ name: Rotinas agendadas
 
 # O plano gratuito da Vercel só aceita 2 crons por dia e corta cada chamada em 300 s. Por isso:
 # - rotinas curtas (digest, ptax, model-catalog, budget-check): o Actions chama /api/cron/* na Vercel;
-# - conectores longos (djen, datajud, projuris, domicilio): rodam DIRETO aqui (scripts/rotina.ts), sem o limite de 5 minutos.
+# - conectores longos (datajud, projuris, domicilio): rodam DIRETO aqui (scripts/rotina.ts), sem o limite de 5 minutos;
+# - djen: continua na Vercel (região de São Paulo), porque a API do CNJ devolve 403 para os endereços do GitHub (fora do Brasil).
 # Segredos do repositório: APP_URL e CRON_SECRET (rotinas curtas); DATABASE_URL, DATAJUD_API_KEY, PROJURIS_WEB_URL/USER/PASSWORD (conectores).
 # O repositório é público: o log nunca imprime texto de publicação nem segredo.
 on:
@@ -54,7 +55,7 @@ jobs:
           esac
           echo "nome=$n" >> "$GITHUB_OUTPUT"
       - name: Chama a rotina curta na Vercel
-        if: ${{ !contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        if: ${{ !contains('datajud projuris domicilio', steps.job.outputs.nome) }}
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -65,21 +66,21 @@ jobs:
           echo "[$NOME] HTTP $code"
           [ "$code" = "200" ]
       - uses: actions/checkout@v4
-        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        if: ${{ contains('datajud projuris domicilio', steps.job.outputs.nome) }}
       - uses: pnpm/action-setup@v4
-        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        if: ${{ contains('datajud projuris domicilio', steps.job.outputs.nome) }}
         with:
           version: 12.21.0
       - uses: actions/setup-node@v4
-        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        if: ${{ contains('datajud projuris domicilio', steps.job.outputs.nome) }}
         with:
           node-version: 24
           cache: pnpm
       - name: Instala dependências
-        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        if: ${{ contains('datajud projuris domicilio', steps.job.outputs.nome) }}
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Roda o conector direto (sem o limite de 300 s da Vercel)
-        if: ${{ contains('djen datajud projuris domicilio', steps.job.outputs.nome) }}
+        if: ${{ contains('datajud projuris domicilio', steps.job.outputs.nome) }}
         env:
           NOME: ${{ steps.job.outputs.nome }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

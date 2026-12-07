@@ -87,6 +87,14 @@ A decisão fica em duas telas: **Triagem** (`/triagem`, processos novos: itens a
 ## DataJud: situação e tarefa agendada
 A chave pública está no `.env` (`DATAJUD_API_KEY`, vem da wiki do CNJ e pode mudar). O conector consulta em lote por tribunal, com espera/nova tentativa para 429/5xx/timeout, teto de requisições e execução "Parcial". Em 17-18/11/2026 o CNJ respondeu 429 em todas as tentativas (chave aceita, mas sem dados entregues). Há uma **tarefa agendada do Windows** ("FocoJur - Consulta DataJud (6h30)"): o CNJ só atende a partir das 6h30, então a tarefa roda **todo dia às 6h30** (e ao ligar o computador, se estava desligado; só com o usuário logado) o `pnpm datajud:agendado` (`scripts/datajud-agendado.ts`), que **consulta de verdade** o DataJud pelo conector do sistema (movimentações dos últimos 7 dias dos processos com monitoramento ligado; o que for novo vira alerta). Repete a cada 30 min por 2 h se o CNJ limitar (429) ou vier com aviso; depois de uma execução completa (`connector_run.status = ok`) as demais das últimas 12 h são puladas, inclusive a do worker. Opções: `-- --amostra` (só testa se o CNJ responde, 20 processos, nada gravado) e `-- --dry` (só confere a configuração). Log em `logs/datajud.log` (saída do Windows em `logs/datajud-tarefa.log`); o job do worker (pg-boss) continua o agendamento em produção. Nunca insistir em loop contra o 429.
 
+## Rotinas agendadas (robôs) e frequência
+Disparo pelo GitHub Actions (`.github/workflows/cron.yml`, horários em UTC; o Actions pode atrasar alguns minutos ou pular um disparo, então os intervalos são aproximados). Rotinas em `src/server/rotinas.ts`.
+- **Projuris:** a cada 2 horas, de segunda a sexta (minuto 15). Não roda no fim de semana. Roda direto no Actions (`scripts/rotina.ts`), limite do job 120 min.
+- **DJEN:** o agendador chama de hora em hora, todos os dias; o intervalo escolhido pelo admin na tela de Monitoramento (1, 6, 12 ou 24 h) decide se aquela hora roda. Roda na Vercel (`/api/cron/djen`, limite de 300 s), porque a API do CNJ responde 403 aos IPs do GitHub.
+- **DataJud** (6h30, diário) e **Domicílio** (a cada 2 h, seg-sex; sem credencial, responde `not_configured`): rodam direto no Actions, mas o uso do DataJud não está sendo adotado.
+- Digest 7h (seg-sex), PTAX 13h30 (seg-sex), catálogo de modelos 6h, checagem de orçamento a cada 15 min: curtas, na Vercel.
+- Execuções `running` com mais de 2 h são fechadas como órfãs no início da rodada seguinte.
+
 ## Marcos (detalhe em `docs/ROADMAP.md`)
 M0 Fundação → M1 Cadastro → M2 Tarefas → M3 Financeiro/usuários → M4 Migração → M5 Produção (virada, semana de 22/02/2027) → M6 Captura e monitoramento → M7 IA → M8 Painéis.
 

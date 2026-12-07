@@ -24,7 +24,10 @@ async function main() {
     console.log(`[${nome}]`, typeof out === 'string' ? out.slice(0, 200) : 'ok');
     return 0;
   } catch (e) {
-    console.error(`[${nome}] falhou:`, (e instanceof Error ? e.message : String(e)).slice(0, 200));
+    // erro agregado (várias conexões recusadas) vem com mensagem vazia: mostra o tipo e o código de cada falha, nunca dados da consulta
+    const err = e as { name?: string; message?: string; code?: string; errors?: { code?: string; message?: string }[]; cause?: { code?: string; message?: string } };
+    const partes = [err.name, err.code, err.message, err.cause?.code, err.cause?.message, ...(err.errors ?? []).map((x) => x.code ?? x.message)].filter(Boolean);
+    console.error(`[${nome}] falhou:`, partes.join(' | ').slice(0, 300) || 'erro sem detalhe');
     return 1;
   }
 }

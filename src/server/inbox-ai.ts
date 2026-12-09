@@ -79,7 +79,8 @@ export async function deleteRejectedSuggestions(actorId: string, itemId: string)
   const p = (item?.parsed ?? {}) as ParsedWithAi;
   if (!item || p.ai?.decision !== 'rejected') return { ok: false as const, error: 'Só dá para excluir uma sugestão já recusada.' };
   const { ai, ...rest } = p;
-  await db.update(inboxItem).set({ parsed: rest }).where(eq(inboxItem.id, itemId));
+  // "Em revisão" só vem de ter pedido a sugestão: sem ela e sem outra ação, o item volta a "Novo"
+  await db.update(inboxItem).set({ parsed: rest, status: item.status === 'in_review' ? 'new' : item.status }).where(eq(inboxItem.id, itemId));
   await audit({ actorId, entity: 'inbox_item', entityId: itemId, action: 'ai_delete', diff: { deleted: { portfolio: ai.portfolio, subject: ai.subject, claim: ai.claim, prognosis: ai.prognosis, contracts: ai.contracts } } });
   return { ok: true as const };
 }

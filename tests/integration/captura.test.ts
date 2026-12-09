@@ -240,6 +240,7 @@ describe('captura e monitoramento', () => {
     await decideSuggestions(adminId, id, false);
     expect((await deleteRejectedSuggestions(adminId, id)).ok).toBe(true);
     expect(await rationale()).toBeUndefined();
+    expect((await getInboxItem(id))!.status).toBe('new'); // voltou de "Em revisão"
   });
 
   it('RF-84: compara dois modelos contra a decisão das advogadas sem gravar nada', async () => {

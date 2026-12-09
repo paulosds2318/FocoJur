@@ -43,6 +43,8 @@ jobs:
         run: pnpm typecheck
       - name: Migrações do banco
         run: pnpm db:migrate
+      - name: Carga inicial (administrador, listas oficiais, feriados)
+        run: pnpm db:seed
       - name: Testes
         run: pnpm test
       - name: Build do app

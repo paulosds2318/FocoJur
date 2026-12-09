@@ -4,7 +4,8 @@ RUN npm install -g pnpm@12.21.0
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml guarda as overrides do pnpm: sem ele o lockfile "não bate" e o install --frozen-lockfile falha
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # --ignore-scripts: o pnpm recente aborta quando há scripts de instalação não aprovados (esbuild/sharp não precisam deles aqui)
 RUN pnpm install --frozen-lockfile --ignore-scripts
 

@@ -20,6 +20,32 @@ const pick = (o: RawItem, ...keys: string[]) => {
   return undefined;
 };
 const digits = (s: string) => s.replace(/\D/g, '');
+
+/** Publicação do DJEN no formato guardado no item da caixa (usado pela captura e pelo botão "Buscar publicações"). */
+export function publicationFromItem(item: RawItem) {
+  return {
+    id: String(pick(item, 'id', 'hash') ?? ''), data: String(pick(item, 'data_disponibilizacao', 'dataDisponibilizacao') ?? ''),
+    tipo: String(pick(item, 'tipoComunicacao', 'tipo') ?? 'Publicação'), orgao: String(pick(item, 'nomeOrgao', 'orgao') ?? ''),
+    texto: htmlToText(String(pick(item, 'texto', 'conteudo') ?? '')), link: String(pick(item, 'link') ?? ''),
+    estado: String(pick(item, 'siglaTribunal') ?? '').replace(/^TJ/i, '').slice(0, 2),
+  };
+}
+
+/** Consulta o DJEN pelo NÚMERO de um processo, nos últimos `days` dias (1 requisição; nunca insiste em erro). */
+export async function fetchDjenByNumber(number: string, opts: { days?: number; now?: Date; fetchFn?: typeof fetch } = {}): Promise<{ ok: true; items: RawItem[]; truncated: boolean } | { ok: false; message: string }> {
+  const end = todayInSaoPaulo(opts.now ?? new Date());
+  const qs = new URLSearchParams({ numeroProcesso: digits(number), dataDisponibilizacaoInicio: addDaysIso(end, -(opts.days ?? 90)), dataDisponibilizacaoFim: end, pagina: '1', itensPorPagina: '100' });
+  try {
+    const res = await (opts.fetchFn ?? fetch)(`${BASE}?${qs}`, { signal: AbortSignal.timeout(30_000), headers: { Accept: 'application/json', 'User-Agent': ROBOT_USER_AGENT } });
+    if (res.status === 429) return { ok: false, message: 'O DJEN pediu para esperar (limite de consultas). Tente de novo em alguns minutos.' };
+    if (res.status === 403) return { ok: false, message: 'O DJEN recusou a consulta (403). Tente de novo mais tarde.' };
+    if (!res.ok) return { ok: false, message: `O DJEN respondeu com erro ${res.status}. Tente de novo mais tarde.` };
+    const items = ((await res.json()) as { items?: RawItem[] }).items ?? [];
+    return { ok: true, items, truncated: items.length >= 100 };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error && e.name === 'TimeoutError' ? 'O DJEN não respondeu a tempo. Tente de novo mais tarde.' : 'Não foi possível consultar o DJEN agora.' };
+  }
+}
 /** Compara nomes sem acento, caixa ou pontuação. */
 /** Justiça do Trabalho (J = 5 no número CNJ) → trabalhista; as demais entram como cível (a advogada confirma ao revisar). */
 export function portfolioFromNumber(number: string): 'labor' | 'civil' {
@@ -123,12 +149,9 @@ export const djen: Connector & {
     const motivo = verdict.status === 'variation'
       ? `Conferir parte: nome diferente do cadastrado ("${verdict.name}"). Pode ser variação do nome da Foco ou homônimo; decida em Administração, Monitoramento`
       : 'Conferir parte: o nome bateu, mas o documento não aparece no texto (possível homônimo)';
-    const pub = {
-      id, data: String(pick(item, 'data_disponibilizacao', 'dataDisponibilizacao') ?? ''), tipo: String(pick(item, 'tipoComunicacao', 'tipo') ?? 'Publicação'),
-      orgao: String(pick(item, 'nomeOrgao', 'orgao') ?? ''), texto: text, link: String(pick(item, 'link') ?? ''),
-    };
+    const pub = publicationFromItem(item);
     return {
-      source: 'djen_term', caseNumber: number, externalId: `djen:${id}`, payload: { ...item, publications: [pub] },
+      source: 'djen_term', caseNumber: number, externalId: `djen:${id}`, payload: { ...item, publications: [{ id: pub.id, data: pub.data, tipo: pub.tipo, orgao: pub.orgao, texto: pub.texto, link: pub.link }] },
       parsed: {
         court: pub.orgao || undefined, state: String(pick(item, 'siglaTribunal') ?? '').replace(/^TJ/i, '').slice(0, 2) || undefined,
         portfolio: portfolioFromNumber(number), details: text.slice(0, 2000),

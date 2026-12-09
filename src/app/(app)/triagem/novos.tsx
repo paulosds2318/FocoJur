@@ -10,8 +10,7 @@ import { norm } from '@/lib/migration/spreadsheet';
 import { getInboxItem, listInbox, ownersForReview, type Parsed } from '@/server/inbox';
 import type { ParsedWithAi } from '@/server/inbox-ai';
 import { getLookups } from '@/server/lookups';
-import { lastPortalFetch } from '@/server/portal';
-import { portalFetchAction } from '../portal-actions';
+import { djenLookupAction } from '../portal-actions';
 import { confirmAction, decideSuggestionsAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction } from '../caixa-entrada/actions';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 
@@ -26,7 +25,6 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
   ]);
   const sel = selRaw && OPEN.includes(selRaw.status) ? selRaw : null;
   const today = todayInSaoPaulo();
-  const lastFetch = selRaw?.caseNumber ? await lastPortalFetch(selRaw.caseNumber) : null;
   const p = (sel?.parsed ?? {}) as ParsedWithAi;
   const byLabel = (rows: { id: string; label: string }[], label?: string) => rows.find((r) => label && norm(r.label) === norm(label))?.id ?? '';
 
@@ -88,16 +86,10 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
               >
                 {canWrite && (
                   <div className="flex flex-col gap-1.5">
-                    <ActionForm action={portalFetchAction} submitLabel="Buscar dados públicos (DataJud)" variant="btn-secondary" pendingLabel="Consultando o DataJud…" className="flex">
+                    <ActionForm action={djenLookupAction} submitLabel="Buscar publicações no DJEN" variant="btn-secondary" pendingLabel="Consultando o DJEN…" className="flex">
                       <input type="hidden" name="number" value={sel.caseNumber ?? ''} />
                     </ActionForm>
-                    <p className="text-xs text-text-muted">Consulta a API pública do CNJ e completa só os campos vazios (vara, assunto, data de ajuizamento, sistema). O que você digitou não é alterado.</p>
-                    {lastFetch && (
-                      <p className="text-xs text-text-muted">
-                        Última tentativa: {dateTimeBr(lastFetch.createdAt)} · {lastFetch.status === 'ok' || lastFetch.status === 'partial' ? 'dados obtidos' : lastFetch.status === 'queued' || lastFetch.status === 'running' ? 'em andamento' : 'sem dados'}
-                        {lastFetch.error ? ` (${lastFetch.error})` : ''}
-                      </p>
-                    )}
+                    <p className="text-xs text-text-muted">Procura no Diário (DJEN) as publicações deste processo dos últimos 90 dias e junta ao item as que ainda não estavam nele. Completa só vara e UF vazias; o que você digitou não é alterado.</p>
                   </div>
                 )}
               </InboxItemInfo>

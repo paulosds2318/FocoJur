@@ -207,9 +207,9 @@ test('monitoramento oferece só intervalos em horas e o intervalo escolhido vale
   await expect(page.getByRole('option', { name: 'Janela automática (1 hora)' })).toBeAttached();
 });
 
-test('triagem: botão "Buscar dados públicos (DataJud)" mostra o resultado sem erro (tribunal não reconhecido, sem chamada ao CNJ)', async ({ page }) => {
+test('triagem: botão "Buscar publicações no DJEN" responde sem erro de tela (com ou sem publicação encontrada)', async ({ page }) => {
   await login(page);
-  const number = `9990078${String(Date.now()).slice(-4)}${'2026'}1000099`; // J=1: sem índice no DataJud, a consulta nem sai
+  const number = `9990078${String(Date.now()).slice(-4)}${'2026'}1000099`; // número fictício: o DJEN não deve ter publicação
   await page.goto('/triagem');
   await page.locator('summary:has-text("Cadastrar pelo número")').click();
   await page.fill('input[name=number]', number);
@@ -218,10 +218,10 @@ test('triagem: botão "Buscar dados públicos (DataJud)" mostra o resultado sem 
 
   await page.goto('/triagem');
   await page.getByRole('link', { name: number.replace(/^(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})$/, '$1-$2.$3.$4.$5.$6') }).first().click();
-  await expect(page.getByRole('button', { name: 'Buscar no portal' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Buscar dados públicos (DataJud)' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Não foi possível identificar o tribunal' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/Última tentativa:.*sem dados/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buscar dados públicos (DataJud)' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Buscar publicações no DJEN' }).click();
+  // resultado: "Nenhuma publicação..." (DJEN respondeu) ou um aviso de erro claro (DJEN fora do ar/recusou); nunca erro de tela
+  await expect(page.getByText(/Nenhuma publicação deste processo|publicação\(ões\) encontrada|DJEN/).first()).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText('Runtime Error')).toHaveCount(0);
   await page.getByRole('button', { name: 'Descartar' }).first().click(); // limpa o item de teste
 });

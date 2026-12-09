@@ -1,21 +1,15 @@
 name: Rotinas agendadas
 
-# O plano gratuito da Vercel só aceita 2 crons por dia e corta cada chamada em 300 s. Por isso:
-# - rotinas curtas (digest, ptax, model-catalog, budget-check): o Actions chama /api/cron/* na Vercel;
-# - conectores longos (datajud, projuris, domicilio): rodam DIRETO aqui (scripts/rotina.ts), sem o limite de 5 minutos;
-# - djen: continua na Vercel (região de São Paulo), porque a API do CNJ devolve 403 para os endereços do GitHub (fora do Brasil).
-# Segredos do repositório: APP_URL e CRON_SECRET (rotinas curtas); DATABASE_URL, DATAJUD_API_KEY, PROJURIS_WEB_URL/USER/PASSWORD (conectores).
+# Quem DISPARA é o cron-job.org (gratuito), chamando a API do GitHub (workflow_dispatch) no horário certo: o `schedule` do próprio
+# GitHub atrasava horas e pulava disparos. Guia e horários: docs/AGENDADOR-EXTERNO.md. Aqui só ficam as rotinas que o cron-job.org
+# manda por este workflow (corpo {"ref":"main","inputs":{"job":"..."}}):
+# - projuris: roda DIRETO aqui (scripts/rotina.ts), sem o limite de 300 s da Vercel;
+# - djen: o Actions chama /api/cron/djen na Vercel (e espera até 330 s), porque a API do CNJ devolve 403 aos endereços do GitHub.
+# (digest, ptax, model-catalog e budget-check o cron-job.org chama direto na Vercel, sem passar por aqui; datajud e domicilio ficam
+# disponíveis para disparo manual, mas não estão agendados.)
+# Segredos do repositório: APP_URL e CRON_SECRET (djen e rotinas curtas); DATABASE_URL, DATAJUD_API_KEY, PROJURIS_WEB_URL/USER/PASSWORD (conectores).
 # O repositório é público: o log nunca imprime texto de publicação nem segredo.
 on:
-  schedule:
-    - cron: '0 10 * * 1-5'   # digest: alerta de prazos, 7h Brasília
-    - cron: '30 16 * * 1-5'  # ptax, 13h30
-    - cron: '0 9 * * *'      # model-catalog, 6h
-    - cron: '*/15 * * * *'   # budget-check
-    - cron: '0 * * * *'      # djen, de hora em hora (a rota respeita o intervalo da tela de Monitoramento)
-    - cron: '30 9 * * *'     # datajud, 6h30
-    - cron: '0 */2 * * 1-5'  # domicilio
-    - cron: '15 */2 * * 1-5' # projuris
   workflow_dispatch:
     inputs:
       job:
@@ -25,7 +19,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: rotina-${{ github.event.inputs.job || github.event.schedule }}
+  group: rotina-${{ github.event.inputs.job }}
   cancel-in-progress: false
 
 jobs:
@@ -38,21 +32,9 @@ jobs:
       - name: Escolhe a rotina
         id: job
         env:
-          AGENDA: ${{ github.event.schedule }}
           MANUAL: ${{ github.event.inputs.job }}
         run: |
-          if [ -n "$MANUAL" ]; then echo "nome=$MANUAL" >> "$GITHUB_OUTPUT"; exit 0; fi
-          case "$AGENDA" in
-            '0 10 * * 1-5') n=digest ;;
-            '30 16 * * 1-5') n=ptax ;;
-            '0 9 * * *') n=model-catalog ;;
-            '*/15 * * * *') n=budget-check ;;
-            '0 * * * *') n=djen ;;
-            '30 9 * * *') n=datajud ;;
-            '0 */2 * * 1-5') n=domicilio ;;
-            '15 */2 * * 1-5') n=projuris ;;
-            *) echo "agenda desconhecida: $AGENDA"; exit 1 ;;
-          esac
+          n="$MANUAL"
           echo "nome=$n" >> "$GITHUB_OUTPUT"
       - name: Chama a rotina curta na Vercel
         if: ${{ !contains('datajud projuris domicilio', steps.job.outputs.nome) }}

@@ -29,6 +29,8 @@ export function portfolioFromNumber(number: string): 'labor' | 'civil' {
 /** Quantos processos monitorados são consultados por rodada (1 requisição cada, ~1,5 s) e quantos dias para trás cada consulta olha. */
 export const NUMBER_QUERIES_PER_RUN = Number(process.env.DJEN_NUMBER_QUERIES_PER_RUN ?? 120);
 export const NUMBER_LOOKBACK_DAYS = 3;
+/** Na Vercel a chamada é cortada em 300 s: passado este tempo a rodada para de consultar processos e fecha normalmente (a fatia seguinte, na hora seguinte, cobre o resto). */
+export const TIME_BUDGET_MS = Number(process.env.DJEN_TIME_BUDGET_MS ?? 180_000);
 
 /** Fatia dos números monitorados consultada nesta rodada: gira de hora em hora, sem guardar estado (a janela de 3 dias cobre o ciclo). */
 export function numberSlice(numbers: string[], now: Date, size = NUMBER_QUERIES_PER_RUN) {
@@ -63,6 +65,7 @@ export const djen: Connector & {
     // janela normal = o intervalo configurado (padrão 1 h); busca explícita do admin usa o período escolhido
     const start = ctx.explicitSince ?? automaticWindowStart({ lastRunAt: ctx.lastRunAt, now: ctx.now, intervalHours: ctx.intervalHours ?? 1 });
     const end = todayInSaoPaulo(ctx.now);
+    const startedAt = Date.now();
     const items: RawItem[] = [];
     for (const term of ctx.terms) {
       for (let page = 1; page <= 10; page++) {
@@ -84,6 +87,7 @@ export const djen: Connector & {
     const errors: string[] = [];
     const numStart = ctx.explicitSince ?? addDaysIso(end, -NUMBER_LOOKBACK_DAYS);
     for (const number of numberSlice(ctx.monitoredNumbers ?? [], ctx.now)) {
+      if (Date.now() - startedAt > TIME_BUDGET_MS) { console.warn('[djen] tempo da rodada esgotado: parei de consultar processos por número'); break; }
       try {
         const qs = new URLSearchParams({ numeroProcesso: digits(number), dataDisponibilizacaoInicio: numStart, dataDisponibilizacaoFim: end, pagina: '1', itensPorPagina: '100' });
         const res = await ctx.fetchFn(`${BASE}?${qs}`, { signal: AbortSignal.timeout(30_000), headers: { Accept: 'application/json', 'User-Agent': ROBOT_USER_AGENT } });

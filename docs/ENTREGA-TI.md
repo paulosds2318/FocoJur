@@ -7,6 +7,7 @@ Aplicação web (Next.js) + worker de rotinas (pg-boss) + banco PostgreSQL 16. E
 
 ## Estado atual (honesto)
 - O código, as imagens Docker e os testes passam no CI do GitHub.
+- O Terraform passa em `terraform init` e `terraform validate` (v1.9.8, em 09/12/2026) e no `fmt`; o `plan` ainda não foi rodado (precisa de credencial AWS).
 - O Terraform **nunca foi aplicado** numa conta real: é normal aparecerem ajustes no primeiro `plan`/`apply`.
 - A produção **começa vazia**: nada vem do ambiente de testes (Vercel + Neon). Os dados entram pela importação da planilha.
 - Pendentes de validar na conta real: restauração de um snapshot do RDS, driver S3 contra o bucket real, saída do SES do modo de teste, custo (NAT, RDS Multi-AZ e 2 cópias do app são o grosso).

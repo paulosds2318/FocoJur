@@ -11,7 +11,7 @@ import { getInboxItem, listInbox, ownersForReview, type Parsed } from '@/server/
 import type { ParsedWithAi } from '@/server/inbox-ai';
 import { getLookups } from '@/server/lookups';
 import { djenLookupAction } from '../portal-actions';
-import { confirmAction, decideSuggestionsAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction } from '../caixa-entrada/actions';
+import { confirmAction, decideSuggestionsAction, deleteSuggestionAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction } from '../caixa-entrada/actions';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 
 const OPEN = ['new', 'in_review', 'possible_duplicate'];
@@ -77,12 +77,19 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
             <aside className="card flex min-w-0 flex-[2_1_380px] flex-col gap-4 p-5" aria-labelledby="t-rev">
               <InboxItemInfo
                 item={sel}
-                aiActions={canWrite && (
+                aiActions={canWrite && (p.ai?.decision === 'rejected' ? (
+                  <div className="flex flex-wrap gap-2">
+                    <ActionForm action={suggestAction} submitLabel="Pedir nova sugestão" variant="btn-secondary" pendingLabel="Consultando a IA…" className="flex">
+                      <input type="hidden" name="itemId" value={sel.id} />
+                    </ActionForm>
+                    <form action={deleteSuggestionAction}><input type="hidden" name="itemId" value={sel.id} /><button className="btn-ghost" type="submit">Excluir sugestão</button></form>
+                  </div>
+                ) : (
                   <div className="flex flex-wrap gap-2">
                     <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="true" /><button className="btn-secondary" type="submit">Aceitar sugestões</button></form>
                     <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="false" /><button className="btn-ghost" type="submit">Recusar</button></form>
                   </div>
-                )}
+                ))}
               >
                 {canWrite && (
                   <div className="flex flex-col gap-1.5">

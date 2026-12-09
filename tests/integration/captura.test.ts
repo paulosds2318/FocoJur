@@ -202,6 +202,40 @@ describe('captura e monitoramento', () => {
     expect(calls.filter((c) => c.task === 'intake_classification' && c.accepted === true).length).toBeGreaterThan(0); // alimenta a taxa de aceite
   });
 
+  it('sugestão recusada pode ser excluída ou pedida de novo; só a recusada', async () => {
+    const { addInboxItem, getInboxItem } = await import('@/server/inbox');
+    const { suggestForItem, decideSuggestions, deleteRejectedSuggestions } = await import('@/server/inbox-ai');
+    const added = await addInboxItem({
+      source: 'djen_term', caseNumber: fmt(6), externalId: 'djen:t-recusada',
+      parsed: { plaintiff: 'Paula Teste', details: 'Autora pede danos morais por cobrança indevida após a devolução do veículo alugado.' },
+    });
+    const id = (added as { id: string }).id;
+    const resposta = (rationale: string) => (async (_u: string, init: RequestInit) => {
+      const sys = String(JSON.parse(String(init.body)).messages[0].content);
+      return sys.includes('classifica')
+        ? aiReply({ portfolio: 'civil', subjectCode: null, claimCode: null, prognosis: null, rationale })
+        : aiReply({ contractCodes: [] });
+    }) as unknown as typeof fetch;
+    const rationale = async () => ((await getInboxItem(id))!.parsed as { ai?: { rationale: string; decision?: string } }).ai;
+
+    expect((await deleteRejectedSuggestions(adminId, id)).ok).toBe(false); // ainda não há sugestão
+    await suggestForItem(adminId, id, resposta('primeira'));
+    expect((await deleteRejectedSuggestions(adminId, id)).ok).toBe(false); // pendente: não exclui
+    await decideSuggestions(adminId, id, false);
+    expect(await rationale()).toMatchObject({ rationale: 'primeira', decision: 'rejected' });
+
+    // nova sugestão substitui a recusada, já sem decisão
+    expect((await suggestForItem(adminId, id, resposta('segunda'))).ok).toBe(true);
+    const nova = await rationale();
+    expect(nova?.rationale).toBe('segunda');
+    expect(nova?.decision).toBeUndefined();
+
+    // recusa de novo e exclui: some do item
+    await decideSuggestions(adminId, id, false);
+    expect((await deleteRejectedSuggestions(adminId, id)).ok).toBe(true);
+    expect(await rationale()).toBeUndefined();
+  });
+
   it('RF-84: compara dois modelos contra a decisão das advogadas sem gravar nada', async () => {
     const { compareModels } = await import('@/server/ai-compare');
     const { aiCall } = await import('@/db/schema/ai');

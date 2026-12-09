@@ -68,6 +68,19 @@ export async function suggestForItem(actorId: string, itemId: string, fetchFn?: 
     contractCallId: con.ok ? con.aiCallId : undefined,
   };
   await db.update(inboxItem).set({ parsed: { ...p, ai }, status: item.status === 'new' ? 'in_review' : item.status }).where(eq(inboxItem.id, itemId));
+  // nova sugestão no lugar de uma recusada: fica registrado que foi pedida de novo
+  if (p.ai) await audit({ actorId, entity: 'inbox_item', entityId: itemId, action: 'ai_regenerate', diff: { replaced: { decision: p.ai.decision ?? null } } });
+  return { ok: true as const };
+}
+
+/** Apaga do item uma sugestão já recusada (o registro da recusa e o custo da chamada ficam na Auditoria e nos Custos de IA). */
+export async function deleteRejectedSuggestions(actorId: string, itemId: string) {
+  const item = await getInboxItem(itemId);
+  const p = (item?.parsed ?? {}) as ParsedWithAi;
+  if (!item || p.ai?.decision !== 'rejected') return { ok: false as const, error: 'Só dá para excluir uma sugestão já recusada.' };
+  const { ai, ...rest } = p;
+  await db.update(inboxItem).set({ parsed: rest }).where(eq(inboxItem.id, itemId));
+  await audit({ actorId, entity: 'inbox_item', entityId: itemId, action: 'ai_delete', diff: { deleted: { portfolio: ai.portfolio, subject: ai.subject, claim: ai.claim, prognosis: ai.prognosis, contracts: ai.contracts } } });
   return { ok: true as const };
 }
 

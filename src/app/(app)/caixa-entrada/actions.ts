@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/components/action-form';
 import { requireRole } from '@/lib/auth/session';
-import { decideSuggestions, suggestForItem } from '@/server/inbox-ai';
+import { decideSuggestions, deleteRejectedSuggestions, suggestForItem } from '@/server/inbox-ai';
 import { computeDueDate } from '@/server/movements';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 import { createTask } from '@/server/tasks';
@@ -95,6 +95,14 @@ export async function suggestAction(_: ActionState, formData: FormData): Promise
   revalidatePath('/caixa-entrada');
   revalidatePath('/triagem');
   return { message: 'Sugestões prontas.' };
+}
+
+/** Exclui do item uma sugestão da IA já recusada. */
+export async function deleteSuggestionAction(formData: FormData) {
+  const s = await requireRole('admin', 'lawyer');
+  await deleteRejectedSuggestions(s.user.id, String(formData.get('itemId')));
+  revalidatePath('/caixa-entrada');
+  revalidatePath('/triagem');
 }
 
 export async function decideSuggestionsAction(formData: FormData) {

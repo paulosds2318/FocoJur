@@ -58,7 +58,7 @@ export function InboxItemInfo({ item, aiActions, children }: { item: Item; aiAct
           </div>
           {p.ai.rationale && <div className="text-[13px] text-soft">{p.ai.rationale}</div>}
           <div className="text-xs text-text-muted">O contrato só é validado após consulta ao sistema de locação (etapa 1b, depende do time do sistema).</div>
-          {!p.ai.decision && aiActions}
+          {p.ai.decision !== 'accepted' && aiActions}
         </div>
       )}
     </>

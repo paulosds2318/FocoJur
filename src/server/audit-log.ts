@@ -16,7 +16,7 @@ export const ENTITY_LABEL: Record<string, string> = {
 };
 export const ACTION_LABEL: Record<string, string> = {
   create: 'Criou', update: 'Alterou', delete: 'Excluiu', login: 'Entrou no sistema', login_failed: 'Tentativa de acesso recusada',
-  password_change: 'Trocou a senha', temp_password_generated: 'Gerou senha temporária', ai_accept: 'Aceitou sugestão da IA', permission_denied: 'Tentativa sem permissão', run: 'Executou', logout: 'Saiu do sistema',
+  password_change: 'Trocou a senha', temp_password_generated: 'Gerou senha temporária', ai_accept: 'Aceitou sugestão da IA', ai_delete: 'Excluiu sugestão da IA recusada', ai_regenerate: 'Pediu nova sugestão da IA', permission_denied: 'Tentativa sem permissão', run: 'Executou', logout: 'Saiu do sistema',
 };
 
 export type AuditFilters = {

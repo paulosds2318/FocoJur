@@ -9,6 +9,9 @@ export const AI_TASKS = [
 ] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 
+/** Modelo padrão de todas as tarefas de IA (o admin troca em Administração > Modelos de IA). */
+export const DEFAULT_AI_MODEL = 'deepseek/deepseek-v4.1-flash-1017';
+
 export const aiTaskConfig = pgTable('ai_task_config', {
   task: text('task').$type<AiTask>().primaryKey(),
   primaryModel: text('primary_model'),

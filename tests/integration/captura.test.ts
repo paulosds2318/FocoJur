@@ -16,6 +16,7 @@ const fmt = (n: number) => { const d = num(n); return `${d.slice(0, 7)}-${d.slic
 let db: typeof import('@/db').db;
 let pool: typeof import('@/db').pool;
 let adminId: string;
+let prevAiCfg: { task: import("@/db/schema/ai").AiTask; primaryModel: string | null; fallbackModel: string | null; updatedBy: string | null; updatedAt: Date }[] = [];
 let termId: string;
 
 const aiReply = (content: object) =>
@@ -31,6 +32,8 @@ beforeAll(async () => {
   const [t] = await db.insert(monitoredTerm).values({ term: 'FOCO TESTE', kind: 'name', document: '12.345.678/0001-90' }).returning({ id: monitoredTerm.id });
   termId = t.id;
   const { aiTaskConfig } = await import('@/db/schema/ai');
+  // guarda a configuração real de modelos para devolver depois (o teste usa um modelo fictício)
+  prevAiCfg = (await db.select().from(aiTaskConfig)).filter((c) => c.primaryModel !== 'm/x');
   for (const task of ['movement_summary', 'deadline_suggestion', 'intake_classification', 'contract_extraction'] as const) {
     await db.insert(aiTaskConfig).values({ task, primaryModel: 'm/x' }).onConflictDoUpdate({ target: aiTaskConfig.task, set: { primaryModel: 'm/x' } });
   }
@@ -44,6 +47,9 @@ async function cleanup() {
   const { task } = await import('@/db/schema/task');
   const { aiCall, aiTaskConfig } = await import('@/db/schema/ai');
   await db.delete(aiTaskConfig).where(eq(aiTaskConfig.primaryModel, 'm/x')); // modelo fictício do teste
+  for (const c of prevAiCfg.splice(0)) {
+    await db.insert(aiTaskConfig).values(c).onConflictDoUpdate({ target: aiTaskConfig.task, set: { primaryModel: c.primaryModel, fallbackModel: c.fallbackModel } });
+  }
   const ids = (await db.select({ id: cases.id }).from(cases).where(like(cases.number, `${PREFIX}%`))).map((c) => c.id);
   const movs = ids.length ? (await db.select({ id: movement.id }).from(movement).where(or(inArray(movement.caseId, ids), like(movement.externalId, 'djen:t-%')))).map((m) => m.id) : [];
   if (movs.length) {

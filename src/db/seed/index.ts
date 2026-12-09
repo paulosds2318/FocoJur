@@ -81,6 +81,10 @@ async function main() {
     ]);
     console.log('Termos de busca padrão cadastrados.');
   }
+  // modelo de IA padrão em todas as tarefas: só onde ainda não há configuração (o admin troca em Administração > Modelos de IA)
+  const { aiTaskConfig, AI_TASKS, DEFAULT_AI_MODEL } = await import('../schema/ai');
+  const aiRows = await db.insert(aiTaskConfig).values(AI_TASKS.map((task) => ({ task, primaryModel: DEFAULT_AI_MODEL }))).onConflictDoNothing().returning({ t: aiTaskConfig.task });
+  console.log(`Modelo de IA padrão (${DEFAULT_AI_MODEL}): ${aiRows.length} tarefas configuradas.`);
   await pool.end();
 }
 main().catch((e) => {

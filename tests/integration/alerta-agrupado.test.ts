@@ -54,6 +54,9 @@ describe('Alertas: um alerta por processo, com as atualizações novas agrupadas
 describe('Alertas: tipos que a tela usa', () => {
   it('firstArrivedAt e arrivedAt chegam como Date (a tela chama toLocaleDateString)', async () => {
     const { listAlerts } = await import('@/server/alerts');
+    const { ingestMovement } = await import('@/server/movements');
+    // o teste cria o próprio alerta pendente (num banco limpo, como o do CI, não existe nenhum)
+    await ingestMovement({ source: 'djen', caseNumber: NUM, externalId: `${TAG}-tipos`, occurredAt: new Date('2026-12-01T15:00:00Z'), rawText: 'Publicação para conferir os tipos de data da lista.' });
     const { rows } = await listAlerts({ view: 'pending' }, { page: 1 });
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {

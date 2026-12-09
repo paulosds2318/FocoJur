@@ -12,7 +12,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build
+# valor só do build (o next build carrega o módulo de login para coletar as páginas e reclama sem segredo); não vai para a imagem final,
+# o segredo real chega em tempo de execução pelo Secrets Manager
+RUN BETTER_AUTH_SECRET=segredo-so-do-build-0123456789abcdef0123456789abcdef BETTER_AUTH_URL=http://localhost:3100 pnpm build
 
 FROM base AS runner
 ENV NODE_ENV=production PORT=3100 HOSTNAME=0.0.0.0

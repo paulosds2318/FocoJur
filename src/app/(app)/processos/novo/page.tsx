@@ -8,7 +8,7 @@ export default async function NovoProcessoPage({ searchParams }: { searchParams:
   await requireRole('admin', 'lawyer');
   const { carteira } = await searchParams;
   const [lk, users] = await Promise.all([
-    getLookups(['system', 'court_type', 'subject', 'claim']),
+    getLookups(['system', 'court_type', 'subject', 'claim', 'store']),
     listUsers(),
   ]);
   const pick = (rows: { id: string; label: string }[]) => rows.map((r) => ({ id: r.id, label: r.label }));
@@ -24,6 +24,7 @@ export default async function NovoProcessoPage({ searchParams }: { searchParams:
         courtTypes={pick(lk.court_type)}
         subjects={pick(lk.subject)}
         claims={pick(lk.claim)}
+        stores={lk.store.map((s) => ({ label: s.label }))}
         owners={users.filter((u) => u.role !== 'viewer' && u.active !== false).map((u) => ({ id: u.id, label: u.name }))}
       />
     </>

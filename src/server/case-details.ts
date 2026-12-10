@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { storeMatcher } from './stores';
 import { z } from 'zod';
 import { db } from '@/db';
 import { caseCivil, caseLabor, caseLaborClaim, caseParty, caseProcon, rentalLink } from '@/db/schema/case';
@@ -130,7 +131,7 @@ export async function addRental(
     .limit(1);
   if (dup) return { ok: false as const, error: `${isReservationCode(code) ? 'Essa reserva' : 'Esse contrato'} já está vinculado ao processo.` };
   await db.insert(rentalLink).values({
-    caseId, contractCode: code, store: raw.store.trim().toUpperCase() || null, plate: raw.plate.trim().toUpperCase() || null,
+    caseId, contractCode: code, store: (await storeMatcher())(raw.store), plate: raw.plate.trim().toUpperCase() || null,
     vehicleModel: raw.vehicleModel.trim() || null, rentalType: raw.rentalType.trim() || null, source: 'manual',
   });
   await audit({ actorId, entity: 'case', entityId: caseId, action: 'update', diff: { rentalAdded: { after: { contractCode: code } } } });

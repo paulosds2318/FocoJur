@@ -8,6 +8,7 @@ import { audit } from '@/lib/audit';
 import { FOCO_PARTY } from '@/lib/foco-party';
 import { isContractCode, isReservationCode } from '@/lib/rental-code';
 import { normalizeCaseNumber } from '@/lib/case-number';
+import { storeMatcher } from './stores';
 
 const PAGE_SIZE = 20;
 
@@ -181,7 +182,7 @@ export async function createCase(actorId: string, d: CaseForm): Promise<{ ok: tr
       .values({
         number, portfolio: d.portfolio, systemId: d.systemId, courtTypeId: d.courtTypeId,
         state: d.state?.toUpperCase() ?? null, city: d.city, court: d.court, ownerId: d.ownerId,
-        receivedAt: d.receivedAt, citedAt: d.citedAt, costCenter: d.costCenter?.toUpperCase() ?? null,
+        receivedAt: d.receivedAt, citedAt: d.citedAt, costCenter: (await storeMatcher())(d.costCenter),
         details: d.details, source: 'manual',
       })
       .returning({ id: cases.id });
@@ -214,7 +215,7 @@ export async function updateCaseData(actorId: string, id: string, raw: Record<st
   const [before] = await db.select().from(cases).where(eq(cases.id, id));
   if (!before) return { ok: false as const, error: 'Processo não encontrado.' };
   const d = parsed.data;
-  const patch = { ...d, state: d.state?.toUpperCase() ?? null, costCenter: d.costCenter?.toUpperCase() ?? null };
+  const patch = { ...d, state: d.state?.toUpperCase() ?? null, costCenter: (await storeMatcher())(d.costCenter) };
   await db.update(cases).set(patch).where(eq(cases.id, id));
   const diff: Record<string, { before: unknown; after: unknown }> = {};
   for (const [k, v] of Object.entries(patch)) {

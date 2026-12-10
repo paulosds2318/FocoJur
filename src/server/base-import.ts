@@ -10,6 +10,7 @@ import { autoColumns, buildRecords, defaultConfig, headersOf, sanitizeConfig, ty
 import { isImportable, norm, type CaseRecord, type Issue } from '@/lib/migration/spreadsheet';
 import { storage } from '@/lib/storage';
 import { addInboxItem, findDuplicate, linkOpenInboxItems } from './inbox';
+import { storeMatcher } from './stores';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
@@ -146,6 +147,7 @@ export type Preview = Awaited<ReturnType<typeof previewRecords>>;
 // ---------- gravação (tela e linha de comando) ----------
 export async function writeRecords(records: CaseRecord[], opts: { actorId?: string | null; onProgress?: (done: number, total: number) => void | Promise<void> } = {}) {
   const { find, findUser, unknown } = await resolvers();
+  const asStore = await storeMatcher(); // loja da planilha -> código oficial quando reconhece; senão mantém o texto
   const stats = { created: 0, existing: 0, blocked: 0, createdClosed: 0, inboxLinked: 0, publicationsLinked: 0, toInbox: 0 };
   const noOwner = new Set<string>();
   let done = 0;
@@ -164,7 +166,7 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
         source: 'import', caseNumber: r.number,
         parsed: {
           portfolio: r.portfolio, system: r.system ?? undefined, state: r.state ?? undefined, city: r.city ?? undefined, court: r.court ?? undefined,
-          plaintiff: r.plaintiff ?? undefined, claimValue: r.claimValue ?? undefined, details: r.details ?? undefined, costCenter: r.costCenter ?? undefined,
+          plaintiff: r.plaintiff ?? undefined, claimValue: r.claimValue ?? undefined, details: r.details ?? undefined, costCenter: asStore(r.costCenter) ?? undefined,
           contracts: r.contracts.length ? r.contracts : undefined, subject: r.subject ?? undefined, claim: r.claim ?? undefined, prognosis: r.prognosis ?? undefined,
           obtainedBy: 'Importado da planilha de processos ativos',
         },
@@ -187,7 +189,7 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
         contingencyStatusId: find('contingency_status', closed ? 'Encerrado' : 'Em andamento'),
         ownerId: owner?.id ?? null, externalFirm: r.owner && !owner ? r.owner : null,
         receivedAt: r.receivedAt, citedAt: r.citedAt, closedAt: r.closedAt ?? null,
-        closingReasonId: find('closing_reason', r.closingReason), costCenter: r.costCenter, details: r.details,
+        closingReasonId: find('closing_reason', r.closingReason), costCenter: asStore(r.costCenter), details: r.details,
         source: 'migration', monitoring: !closed, // concluído entra só para consulta, sem monitoramento
       }).returning({ id: cases.id });
       if (r.portfolio === 'civil') {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { StoreSelect } from '@/components/store-select';
 import { createCaseAction } from '../actions';
 
 type Opt = { id: string; label: string };
@@ -24,7 +25,7 @@ function Sel({ name, opts, value }: { name: string; opts: Opt[]; value?: string 
   );
 }
 
-export function NewCaseForm(p: { systems: Opt[]; courtTypes: Opt[]; subjects: Opt[]; claims: Opt[]; owners: Opt[]; defaultPortfolio?: 'civil' | 'labor' | 'procon' }) {
+export function NewCaseForm(p: { systems: Opt[]; courtTypes: Opt[]; subjects: Opt[]; claims: Opt[]; owners: Opt[]; stores: { label: string }[]; defaultPortfolio?: 'civil' | 'labor' | 'procon' }) {
   const [state, action, pending] = useActionState(createCaseAction, undefined);
   const [portfolio, setPortfolio] = useState<string>(p.defaultPortfolio ?? 'civil');
   const civil = portfolio === 'civil';
@@ -51,7 +52,7 @@ export function NewCaseForm(p: { systems: Opt[]; courtTypes: Opt[]; subjects: Op
         <Field label="UF">{text('state', { maxLength: 2 })}</Field>
         <Field label="Comarca / cidade">{text('city')}</Field>
         <Field label="Demandante">{text('plaintiff')}</Field>
-        <Field label="Loja / centro de custo">{text('costCenter', { placeholder: 'ex.: POA' })}</Field>
+        <Field label="Loja / centro de custo"><StoreSelect name="costCenter" stores={p.stores} defaultValue={v('costCenter')} /></Field>
         <Field label="Recebido em">{text('receivedAt', { type: 'date' })}</Field>
         <Field label="Citação em">{text('citedAt', { type: 'date' })}</Field>
         <Field error={err('ownerId')} label={`Advogado(a) responsável${civil ? ' *' : ''}`}><Sel name="ownerId" opts={p.owners} value={v('ownerId')} /></Field>

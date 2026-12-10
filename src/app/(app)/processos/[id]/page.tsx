@@ -22,6 +22,7 @@ import { isReservationCode } from '@/lib/rental-code';
 import { FOCO_PARTY } from '@/lib/foco-party';
 import { getRiskFormula } from '@/server/risk';
 import { monthsSince, riskCategoryOf } from '@/lib/risk';
+import { StoreSelect } from '@/components/store-select';
 import {
   addPartyAction, addRentalAction, updateCivilAction, updatePartyAction, updateProconAction, closeCaseAction, deleteCaseAction, monitoringAction, removePartyAction,
   removeRentalAction, reopenCaseAction, reviewRiskAction, rootCauseAction, updateCaseAction, updateLaborAction,
@@ -42,7 +43,7 @@ export default async function FichaPage({
   const { case: c, civil, labor, procon, parties, risk, rentals } = data;
 
   const [lk, users] = await Promise.all([
-    getLookups(['system', 'court_type', 'subject', 'claim', 'closing_reason', 'rental_type', 'reservation_origin', 'status', 'lay_judge', 'job_role', 'dismissal_type', 'labor_claim', 'receiver'], { includeInactive: true }),
+    getLookups(['system', 'court_type', 'subject', 'claim', 'closing_reason', 'rental_type', 'reservation_origin', 'status', 'lay_judge', 'job_role', 'dismissal_type', 'labor_claim', 'receiver', 'store'], { includeInactive: true }),
     listUsers(),
   ]);
   const laborClaims = labor ? await laborClaimIds(id) : [];
@@ -299,7 +300,7 @@ export default async function FichaPage({
                   <label className="flex flex-col gap-1"><span className="label">Vara</span><input className="input" name="court" defaultValue={c.court ?? ''} /></label>
                   <label className="flex flex-col gap-1"><span className="label">UF</span><input className="input" name="state" maxLength={2} defaultValue={c.state ?? ''} /></label>
                   <label className="flex flex-col gap-1"><span className="label">Cidade</span><input className="input" name="city" defaultValue={c.city ?? ''} /></label>
-                  <label className="flex flex-col gap-1"><span className="label">Loja</span><input className="input" name="costCenter" defaultValue={c.costCenter ?? ''} /></label>
+                  <label className="flex flex-col gap-1"><span className="label">Loja</span><StoreSelect name="costCenter" stores={lk.store} defaultValue={c.costCenter} /></label>
                   <label className="flex flex-col gap-1"><span className="label">Recebido em</span><input className="input" type="date" name="receivedAt" defaultValue={c.receivedAt ?? ''} /></label>
                   <label className="flex flex-col gap-1"><span className="label">Citação em</span><input className="input" type="date" name="citedAt" defaultValue={c.citedAt ?? ''} /></label>
                   <label className="flex flex-col gap-1 sm:col-span-2"><span className="label">Detalhamento</span><textarea className="input min-h-20 py-2" name="details" defaultValue={c.details ?? ''} /></label>
@@ -473,7 +474,7 @@ export default async function FichaPage({
                 <ActionForm action={addRentalAction} submitLabel="Vincular" className="mt-3 grid gap-3 sm:grid-cols-2">
                   <input type="hidden" name="id" value={c.id} />
                   <label className="flex flex-col gap-1"><span className="label">Contrato ou reserva</span><input className="input" name="contractCode" placeholder="POA004871-26 ou R0040623-26" required /></label>
-                  <label className="flex flex-col gap-1"><span className="label">Loja</span><input className="input" name="store" /></label>
+                  <label className="flex flex-col gap-1"><span className="label">Loja</span><StoreSelect name="store" stores={lk.store} /></label>
                   <label className="flex flex-col gap-1"><span className="label">Placa</span><input className="input" name="plate" /></label>
                   <label className="flex flex-col gap-1"><span className="label">Modelo</span><input className="input" name="vehicleModel" /></label>
                   <label className="flex flex-col gap-1"><span className="label">Tipo de locação</span>

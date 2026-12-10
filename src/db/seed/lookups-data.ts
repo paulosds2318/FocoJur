@@ -1,4 +1,5 @@
 import type { LookupType } from '../schema/lookups';
+import { DISMISSAL_TYPES, JOB_ROLES, STORES } from './rh-data';
 
 /** Listas iniciais (provisórias, saem da normalização da planilha; o Jurídico aprova até 03/12/2026). */
 export const LOOKUP_SEED: Record<LookupType, string[]> = {
@@ -27,10 +28,11 @@ export const LOOKUP_SEED: Record<LookupType, string[]> = {
     'Audiência virtual - Conciliação', 'Audiência virtual - AIJ', 'Audiência presencial', 'Embargos de declaração', 'Recurso inominado',
     'Apelação', 'Protocolar comprovante de pagamento',
   ],
-  dismissal_type: ['Sem justa causa', 'Justa causa', 'Pedido de demissão', 'Acordo'],
+  dismissal_type: DISMISSAL_TYPES, // lista do RH (src/db/seed/rh-data.ts)
   // colunas do quadro, como no Planner "Rotina Jurídico" (o Jurídico completa e ordena em Listas oficiais)
   task_bucket: ['Audiências e Contestações', 'Tarefas pendentes', 'Diretoria Geral e Sócios', 'Armazenamento dos Contratos', 'Trabalhista'],
-  job_role: ['Atendente', 'Motorista', 'Manobrista', 'Lavador', 'Gerente de loja', 'Administrativo'],
+  store: STORES, // lojas do RH, sugeridas no campo Loja (src/db/seed/rh-data.ts)
+  job_role: JOB_ROLES, // cargos do RH (src/db/seed/rh-data.ts)
 };
 
 export const slug = (s: string) =>

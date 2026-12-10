@@ -4,7 +4,7 @@ import pg from 'pg';
 /**
  * Limpeza ao fim dos testes de tela. Eles criam processos de cadastro manual e tarefas "Tarefa e2e…"/"Tarefa editável…" e,
  * sem isto, esses dados se acumulavam no banco de testes. Apaga SÓ o que foi criado depois do início da rodada
- * (global-setup.ts): processos manuais (com tarefas, partes, risco, financeiro etc.) e tarefas de teste pelo título.
+ * (global-setup.ts): processos manuais (com tarefas, partes, risco, financeiro etc.), itens manuais da Caixa de entrada e tarefas de teste pelo título.
  * Nunca toca em processo de DJEN/Projuris nem em dado anterior à rodada. `E2E_KEEP_DATA=1` desliga a limpeza.
  */
 const DEPENDENTS = ['case_civil', 'case_labor', 'case_labor_claim', 'case_party', 'case_procon', 'case_risk', 'rental_link', 'financial_entry', 'ai_call'];
@@ -34,8 +34,10 @@ export default async function globalTeardown() {
       for (const t of DEPENDENTS) await c.query(`delete from ${t} where case_id = any($1)`, [caseIds]);
       await c.query('delete from "case" where id = any($1)', [caseIds]);
     }
+    // itens de cadastro manual na Caixa de entrada criados na rodada (os testes de tela os geram com número fictício)
+    const inbox = (await c.query(`delete from inbox_item where source = 'manual' and created_at >= $1`, [since])).rowCount;
     await c.query('COMMIT');
-    console.log(`[limpeza e2e] apagados: ${caseIds.length} processos manuais e ${tasks.length} tarefas de teste`);
+    console.log(`[limpeza e2e] apagados: ${caseIds.length} processos manuais, ${tasks.length} tarefas de teste e ${inbox} itens manuais da Caixa de entrada`);
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});
     console.warn('[limpeza e2e] falhou e foi desfeita:', e instanceof Error ? e.message : e);

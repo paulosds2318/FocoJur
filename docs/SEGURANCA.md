@@ -26,8 +26,6 @@ Escopo: aplicação, dependências, entrega (Docker/CI) e infraestrutura descrit
 5. **Credenciais do Projuris** (login HTTP de rota interna, não API oficial): guardar só no Secrets Manager; qualquer mudança no portal do Projuris pode quebrar o conector (o alarme de falha de conector avisa por e-mail).
 6. Testar a **restauração do snapshot do RDS** antes da virada (ver `PLANO-VIRADA.md`).
 
-7. **LGPD**: registro de tratamento, retenção, direitos do titular e política de dados da IA estão em `docs/LGPD.md`, com os pontos que dependem de decisão do Jurídico marcados **[decidir]**.
-
 ## Regras para manter
 
 - Toda ação de escrita checa o papel do usuário no servidor (`canWrite`); o botão escondido na tela não é proteção.

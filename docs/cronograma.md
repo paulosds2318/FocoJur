@@ -238,7 +238,7 @@ Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ t
 | [1a] Migração do Planner | 70% | falta o export real |
 | [1a] ➕ Planilha das listas para revisão do Jurídico e roteiro de validação | 100% | `docs/listas-oficiais-para-revisao.xlsx` e `docs/ROTEIRO-VALIDACAO.md`; falta o Jurídico revisar |
 | [1a] ➕ Esteira de publicação (CI com tsc/build/auditoria e deploy após testes) | 90% | deploy da Vercel por `VERCEL_DEPLOY_ENABLED` (exige segredos); AWS segue desligada até `AWS_DEPLOY_ENABLED=true` |
-| [1a] ➕ Revisão de segurança e LGPD | 70% | `docs/LGPD.md` escrito; faltam decisões do Jurídico (retenção, encarregado, região AWS) |
+| [1a] ➕ Revisão de segurança | 85% | `docs/SEGURANCA.md`; LGPD retirada do escopo (uso interno do Jurídico, decisão de 10/12/2026); falta repetir a revisão na AWS real e testar a restauração do backup |
 | [1a] Deploy na AWS (infra em código) | 25% | escrita e validada, nunca aplicada; depende de conta AWS |
 | [1a] ➕ Worker, e-mail (SES), backup do RDS | 30% | código revisado (rotinas, alarmes de banco e SES); depende da AWS e do domínio |
 | [1a] ➕ Carga inicial da AWS (antes "Zerar e recarregar") | 0% | |

@@ -151,7 +151,7 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
       ) : layout === 'timeline' ? (
         <Timeline
           mode={mode} anchor={anchor} today={today} group={tlGroup} buckets={bucketName}
-          tasks={rows.map((t) => ({ id: t.id, title: t.title, status: t.status, createdDay: new Date(t.createdAt.getTime() - 3 * 3600_000).toISOString().slice(0, 10), dueDate: t.dueDate, internalDueDate: t.internalDueDate, assignees: t.assignees, bucketId: t.bucketId }))}
+          tasks={rows.map((t) => ({ id: t.id, title: t.title, status: t.status, createdDay: new Date(t.createdAt.getTime() - 3 * 3600_000).toISOString().slice(0, 10), dueDate: t.dueDate, internalDueDate: t.internalDueDate, assignees: t.assignees, bucketId: t.bucketId, typeLabel: t.typeLabel, caseLabel: t.caseNumber ? formatCaseNumber(t.caseNumber) : null }))}
           href={(o) => link({ layout: 'timeline', modo: o.modo ?? mode, ancora: o.ancora ?? anchor, grupo: (o.grupo ?? tlGroup) === 'col' ? 'col' : '', dia: '' })}
         />
       ) : layout === 'calendar' ? (

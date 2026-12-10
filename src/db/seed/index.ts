@@ -54,14 +54,16 @@ async function main() {
   );
   if (rows.length) await db.insert(lookup).values(rows);
   console.log(`Listas oficiais: ${rows.length} itens novos.`);
-  // descrições dos tipos de desligamento (padrão do RH): só onde ainda está em branco, nunca sobrescreve o que o Jurídico escreveu
-  const { DISMISSAL_DESCRIPTIONS } = await import('./rh-data');
+  // descrição padrão das listas oficiais: só onde ainda está em branco, nunca sobrescreve o que o Jurídico escreveu
+  const { LOOKUP_DESCRIPTIONS } = await import('./lookups-descricoes');
   let described = 0;
-  for (const [label, description] of Object.entries(DISMISSAL_DESCRIPTIONS)) {
-    const done = await db.update(lookup).set({ description }).where(and(eq(lookup.type, 'dismissal_type'), eq(lookup.label, label), or(isNull(lookup.description), eq(lookup.description, '')))).returning({ id: lookup.id });
-    described += done.length;
+  for (const [type, byLabel] of Object.entries(LOOKUP_DESCRIPTIONS)) {
+    for (const [label, description] of Object.entries(byLabel)) {
+      const done = await db.update(lookup).set({ description }).where(and(eq(lookup.type, type as keyof typeof LOOKUP_SEED), eq(lookup.label, label), or(isNull(lookup.description), eq(lookup.description, '')))).returning({ id: lookup.id });
+      described += done.length;
+    }
   }
-  console.log(`Tipos de desligamento: ${described} descrições preenchidas.`);
+  console.log(`Descrições das listas oficiais: ${described} preenchidas.`);
 
   // feriados nacionais (idempotente)
   const { holiday } = await import('../schema/task');

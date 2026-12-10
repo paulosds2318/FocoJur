@@ -12,7 +12,7 @@ import { ownersForReview } from '@/server/inbox';
 import { getLookups } from '@/server/lookups';
 import { describeUpdate } from '@/lib/update-detail';
 import { DISCARD_REASONS, listCaseMovements, localHolidayWarnings, openTasksForAlert } from '@/server/movements';
-import { batchAction, generateAiAction } from '../triagem/actions';
+import { batchAction, generateAiAction, generateAiBatchAction } from '../triagem/actions';
 import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../triagem/suggestion';
 
 type SP = Record<string, string | string[] | undefined>;
@@ -29,6 +29,9 @@ const snippet = (r: AlertRow) => {
   const d = describeUpdate(r.rawText, r.title);
   return `${d.headline}${d.teor ? ` — ${d.teor}` : ''}`.slice(0, 130);
 };
+
+/** Gerar resumo e prazo em massa (várias chamadas à IA) roda dentro desta página: precisa dos 300 s da Vercel. */
+export const maxDuration = 300;
 
 export default async function PublicacoesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const session = await requireUser();
@@ -301,7 +304,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
           )}
         </div>
       )}
-      {canWrite && view === 'pending' && data.total > 0 && <BatchBar name="ids" form="batch" reasons={DISCARD_REASONS} />}
+      {canWrite && view === 'pending' && data.total > 0 && <BatchBar name="ids" form="batch" reasons={DISCARD_REASONS} aiAction={generateAiBatchAction} />}
     </>
   );
 }

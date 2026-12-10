@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import type { ActionState } from '@/components/action-form';
 import { requireRole } from '@/lib/auth/session';
 import { audit } from '@/lib/audit';
-import { applyMovementToTask, enrichMovementWithAI, createTaskFromMovement, decideSuggestion, discardMovements, linkMovement } from '@/server/movements';
+import { AI_MOVEMENT_BATCH_MAX, applyMovementToTask, enrichMovementsBatch, enrichMovementWithAI, createTaskFromMovement, decideSuggestion, discardMovements, linkMovement } from '@/server/movements';
 
 const refresh = () => { revalidatePath('/publicacoes'); revalidatePath('/triagem'); revalidatePath('/inicio'); };
 const ids = (fd: FormData) => fd.getAll('ids').map(String).filter(Boolean);
@@ -27,6 +27,22 @@ export async function generateAiAction(_: ActionState, fd: FormData): Promise<Ac
   await audit({ actorId: s.user.id, entity: 'movement', entityId: movementId, action: 'ai_regenerate', diff: { summary: res.summary, suggestion: res.suggestion } });
   refresh();
   return { message: res.suggestion ? 'Resumo e sugestão de prazo prontos.' : res.summary ? 'Resumo pronto; a IA não encontrou prazo no texto.' : 'A IA não respondeu. Tente de novo.' };
+}
+
+/** Resumo e prazo com a IA para as publicações marcadas (até 20 por vez; as que já têm resumo ficam de fora). */
+export async function generateAiBatchAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireRole('admin', 'lawyer');
+  const list = ids(fd);
+  if (!list.length) return { error: 'Marque pelo menos uma publicação.' };
+  const r = await enrichMovementsBatch(s.user.id, list);
+  refresh();
+  const parts = [`${r.done} com resumo`];
+  if (r.withSuggestion) parts.push(`${r.withSuggestion} com sugestão de prazo`);
+  if (r.skipped) parts.push(`${r.skipped} já tinha${r.skipped === 1 ? '' : 'm'} resumo`);
+  if (r.failed) parts.push(`${r.failed} com falha da IA`);
+  if (r.notSent) parts.push(`${r.notSent} ficaram de fora (limite de ${AI_MOVEMENT_BATCH_MAX} por vez)`);
+  if (r.done === 0 && r.failed > 0) return { error: `A IA não respondeu: ${parts.join(', ')}.` };
+  return { message: `${parts.join(', ')}.` };
 }
 
 /** Confirmar prazo (RF-04) e Ajustar: nada vira tarefa sem esse clique. */

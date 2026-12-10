@@ -101,7 +101,7 @@ export async function suggestAction(_: ActionState, formData: FormData): Promise
 export async function suggestBatchAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const s = await requireRole('admin', 'lawyer');
   const ids = formData.getAll('ids').map(String).filter(Boolean);
-  if (ids.length < 2) return { error: 'Marque pelo menos dois processos.' };
+  if (!ids.length) return { error: 'Marque pelo menos um processo.' };
   const r = await suggestBatch(s.user.id, ids);
   revalidatePath('/caixa-entrada');
   revalidatePath('/triagem');

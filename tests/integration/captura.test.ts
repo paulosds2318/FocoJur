@@ -232,6 +232,33 @@ describe('captura e monitoramento', () => {
     expect(ai.missing).toEqual(['descrição da causa de pedir']);
   });
 
+  it('publicações em massa: gera resumo e prazo só onde não há resumo, 4 por vez, e respeita o limite', async () => {
+    const { ingestMovement, enrichMovementsBatch, AI_MOVEMENT_BATCH_MAX } = await import('@/server/movements');
+    const { movement, deadlineSuggestion } = await import('@/db/schema/movement');
+    const ids: string[] = [];
+    for (const n of [1, 2, 3]) {
+      const r = await ingestMovement({ source: 'djen', externalId: `djen:t-lotepub-${n}`, occurredAt: new Date('2026-12-08T12:00:00Z'), title: 'Intimação', rawText: `Intimação ${n}: apresentar contestação em 15 dias úteis.` });
+      ids.push(r.id);
+    }
+    await db.update(movement).set({ aiSummary: 'Já resumido.' }).where(eq(movement.id, ids[2]));
+    const fetchFn = (async (_u: string, init: RequestInit) => {
+      const sys = String(JSON.parse(String(init.body)).messages[0].content);
+      return sys.includes('resume')
+        ? aiReply({ summary: 'Resumo em lote.' })
+        : aiReply({ hasDeadline: true, actType: 'Contestação', days: 15, dayCount: 'business', startDate: '2026-12-08', dueDate: null, legalBasis: 'CPC, art. 335', confidence: 0.9 });
+    }) as unknown as typeof fetch;
+
+    const r = await enrichMovementsBatch(adminId, [...ids, ids[0]], fetchFn); // repetido conta uma vez
+    expect(r).toMatchObject({ done: 2, withSuggestion: 2, skipped: 1, failed: 0, notSent: 0 });
+    const rows = await db.select().from(movement).where(eq(movement.source, 'djen'));
+    expect(rows.filter((x) => ids.includes(x.id) && x.aiSummary === 'Resumo em lote.')).toHaveLength(2);
+    expect((await db.select().from(deadlineSuggestion).where(eq(deadlineSuggestion.movementId, ids[0])))).toHaveLength(1);
+    expect((await db.select().from(deadlineSuggestion).where(eq(deadlineSuggestion.movementId, ids[2])))).toHaveLength(0); // quem já tinha resumo não foi tocado
+
+    const muitos = Array.from({ length: AI_MOVEMENT_BATCH_MAX + 2 }, (_, i) => `00000000-0000-0000-0001-${String(i).padStart(12, '0')}`);
+    expect((await enrichMovementsBatch(adminId, muitos, fetchFn)).notSent).toBe(2);
+  });
+
   it('caixa de entrada: duplicado pelo número, confirmação cria o processo e a importação em lote relata linhas', async () => {
     const { addInboxItem, confirmInboxItem, importProjurisFile } = await import('@/server/inbox');
     const dup = await addInboxItem({ source: 'manual', caseNumber: fmt(1) }); // já cadastrado

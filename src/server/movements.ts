@@ -370,3 +370,29 @@ export async function pendingTriageCount() {
   const [r] = await db.execute<{ n: number }>(sql`select count(distinct coalesce(case_id::text, id::text))::int as n from movement where triage_status = 'pending'`).then((x) => x.rows);
   return r?.n ?? 0;
 }
+
+/** Máximo de publicações por geração em massa (mesmo limite da Triagem): mantém a rodada dentro dos 300 s e o gasto previsível. */
+export const AI_MOVEMENT_BATCH_MAX = 20;
+
+/**
+ * Resumo e sugestão de prazo em massa (tela Publicações): só publicações pendentes que ainda não têm resumo (quem já tem
+ * fica de fora; para refazer uma, use o botão dela), 4 por vez. Nada vira tarefa: cada sugestão espera a decisão da advogada.
+ */
+export async function enrichMovementsBatch(actorId: string, ids: string[], fetchFn?: typeof fetch) {
+  const all = [...new Set(ids.filter(Boolean))];
+  const chosen = all.slice(0, AI_MOVEMENT_BATCH_MAX);
+  const stats = { done: 0, withSuggestion: 0, skipped: 0, failed: 0, notSent: all.length - chosen.length };
+  let next = 0;
+  const worker = async () => {
+    while (next < chosen.length) {
+      const id = chosen[next++];
+      const [m] = await db.select({ aiSummary: movement.aiSummary, triageStatus: movement.triageStatus }).from(movement).where(eq(movement.id, id));
+      if (!m || m.triageStatus !== 'pending' || m.aiSummary) { stats.skipped++; continue; }
+      const r = await enrichMovementWithAI(id, fetchFn, { userId: actorId, replace: true }).catch(() => null);
+      if (r && r.ok && r.summary) { stats.done++; if (r.suggestion) stats.withSuggestion++; } else stats.failed++;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, chosen.length) }, worker));
+  await audit({ actorId, entity: 'movement', entityId: 'lote', action: 'ai_batch', diff: { requested: all.length, ...stats } });
+  return stats;
+}

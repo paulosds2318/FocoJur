@@ -12,6 +12,7 @@ import { getHolidaySet, listTasks, NO_OWNER, type TaskView } from '@/server/task
 import { listUsers } from '@/server/users';
 import { Board, type BoardTask } from './board';
 import { Calendar, calendarRange } from './calendar';
+import { Timeline, timelineRange, type TlGroup } from './timeline';
 import { TaskBox } from '../triagem/suggestion';
 import { TaskForm } from './task-form';
 
@@ -24,7 +25,8 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
   const session = await requireUser();
   const sp = await searchParams;
   const view = (VIEWS.some(([k]) => k === one(sp.view)) ? one(sp.view) : 'all') as TaskView;
-  const layout = one(sp.layout) === 'list' ? 'list' : one(sp.layout) === 'calendar' ? 'calendar' : 'board';
+  const layout = one(sp.layout) === 'list' ? 'list' : one(sp.layout) === 'calendar' ? 'calendar' : one(sp.layout) === 'timeline' ? 'timeline' : 'board';
+  const tlGroup: TlGroup = one(sp.grupo) === 'col' ? 'col' : 'resp';
   const groupBy = one(sp.agrupar) === 'status' ? 'status' : 'bucket';
   const today = todayInSaoPaulo();
   const mode = one(sp.modo) === 'week' ? 'week' : 'month';
@@ -40,7 +42,8 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
   const alert = one(sp.andamento) ? await getPendingMovement(one(sp.andamento)) : null;
   const filters = { view, portfolio: one(sp.portfolio), typeId: one(sp.typeId), userId: session.user.id, ownerId: one(sp.resp), bucketId: one(sp.col) };
   const range = calendarRange(mode, anchor);
-  const rows = await listTasks(layout === 'calendar' ? { ...filters, from: range.start, to: range.end, doneDays: 'all' } : { ...filters, day });
+  // linha do tempo: a barra vai da abertura ao prazo, então busca tudo (concluídas dos últimos 30 dias) e a janela recorta depois
+  const rows = await listTasks(layout === 'calendar' ? { ...filters, from: range.start, to: range.end, doneDays: 'all' } : layout === 'timeline' ? { ...filters } : { ...filters, day });
   const unscheduledRows = layout === 'calendar' ? (await listTasks({ ...filters })).filter((t) => !t.dueDate && t.status !== 'done') : [];
   const canWrite = session.user.role !== 'viewer';
 
@@ -56,7 +59,7 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
 
   const link = (over: Record<string, string>) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ view, layout, agrupar: groupBy === 'status' ? 'status' : '', portfolio: one(sp.portfolio), typeId: one(sp.typeId), resp: one(sp.resp), col: one(sp.col), dia: day, modo: layout === 'calendar' ? mode : '', ancora: one(sp.ancora), ...over })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ view, layout, agrupar: groupBy === 'status' ? 'status' : '', portfolio: one(sp.portfolio), typeId: one(sp.typeId), resp: one(sp.resp), col: one(sp.col), dia: day, modo: layout === 'calendar' || layout === 'timeline' ? mode : '', ancora: one(sp.ancora), grupo: tlGroup === 'col' ? 'col' : '', ...over })) if (v) p.set(k, v);
     return `/tarefas?${p}`;
   };
   const bucketOpts = lk.task_bucket.filter((b) => b.active).map((b) => ({ id: b.id, label: b.label }));
@@ -107,14 +110,15 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
             <input type="hidden" name="view" value={view} />
             <input type="hidden" name="layout" value={layout} />
             {groupBy === 'status' && <input type="hidden" name="agrupar" value="status" />}
-            {layout === 'calendar' && <><input type="hidden" name="modo" value={mode} /><input type="hidden" name="ancora" value={anchor} /></>}
+            {(layout === 'calendar' || layout === 'timeline') && <><input type="hidden" name="modo" value={mode} /><input type="hidden" name="ancora" value={anchor} /></>}
+            {layout === 'timeline' && tlGroup === 'col' && <input type="hidden" name="grupo" value="col" />}
             <label className="flex items-center gap-1.5 text-[13px] font-bold text-text-muted">Carteira
               <select className="input w-auto" name="portfolio" defaultValue={one(sp.portfolio)}><option value="">Todas</option><option value="civil">Cível</option><option value="labor">Trabalhista</option><option value="procon">Procon</option></select></label>
             <label className="flex items-center gap-1.5 text-[13px] font-bold text-text-muted">Responsável
               <select className="input w-auto" name="resp" defaultValue={one(sp.resp)}><option value="">Todos</option><option value={NO_OWNER}>Sem responsável</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
             <label className="flex items-center gap-1.5 text-[13px] font-bold text-text-muted">Coluna
               <select className="input w-auto" name="col" defaultValue={one(sp.col)}><option value="">Todas</option><option value={NO_OWNER}>Sem bucket</option>{bucketOpts.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select></label>
-            {layout !== 'calendar' && (
+            {layout !== 'calendar' && layout !== 'timeline' && (
               <label className="flex items-center gap-1.5 text-[13px] font-bold text-text-muted">Dia
                 <input className="input w-auto" type="date" name="dia" defaultValue={day} aria-label="Dia do prazo" /></label>
             )}
@@ -124,7 +128,7 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
             {(one(sp.resp) || day || one(sp.portfolio) || one(sp.typeId) || one(sp.col)) && <Link className="text-sm font-bold" href={`/tarefas?view=${view}&layout=${layout}`}>Limpar filtros</Link>}
           </form>
           <div role="group" aria-label="Forma de exibição" className="flex gap-1">
-            {([['board', 'Quadro'], ['list', 'Grade'], ['calendar', 'Calendário']] as const).map(([k, l]) => (
+            {([['board', 'Quadro'], ['list', 'Grade'], ['calendar', 'Calendário'], ['timeline', 'Linha do tempo']] as const).map(([k, l]) => (
               <Link key={k} href={link({ layout: k, dia: k === 'calendar' ? '' : day })} aria-current={layout === k ? 'true' : undefined}
                 className={`inline-flex min-h-9 items-center rounded-control border px-3 text-sm font-bold no-underline ${layout === k ? 'border-primary bg-primary text-white hover:text-white' : 'border-input-border bg-surface text-soft'}`}>{l}</Link>
             ))}
@@ -144,6 +148,12 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
 
       {layout === 'board' ? (
         <Board tasks={tasks} canWrite={canWrite} owners={owners} groupBy={groupBy} buckets={bucketGroups} />
+      ) : layout === 'timeline' ? (
+        <Timeline
+          mode={mode} anchor={anchor} today={today} group={tlGroup} buckets={bucketName}
+          tasks={rows.map((t) => ({ id: t.id, title: t.title, status: t.status, createdDay: new Date(t.createdAt.getTime() - 3 * 3600_000).toISOString().slice(0, 10), dueDate: t.dueDate, internalDueDate: t.internalDueDate, assignees: t.assignees, bucketId: t.bucketId }))}
+          href={(o) => link({ layout: 'timeline', modo: o.modo ?? mode, ancora: o.ancora ?? anchor, grupo: (o.grupo ?? tlGroup) === 'col' ? 'col' : '', dia: '' })}
+        />
       ) : layout === 'calendar' ? (
         <Calendar
           mode={mode} anchor={anchor} today={today} tasks={rows.map(toCal)} unscheduled={unscheduledRows.map(toCal)}

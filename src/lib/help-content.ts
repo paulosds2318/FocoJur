@@ -30,7 +30,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Tarefas e prazos',
-    text: 'Toda tarefa tem prazo limite (o fatal) e, se quiser, prazo interno. Veja em quadro, lista ou calendário, filtre por responsável e por dia. Tarefa sem responsável fica visível para todas as pessoas da equipe.',
+    text: 'Toda tarefa tem prazo limite (o fatal) e, se quiser, prazo interno. Veja em quadro, lista, calendário ou linha do tempo, filtre por responsável e por dia. Tarefa sem responsável fica visível para todas as pessoas da equipe.',
     target: '/tarefas', help: 'tarefas',
   },
   {
@@ -113,7 +113,7 @@ export const HELP_AREAS: HelpArea[] = [
     id: 'tarefas', title: 'Tarefas, prazos e Agenda', href: '/tarefas',
     does: [
       'Calcula o prazo limite e o prazo interno em dias úteis, considerando os feriados cadastrados.',
-      'Permite vários responsáveis por tarefa, quadro por coluna, lista e calendário.',
+      'Permite vários responsáveis por tarefa, quadro por coluna, lista, calendário e linha do tempo (barras da abertura da tarefa até o prazo, por responsável ou por coluna).',
       'Mostra a Agenda (audiências, prazos limite e internos, acompanhamentos) com filtros; o padrão é “Hoje”.',
       'Envia por e-mail o resumo diário de prazos (cada pessoa pode desligar em Minha conta).',
     ],

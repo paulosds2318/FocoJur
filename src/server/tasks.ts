@@ -83,7 +83,7 @@ export async function listTasks(f: TaskFilters) {
   return db
     .select({
       id: task.id, title: task.title, status: task.status, dueDate: task.dueDate, internalDueDate: task.internalDueDate, dueTime: task.dueTime,
-      ownerId: task.ownerId, reviewerId: task.reviewerId, caseId: task.caseId, origin: task.origin, bucketId: task.bucketId,
+      ownerId: task.ownerId, reviewerId: task.reviewerId, caseId: task.caseId, origin: task.origin, bucketId: task.bucketId, createdAt: task.createdAt,
       caseNumber: cases.number, portfolio: cases.portfolio,
       typeLabel: lookup.label,
       assignees: sql<{ id: string; name: string }[]>`(select coalesce(json_agg(json_build_object('id', u.id, 'name', u.name) order by ta.created_at, u.name), '[]'::json) from task_assignee ta join "user" u on u.id = ta.user_id where ta.task_id = "task"."id")`,

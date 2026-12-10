@@ -290,3 +290,5 @@ Nomes como estão no Planner. Só estão as tarefas cujo progresso deve mudar; a
 - **Lista de termos do DJEN:** segue em andamento (tarefa "Validar a lista de termos monitorados do DJEN").
 - **Modelo reserva da IA:** não haverá por enquanto. A tarefa "Camada OpenRouter" pode ir a 100% sem ele.
 - **Limite de IA a 100%:** **alerta e suspende**. A tarefa "Decidir o que fazer ao atingir 100% do limite de IA" fica 100%; a suspensão passou a ser o padrão no código (`AI_SUSPEND_AT_LIMIT`, só desliga com `false`).
+
+- **Linha do tempo do Planner** (tarefa opcional): feita em 10/12/2026 como quinta visão da tela de Tarefas (`?layout=timeline`, opção A: barra da abertura da tarefa até o prazo limite, sem campo novo no banco; por responsável ou por coluna; 2 ou 6 semanas; marca do prazo interno e de hoje). Tarefa vai a 100%.

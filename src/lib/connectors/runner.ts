@@ -83,7 +83,8 @@ export async function runConnector(c: Connector, opts: { fetchFn?: typeof fetch;
         }
       }
     }
-    if (opts.enrich !== false) for (const id of newMovements) await enrichMovementWithAI(id).catch(() => undefined);
+    // AI_AUTO_ENRICH=false desliga a IA automática (o robô para de gastar); ela segue disponível no botão da publicação
+    if (opts.enrich !== false && process.env.AI_AUTO_ENRICH !== 'false') for (const id of newMovements) await enrichMovementWithAI(id).catch(() => undefined);
     // lote que falhou não perde o que deu certo: a execução fica "parcial" e o motivo é registrado
     const warnings = errors ?? [];
     await db.update(connectorRun).set({

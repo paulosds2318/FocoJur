@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ActionForm } from '@/components/action-form';
 import { BatchBar } from '@/components/batch-bar';
 import { Pager } from '@/components/pager';
 import { SelectAll } from '@/components/select-all';
@@ -11,7 +12,7 @@ import { ownersForReview } from '@/server/inbox';
 import { getLookups } from '@/server/lookups';
 import { describeUpdate } from '@/lib/update-detail';
 import { DISCARD_REASONS, listCaseMovements, localHolidayWarnings, openTasksForAlert } from '@/server/movements';
-import { batchAction } from '../triagem/actions';
+import { batchAction, generateAiAction } from '../triagem/actions';
 import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../triagem/suggestion';
 
 type SP = Record<string, string | string[] | undefined>;
@@ -219,7 +220,14 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
                 </div>
               )}
               <div className="flex flex-col gap-1">
-                <div className="text-xs font-extrabold text-ai">Resumo da IA</div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-ai">Resumo da IA</div>
+                  {canWrite && sel.status === 'pending' && (
+                    <ActionForm action={generateAiAction} submitLabel={sel.aiSummary ? 'Gerar de novo com a IA' : 'Gerar resumo e prazo com a IA'} variant="btn-secondary" pendingLabel="Consultando a IA…" className="flex">
+                      <input type="hidden" name="movementId" value={sel.id} />
+                    </ActionForm>
+                  )}
+                </div>
                 <div className="text-sm leading-normal">{sel.aiSummary ?? <span className="text-text-muted">Sem resumo (IA não configurada ou ainda não processado).</span>}</div>
               </div>
               <div className="flex flex-col gap-1">

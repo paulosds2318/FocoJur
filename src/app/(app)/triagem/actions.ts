@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import type { ActionState } from '@/components/action-form';
 import { requireRole } from '@/lib/auth/session';
-import { applyMovementToTask, createTaskFromMovement, decideSuggestion, discardMovements, linkMovement } from '@/server/movements';
+import { audit } from '@/lib/audit';
+import { applyMovementToTask, enrichMovementWithAI, createTaskFromMovement, decideSuggestion, discardMovements, linkMovement } from '@/server/movements';
 
 const refresh = () => { revalidatePath('/publicacoes'); revalidatePath('/triagem'); revalidatePath('/inicio'); };
 const ids = (fd: FormData) => fd.getAll('ids').map(String).filter(Boolean);
@@ -15,6 +16,17 @@ export async function linkAction(_: ActionState, fd: FormData): Promise<ActionSt
   if (!res.ok) return { error: res.error };
   refresh();
   return { message: 'Vinculado ao processo.' };
+}
+
+/** Pede à IA o resumo e a sugestão de prazo de uma publicação (a IA automática dos robôs pode estar desligada). Nada vira tarefa sem decisão. */
+export async function generateAiAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  const s = await requireRole('admin', 'lawyer');
+  const movementId = String(fd.get('movementId'));
+  const res = await enrichMovementWithAI(movementId, undefined, { userId: s.user.id, replace: true });
+  if (!res.ok) return { error: 'error' in res ? res.error : 'A IA não conseguiu processar esta publicação.' };
+  await audit({ actorId: s.user.id, entity: 'movement', entityId: movementId, action: 'ai_regenerate', diff: { summary: res.summary, suggestion: res.suggestion } });
+  refresh();
+  return { message: res.suggestion ? 'Resumo e sugestão de prazo prontos.' : res.summary ? 'Resumo pronto; a IA não encontrou prazo no texto.' : 'A IA não respondeu. Tente de novo.' };
 }
 
 /** Confirmar prazo (RF-04) e Ajustar: nada vira tarefa sem esse clique. */

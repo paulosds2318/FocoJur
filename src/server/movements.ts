@@ -119,10 +119,10 @@ export function buildDeadlinePrompt(text: string, types: { label: string; descri
  * Resumo e sugestão de prazo por IA (nunca cria tarefa sozinho — regra 1).
  * Retorna sem erro se a IA não estiver configurada: a movimentação segue para triagem sem resumo.
  */
-export async function enrichMovementWithAI(movementId: string, fetchFn?: typeof fetch) {
+export async function enrichMovementWithAI(movementId: string, fetchFn?: typeof fetch, opts: { userId?: string; replace?: boolean } = {}) {
   const [m] = await db.select().from(movement).where(eq(movement.id, movementId));
   if (!m?.rawText) return { ok: false as const, error: 'Movimentação sem texto.' };
-  const ctx = { caseId: m.caseId, fetchFn };
+  const ctx = { caseId: m.caseId, fetchFn, userId: opts.userId };
   const text = `${m.title ?? ''}\n${m.rawText}`.slice(0, 12_000);
   const sum = await runAiTask('movement_summary', text, ctx);
   if (sum.ok) await db.update(movement).set({ aiSummary: sum.output.summary }).where(eq(movement.id, movementId));
@@ -130,6 +130,8 @@ export async function enrichMovementWithAI(movementId: string, fetchFn?: typeof 
   const sug = await runAiTask('deadline_suggestion', buildDeadlinePrompt(text, types), ctx);
   if (!sug.ok || !sug.output.hasDeadline || !sug.output.actType) return { ok: sum.ok, summary: sum.ok, suggestion: false };
   const o = sug.output;
+  // pedido manual de novo: troca a sugestão anterior que ninguém decidiu (a já decidida fica no histórico)
+  if (opts.replace) await db.delete(deadlineSuggestion).where(and(eq(deadlineSuggestion.movementId, movementId), isNull(deadlineSuggestion.decision)));
   const start = o.startDate && /^\d{4}-\d{2}-\d{2}$/.test(o.startDate) ? o.startDate : m.occurredAt.toISOString().slice(0, 10);
   const [c] = m.caseId ? await db.select({ state: cases.state, city: cases.city, court: cases.court }).from(cases).where(eq(cases.id, m.caseId)) : [];
   const dueDate = o.days && o.dayCount ? await computeDueDate(start, o.days, o.dayCount, c) : o.hearing?.date ?? o.dueDate ?? null;

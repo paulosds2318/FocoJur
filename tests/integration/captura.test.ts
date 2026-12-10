@@ -148,6 +148,27 @@ describe('captura e monitoramento', () => {
     expect((await decideSuggestion(adminId, s.id, 'accepted')).ok).toBe(false); // não decide duas vezes
   });
 
+  it('pedir a IA de novo numa publicação troca a sugestão sem decisão e mantém a já decidida', async () => {
+    const { movement, deadlineSuggestion } = await import('@/db/schema/movement');
+    const { enrichMovementWithAI } = await import('@/server/movements');
+    const [m] = await db.select().from(movement).where(eq(movement.externalId, 'djen:t-1'));
+    const rodar = () => {
+      let n = 0;
+      const fetchFn = (async () =>
+        ++n === 1
+          ? aiReply({ summary: 'Resumo novo.' })
+          : aiReply({ hasDeadline: true, actType: 'Contestação', days: 15, dayCount: 'business', startDate: '2026-11-13', dueDate: null, legalBasis: 'CPC, art. 335', confidence: 0.9 })) as unknown as typeof fetch;
+      return enrichMovementWithAI(m.id, fetchFn, { userId: adminId, replace: true });
+    };
+    expect((await rodar()).ok).toBe(true);
+    expect((await rodar()).ok).toBe(true); // duas vezes: não acumula sugestões abertas
+    const all = await db.select().from(deadlineSuggestion).where(eq(deadlineSuggestion.movementId, m.id));
+    expect(all.filter((x) => x.decision === null)).toHaveLength(1);
+    expect(all.filter((x) => x.decision === 'accepted')).toHaveLength(1); // a decisão anterior continua no histórico
+    const [after] = await db.select().from(movement).where(eq(movement.id, m.id));
+    expect(after.aiSummary).toBe('Resumo novo.');
+  });
+
   it('caixa de entrada: duplicado pelo número, confirmação cria o processo e a importação em lote relata linhas', async () => {
     const { addInboxItem, confirmInboxItem, importProjurisFile } = await import('@/server/inbox');
     const dup = await addInboxItem({ source: 'manual', caseNumber: fmt(1) }); // já cadastrado

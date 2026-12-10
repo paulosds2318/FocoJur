@@ -23,6 +23,7 @@ export type Parsed = Partial<{
   portfolio: 'civil' | 'labor' | 'procon'; system: string; state: string; city: string; court: string; plaintiff: string;
   claimValue: number; details: string; costCenter: string; contracts: string[]; subject: string; claim: string;
   prognosis: string; distributedAt: string; obtainedBy: string; nameVariation: string;
+  jobRole: string; dismissalType: string; admissionMonth: string; dismissalMonth: string;
 }>;
 
 /** Procura o número (normalizado) entre processos cadastrados e outros itens ainda abertos na caixa. */
@@ -167,7 +168,7 @@ export async function confirmInboxItem(actorId: string, itemId: string, raw: Rec
   const item = await getInboxItem(itemId);
   if (!item || item.status === 'confirmed' || item.status === 'discarded') return { ok: false as const, error: 'Item já tratado.' };
   // campos que o painel de revisão não mostra entram vazios (o schema exige a chave)
-  const blank = Object.fromEntries(['systemId', 'courtTypeId', 'state', 'city', 'court', 'ownerId', 'receivedAt', 'citedAt', 'costCenter', 'details', 'plaintiff', 'subjectId', 'claimId', 'riskTotal', 'riskMaterial', 'riskMoral', 'claimValue', 'contractCode'].map((k) => [k, '']));
+  const blank = Object.fromEntries(['systemId', 'courtTypeId', 'state', 'city', 'court', 'ownerId', 'receivedAt', 'citedAt', 'costCenter', 'details', 'plaintiff', 'subjectId', 'claimId', 'riskTotal', 'riskMaterial', 'riskMoral', 'claimValue', 'contractCode', 'jobRoleId', 'dismissalTypeId', 'admissionMonth', 'dismissalMonth'].map((k) => [k, '']));
   const parsed = caseFormSchema.safeParse(await withRiskFormula({ ...blank, prognosis: '', portfolio: 'civil', ...raw, number: item.caseNumber ?? raw.number }));
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0].message, field: String(parsed.error.issues[0].path[0]) };
   const res = await createCase(actorId, parsed.data);
@@ -200,6 +201,7 @@ function recordToParsed(r: CaseRecord): Parsed {
     portfolio: r.portfolio, system: r.system ?? undefined, state: r.state ?? undefined, city: r.city ?? undefined, court: r.court ?? undefined,
     plaintiff: r.plaintiff ?? undefined, claimValue: r.claimValue ?? undefined, details: r.details ?? undefined, costCenter: r.costCenter ?? undefined,
     contracts: r.contracts, subject: r.subject ?? undefined, claim: r.claim ?? undefined, distributedAt: r.receivedAt ?? undefined,
+    jobRole: r.jobRole ?? undefined, dismissalType: r.dismissalType ?? undefined, admissionMonth: r.admissionMonth ?? undefined, dismissalMonth: r.dismissalMonth ?? undefined,
   };
 }
 

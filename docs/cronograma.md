@@ -234,8 +234,9 @@ Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ t
 | [1c] ▲ IA nas telas | 95% | exclusão de sugestão recusada, pedir nova, análise em massa; automático desligado (`AI_AUTO_ENRICH`) |
 | [1c] Custos de IA, PTAX e limite mensal | 90% | decisão pendente: o que fazer ao atingir 100% do limite |
 | [1c] Painéis de negócio | 95% | |
-| [1a] Migração da planilha | 75% | ▲ importador lê Cargo, Tipo de desligamento e Loja com sinônimos; falta ensaiar com a planilha real |
+| [1a] Migração da planilha | 80% | ▲ importador lê Cargo, Tipo de desligamento e Loja com sinônimos, ensaiado com planilha fictícia; falta ensaiar com a planilha real |
 | [1a] Migração do Planner | 70% | falta o export real |
+| [1a] ➕ Triagem: levar Cargo e Tipo de desligamento até o processo trabalhista | 100% | importação → Triagem → processo confirmado; teste de ensaio com planilha fictícia (`trabalhista-importacao.test.ts`) |
 | [1a] ➕ Planilha das listas para revisão do Jurídico e roteiro de validação | 100% | `docs/listas-oficiais-para-revisao.xlsx` e `docs/ROTEIRO-VALIDACAO.md`; falta o Jurídico revisar |
 | [1a] ➕ Esteira de publicação (CI com tsc/build/auditoria e deploy após testes) | 90% | deploy da Vercel por `VERCEL_DEPLOY_ENABLED` (exige segredos); AWS segue desligada até `AWS_DEPLOY_ENABLED=true` |
 | [1a] ➕ Revisão de segurança | 85% | `docs/SEGURANCA.md`; LGPD retirada do escopo (uso interno do Jurídico, decisão de 10/12/2026); falta repetir a revisão na AWS real e testar a restauração do backup |
@@ -253,3 +254,39 @@ Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ t
 | [1b][1c] Homologações e contingências restantes | 0–40% | |
 
 **Pendências externas:** conta AWS, domínio e DNS (e-mail), planilha e export do Planner reais, resposta da Projuris, decisão do Jurídico sobre portais, escolha do modelo reserva da IA e da regra de 100% do limite.
+
+### Lista do Planner conferida em 10/12/2026 (alterações a fazer no Planner)
+
+Nomes como estão no Planner. Só estão as tarefas cujo progresso deve mudar; as demais ficam como estão.
+
+| Tarefa (nome no Planner) | De | Para | Motivo |
+|---|---|---|---|
+| Atualizar PRD e cronograma: conectores só DJEN e Projuris, demais por robô | 0% | 100% | PRD v1.4 (03/12) e Revisões 4 e 5 do cronograma |
+| Deduplicação entre fontes: o mesmo andamento do portal, do DJEN e do Projuris | 0% | 100% | feita em 03/12: um único alerta, com "Também recebido por" |
+| Planilha das listas para o Jurídico revisar e roteiro de validação | 50% | 90% | `docs/listas-oficiais-para-revisao.xlsx` e `docs/ROTEIRO-VALIDACAO.md`; falta o Jurídico revisar |
+| Campos que faltam da planilha e cadastro de tipos de pedido | 0% | 60% | Cargo, Tipo de desligamento, meses e Loja no importador e na Triagem; pedidos trabalhistas em lista; falta confrontar com a planilha real |
+| Migração da planilha: scripts, normalização e relatório de exceções | 70% | 80% | ensaio com planilha trabalhista fictícia (`trabalhista-importacao.test.ts`) |
+| Esteira de publicação: testes automáticos e deploy sem passo manual | 50% | 90% | CI com tipos, testes, build, auditoria e deploy da Vercel após testes (precisa de `VERCEL_DEPLOY_ENABLED` e segredos); AWS segue desligada |
+| Revisão de segurança e LGPD (inclui o cofre de credenciais do robô) | 50% | 85% | LGPD fora do escopo (uso interno); renomear para "Revisão de segurança (inclui o cofre de credenciais do robô)"; falta repetir na AWS real |
+| Plano de virada e volta atrás (cutover e rollback) | 0% | 80% | `docs/PLANO-VIRADA.md` escrito; falta ensaiar a restauração e a aprovação do Jurídico |
+| Domínio próprio e HTTPS da produção | 0% | 40% | certificado e listener HTTPS no Terraform; falta o domínio e o DNS (TI) |
+| Monitoramento de erros e logs em produção (AWS) | 0% | 40% | grupos de log e alarmes (app, worker, banco, memória, SES) no Terraform; nunca aplicado |
+| E-mail do sistema na AWS (SES, domínio e remetente) | 10% | 30% | identidade, DKIM e alarmes de rejeição/reclamação escritos; falta domínio |
+| Backup e restauração do banco (RDS) | 10% | 30% | backup de 30 dias e proteção contra exclusão no Terraform; falta testar a restauração |
+| Worker agendado na AWS (substitui o agendador do GitHub (cronjobs)) | 10% | 30% | rotinas revisadas: só DJEN e Projuris, Projuris 6h15–20h15 como no agendador atual |
+| Camada OpenRouter: modelo por tarefa, modelo reserva, política de dados e registro de uso | 95% | 98% | `data_collection`/`zdr` conferidos; registro de uso não guarda o texto; falta escolher o modelo reserva |
+| Cofre de credenciais por portal | 0% | 10% | segredos no Secrets Manager já previstos; depende da decisão sobre o robô |
+
+**Dependem de outras pessoas (nada a fazer por enquanto):** aprovar listas e coluna ATIVO, lista completa de status, planilha Contencioso atualizada e importação (planilha), Ambiente AWS (Infraestrutura), robô (execução 4×/dia, cofre, piloto) e integração com o sistema de locação (decisões do Jurídico/time), termos do DJEN, decisão do limite de IA.
+
+**Opcional, ainda não feito:** Linha do tempo do Planner na tela de Tarefas.
+
+
+### Decisões de 10/12/2026 (tarefas a retirar ou fechar no Planner)
+
+- **Sem robô de portais.** Retirar do Planner: "Cofre de credenciais por portal", "Execução agendada do robô (4× ao dia), retentativas e aviso quando um portal falha" e qualquer item de piloto/robô de enriquecimento. Fora também do PRD (seção 9.4, questões 7 e 9). O código do robô (`worker/portal.ts`, `src/lib/portals`) fica desligado.
+- **Revisão de segurança:** sem o cofre do robô, o nome fica "Revisão de segurança" (85%).
+- **Projuris, API oficial:** pergunta retirada; a captura segue pelo login. Retirar "Confirmar com a Projuris a API oficial", se ainda existir no Planner.
+- **Lista de termos do DJEN:** segue em andamento (tarefa "Validar a lista de termos monitorados do DJEN").
+- **Modelo reserva da IA:** não haverá por enquanto. A tarefa "Camada OpenRouter" pode ir a 100% sem ele.
+- **Limite de IA a 100%:** **alerta e suspende**. A tarefa "Decidir o que fazer ao atingir 100% do limite de IA" fica 100%; a suspensão passou a ser o padrão no código (`AI_SUSPEND_AT_LIMIT`, só desliga com `false`).

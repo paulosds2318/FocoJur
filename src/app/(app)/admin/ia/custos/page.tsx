@@ -66,7 +66,7 @@ export default async function CustosPage({ searchParams }: { searchParams: Promi
           <span className="badge b-yel">Alerta em 80% e 100%</span>
         </div>
         <div className="h-3.5 overflow-hidden rounded-[7px] bg-surface-3"><div className="h-full rounded-[7px] bg-primary" style={{ width: `${Math.min(100, b.pct ?? 0)}%` }} /></div>
-        <div className="text-[13px] text-text-muted">R$ {b.spent.toFixed(2)} de {b.limit === null ? '—' : `R$ ${b.limit.toFixed(2)}`} no mês. Ao atingir 100%: {process.env.AI_SUSPEND_AT_LIMIT === 'true' ? 'a IA é suspensa até um admin liberar' : 'só alerta (decisão em aberto no PRD, questão 5)'}.</div>
+        <div className="text-[13px] text-text-muted">R$ {b.spent.toFixed(2)} de {b.limit === null ? '—' : `R$ ${b.limit.toFixed(2)}`} no mês. Ao atingir 100%: {process.env.AI_SUSPEND_AT_LIMIT !== 'false' ? 'avisa por e-mail e a IA é suspensa até um admin aumentar o limite do mês' : 'só avisa'}.</div>
         <ActionForm action={budgetAction} submitLabel="Salvar limite" variant="btn-secondary" className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1"><span className="label">Limite do mês (R$)</span><input className="input w-48" name="limit" inputMode="decimal" defaultValue={b.limit ?? ''} placeholder="500,00" /></label>
         </ActionForm>

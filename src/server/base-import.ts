@@ -175,6 +175,7 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
           portfolio: r.portfolio, system: r.system ?? undefined, state: r.state ?? undefined, city: r.city ?? undefined, court: r.court ?? undefined,
           plaintiff: r.plaintiff ?? undefined, claimValue: r.claimValue ?? undefined, details: r.details ?? undefined, costCenter: asStore(r.costCenter) ?? undefined,
           contracts: r.contracts.length ? r.contracts : undefined, subject: r.subject ?? undefined, claim: r.claim ?? undefined, prognosis: r.prognosis ?? undefined,
+          jobRole: r.jobRole ?? undefined, dismissalType: r.dismissalType ?? undefined, admissionMonth: r.admissionMonth ?? undefined, dismissalMonth: r.dismissalMonth ?? undefined,
           obtainedBy: 'Importado da planilha de processos ativos',
         },
       });

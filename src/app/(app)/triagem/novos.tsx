@@ -25,7 +25,7 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
   itemId: string; page: number; canWrite: boolean; userId: string; href: (o: { item?: string; np?: string }) => string;
 }) {
   const [data, lk, owners, selRaw] = await Promise.all([
-    listInbox('all', { page }), getLookups(['system', 'subject', 'claim', 'court_type', 'task_type', 'store']), ownersForReview(), itemId ? getInboxItem(itemId) : null,
+    listInbox('all', { page }), getLookups(['system', 'subject', 'claim', 'court_type', 'task_type', 'store', 'job_role', 'dismissal_type']), ownersForReview(), itemId ? getInboxItem(itemId) : null,
   ]);
   const sel = selRaw && OPEN.includes(selRaw.status) ? selRaw : null;
   const today = todayInSaoPaulo();
@@ -151,6 +151,10 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                     <select className="input" name="ownerId" defaultValue={userId}><option value="">—</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
                   <label className="flex flex-col gap-1"><span className="label">Contrato</span><input className="input" name="contractCode" defaultValue={p.contracts?.[0] ?? ''} placeholder="POA004871-26" /></label>
                   <label className="flex flex-col gap-1"><span className="label">Loja</span><StoreSelect name="costCenter" stores={lk.store} defaultValue={p.costCenter} /></label>
+                  <SelectHint name="jobRoleId" label="Função (só trabalhista)" options={lk.job_role} defaultValue={byLabel(lk.job_role, p.jobRole)} />
+                  <SelectHint name="dismissalTypeId" label="Tipo de desligamento (só trabalhista)" options={lk.dismissal_type} defaultValue={byLabel(lk.dismissal_type, p.dismissalType)} />
+                  <input type="hidden" name="admissionMonth" value={p.admissionMonth ?? ''} />
+                  <input type="hidden" name="dismissalMonth" value={p.dismissalMonth ?? ''} />
                   <fieldset className="col-span-2 grid grid-cols-2 gap-3 rounded-control bg-bg p-3">
                     <legend className="label px-1">Já criar uma tarefa com prazo (opcional)</legend>
                     <label className="col-span-2 flex flex-col gap-1"><span className="label">Título</span><input className="input" name="taskTitle" placeholder="Ex.: Contestação" /></label>

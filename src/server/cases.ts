@@ -45,6 +45,10 @@ export const caseFormSchema = z
     riskMoral: money,
     claimValue: money,
     contractCode: optText,
+    jobRoleId: optId.optional(),
+    dismissalTypeId: optId.optional(),
+    admissionMonth: optText.optional(),
+    dismissalMonth: optText.optional(),
   })
   .superRefine((d, ctx) => {
     const add = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
@@ -187,7 +191,9 @@ export async function createCase(actorId: string, d: CaseForm): Promise<{ ok: tr
       })
       .returning({ id: cases.id });
     if (d.portfolio === 'civil') await tx.insert(caseCivil).values({ caseId: c.id, subjectId: d.subjectId, claimId: d.claimId });
-    if (d.portfolio === 'labor') await tx.insert(caseLabor).values({ caseId: c.id });
+    if (d.portfolio === 'labor') {
+      await tx.insert(caseLabor).values({ caseId: c.id, jobRoleId: d.jobRoleId ?? null, dismissalTypeId: d.dismissalTypeId ?? null, admissionMonth: d.admissionMonth ?? null, dismissalMonth: d.dismissalMonth ?? null });
+    }
     if (d.portfolio === 'procon') await tx.insert(caseProcon).values({ caseId: c.id });
     if (d.plaintiff) await tx.insert(caseParty).values({ caseId: c.id, role: 'plaintiff', name: d.plaintiff });
     await tx.insert(caseParty).values({ caseId: c.id, ...FOCO_PARTY }); // a Foco já vem como ré

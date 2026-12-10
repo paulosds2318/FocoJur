@@ -19,7 +19,7 @@ TypeScript strict · Next.js (App Router, Server Components, Server Actions) · 
 1. **IA nunca decide.** Sugestão só vira dado após ação de uma advogada; texto original sempre visível junto do resumo.
 2. **Prazo calculado pelo sistema** (dias úteis + tabela `holiday`); a IA só identifica ato, dias e forma de contagem.
 3. **Política de dados na IA:** `data_collection = deny` em toda chamada (confirmar nome exato do parâmetro na doc do OpenRouter); mascarar CPF/RG/dados bancários antes de enviar.
-4. **Robô de portais:** só consulta pública; **nunca contornar captcha**; 1 req/5 s por portal, horário comercial, user-agent identificado; nunca sobrescrever dado digitado sem confirmação.
+4. **Robô de portais (DESCARTADO em 10/12/2026: não será feito; a regra vale se um dia voltar):** só consulta pública; **nunca contornar captcha**; 1 req/5 s por portal, horário comercial, user-agent identificado; nunca sobrescrever dado digitado sem confirmação.
 5. Sem cadastro público: contas só pelo admin, senha temporária de 12 caracteres (72 h), troca obrigatória no primeiro acesso.
 6. Número de processo normalizado (só dígitos; máscara CNJ na exibição); contrato `[A-Z]{3}\d{6}-\d{2}` só é "validado" após consulta ao sistema de locação.
 7. Exclusão lógica para processos e lançamentos; só admin exclui.
@@ -105,4 +105,4 @@ M0 Fundação → M1 Cadastro → M2 Tarefas → M3 Financeiro/usuários → M4 
 `src/app` rotas · `src/server` casos de uso · `src/db/schema` um arquivo por domínio · `src/lib/{auth,ai,connectors,portals,jobs,fx,audit}` · `worker/` robô Playwright · `scripts/migracao` planilha e Planner · `docs/` PRD, proposta, cronograma, design.
 
 ## Pontos em aberto que afetam o código
-Ver seção 12 do PRD. Em especial: API do Projuris (define conector ou importação), comportamento ao atingir 100% do limite de IA, uso de Tailwind/shadcn/pg-boss (recomendados, a confirmar).
+Ver seção 12 do PRD. Em especial: API do Projuris (define conector ou importação), uso de Tailwind/shadcn/pg-boss (recomendados, a confirmar).

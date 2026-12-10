@@ -31,7 +31,7 @@ async function record(task: AiTask, model: string, status: 'ok' | 'error' | 'fal
   return row.id;
 }
 
-/** Decisão em aberto (PRD 12, questão 5): por padrão só alerta ao atingir o limite; defina AI_SUSPEND_AT_LIMIT=true para suspender. */
+/** Decisão de 10/12/2026: ao atingir 100% do limite mensal o sistema alerta (80% e 100%) e SUSPENDE a IA; um admin libera aumentando o limite do mês em Custos de IA. AI_SUSPEND_AT_LIMIT=false volta a só alertar. */
 export async function budgetStatus(month = new Date().toISOString().slice(0, 7)) {
   const [b] = await db.select().from(aiBudget).where(eq(aiBudget.month, month));
   const [{ spent }] = await db
@@ -52,9 +52,9 @@ export async function runAiTask<T extends AiTask>(task: T, input: string, ctx: C
   const [cfg] = await db.select().from(aiTaskConfig).where(eq(aiTaskConfig.task, task));
   if (!cfg?.primaryModel) return { ok: false, error: 'Nenhum modelo definido para esta tarefa (Administração, Modelos de IA).' };
 
-  if (process.env.AI_SUSPEND_AT_LIMIT === 'true') {
+  if (process.env.AI_SUSPEND_AT_LIMIT !== 'false') {
     const b = await budgetStatus();
-    if (b.pct !== null && b.pct >= 100) return { ok: false, error: 'Limite mensal de IA atingido: a IA está suspensa até um admin liberar.' };
+    if (b.pct !== null && b.pct >= 100) return { ok: false, error: 'Limite mensal de IA atingido: a IA está suspensa até um admin aumentar o limite do mês (Custos de IA).' };
   }
 
   const masked = maskSensitive(input);

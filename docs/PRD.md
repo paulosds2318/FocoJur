@@ -418,7 +418,7 @@ A decisão sobre a captura fica em **duas telas** (decisão de 23/11/2026, porqu
 | RF-92 | Gráfico de custo por dia | |
 | RF-93 | Câmbio: PTAX do dia (automática) e cotação manual opcional | Cada `ai_call` grava a cotação usada; mudar a cotação não altera o histórico |
 | RF-94 | Tabela por tarefa e modelo: chamadas, tokens de entrada e saída, custo, tempo médio, % de erros, % de aceite | Também por usuária e por processo; exportar CSV |
-| RF-95 | Ao atingir 100% do limite | **Decisão em aberto:** só alertar ou suspender a IA até o admin liberar (seção 12) |
+| RF-95 | Ao atingir 100% do limite | **Decidido em 10/12/2026:** alertar e suspender a IA; o admin libera aumentando o limite do mês |
 | RF-96 | Filtro de período nos custos de IA: Hoje, 7 dias, Mês atual, **Mês e ano** e **Período personalizado** | O período vale para custo, chamadas e tokens do período, gráfico (por dia até 62 dias, por mês acima disso), tabela por tarefa e modelo e para o CSV (mesmo parser e mesmo período). "Custo hoje", projeção e limite mensal continuam do mês atual. Fuso America/Sao_Paulo |
 
 ---
@@ -520,6 +520,8 @@ Script em `scripts/migracao/planilha` (TypeScript ou Python), idempotente, com m
 5. Tarefas sem número de processo viram tarefas gerais. A confirmar com o Jurídico.
 
 ### 9.4 Robô de enriquecimento nos portais (opção C, etapa 1b)
+
+> **Decisão de 10/12/2026: o robô de portais NÃO será feito.** O certificado digital e o 2FA do advogado inviabilizam a entrada automática, e as duas fontes (DJEN e Projuris, esta por login HTTP) cobrem a captura. Esta seção fica só como histórico; o piloto, o cofre de credenciais e a execução 4×/dia saem do escopo. O código existente (`worker/portal.ts`, `src/lib/portals`) fica desligado, sem adaptador liberado.
 
 **Objetivo:** completar os dados de um processo **já conhecido pelo número** (vindo do Projuris, do Domicílio, do DJEN ou de cadastro manual) direto no portal do tribunal, sem digitação, e **buscar atualizações** (andamentos) dos processos monitorados nos portais que o DJEN e o Projuris não cobrem. Não serve para descobrir processos novos; isso continua com o Projuris.
 
@@ -623,16 +625,16 @@ Cada marco termina com testes passando, migração aplicada e demonstração pos
 
 | # | Questão | Dono | Precisa até |
 |---|---|---|---|
-| 1 | Projuris: o contrato inclui API oficial? Enquanto não confirmado, a captura usa a rota interna do site (26/11/2026, ver RF-19); se não houver API, permite exportar os processos capturados em Excel/CSV (e com quais colunas)? | Jurídico | 19/02/2027 |
+| 1 | ~~Projuris: o contrato inclui API oficial?~~ **Retirada em 10/12/2026:** a captura segue pelo login na rota interna do site; não se espera API oficial. | — | — |
 | 1a | Lista de termos monitorados no DJEN (CNPJs do grupo, nomes usados nos diários, OAB das advogadas) | Jurídico | 17/03/2027 |
 | 2 | Significado da coluna ATIVO e regra de status | Jurídico | 03/12/2026 |
 | 3 | Listas oficiais (objeto, pedido, motivo de encerramento) aprovadas | Jurídico | 03/12/2026 |
 | 4 | Mapeamento dos buckets do Planner para tipos de tarefa; destino das tarefas sem processo | Jurídico | 22/01/2027 |
-| 5 | Ao atingir 100% do limite de IA: só alertar ou suspender | DUO | 08/04/2027 |
+| 5 | ~~Ao atingir 100% do limite de IA: só alertar ou suspender~~ **Decidido em 10/12/2026:** alerta e suspende | DUO | — |
 | 6 | Tailwind + shadcn/ui e pg-boss (recomendados nesta versão) | DUO | 23/11/2026 |
-| 7 | ~~Credencial do Domicílio Judicial Eletrônico~~ **Retirada em 03/12/2026** (Domicílio e DataJud fora da produção). Nova questão: lista de portais, credenciais e janela de consulta do robô | Jurídico | A definir |
+| 7 | ~~Credencial do Domicílio Judicial Eletrônico~~ **Retirada em 03/12/2026.** ~~Lista de portais, credenciais e janela do robô~~ **Retirada em 10/12/2026** (sem robô de portais) | — | — |
 | 8 | Forma de consulta ao sistema de locação (API, banco réplica, outro) | Time do sistema de locação | 13/04/2027 |
-| 9 | Termos de uso dos portais do piloto e escolha do tribunal PJe | Jurídico | 31/03/2027 |
+| 9 | ~~Termos de uso dos portais do piloto e escolha do tribunal PJe~~ **Retirada em 10/12/2026** (sem robô de portais) | — | — |
 | 10 | Ligar ou não o plano B de navegação por IA após o piloto | DUO | 12/04/2027 |
 
 ---
@@ -640,7 +642,7 @@ Cada marco termina com testes passando, migração aplicada e demonstração pos
 ### 12.1 Decisões registradas (03/12/2026)
 
 - **Ambientes:** Vercel + Neon é **só teste e validação**; a produção vai para a **AWS** e **começa vazia**, carregada pela importação da planilha (RF-122). Infraestrutura em código (`infra/terraform`) e publicação automática (`.github/workflows`); ver `docs/DEPLOY-AWS.md`.
-- **Conectores:** só DJEN e Projuris. Demais portais pelo robô com login (9.4).
+- **Conectores:** só DJEN e Projuris. Sem robô de portais (decisão de 10/12/2026).
 - **Duplicidade:** um número de processo nunca vira dois registros (RF-117 e `case_number_uq`).
 - **Pendente de decisão:** datas do Gantt da plataforma contra o `docs/cronograma.md`.
 - **Decidido em 03/12/2026 (carteira parada):** 30 dias corridos para todas as carteiras, fora os que aguardam sentença; selo, painel e aviso nos Lembretes (RF-35). O "+5 dias líquidos" da revisão 3 do cronograma fica superado.

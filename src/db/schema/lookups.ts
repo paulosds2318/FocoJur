@@ -24,7 +24,7 @@ export const LOOKUP_LABELS: Record<LookupType, string> = {
   task_bucket: 'Colunas do quadro de tarefas (bucket)',
   lay_judge: 'Juiz leigo',
   labor_claim: 'Pedido trabalhista',
-  store: 'Loja (sugestões do campo Loja)',
+  store: 'Lojas',
 };
 
 const ts = (n: string) => timestamp(n, { withTimezone: true });

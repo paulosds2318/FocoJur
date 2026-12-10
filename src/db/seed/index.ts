@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
 
 /** Cria o admin inicial (SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD). A senha vira temporária: troca no primeiro acesso. */
 async function main() {
@@ -54,6 +54,14 @@ async function main() {
   );
   if (rows.length) await db.insert(lookup).values(rows);
   console.log(`Listas oficiais: ${rows.length} itens novos.`);
+  // descrições dos tipos de desligamento (padrão do RH): só onde ainda está em branco, nunca sobrescreve o que o Jurídico escreveu
+  const { DISMISSAL_DESCRIPTIONS } = await import('./rh-data');
+  let described = 0;
+  for (const [label, description] of Object.entries(DISMISSAL_DESCRIPTIONS)) {
+    const done = await db.update(lookup).set({ description }).where(and(eq(lookup.type, 'dismissal_type'), eq(lookup.label, label), or(isNull(lookup.description), eq(lookup.description, '')))).returning({ id: lookup.id });
+    described += done.length;
+  }
+  console.log(`Tipos de desligamento: ${described} descrições preenchidas.`);
 
   // feriados nacionais (idempotente)
   const { holiday } = await import('../schema/task');

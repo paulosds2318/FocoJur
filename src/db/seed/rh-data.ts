@@ -26,6 +26,40 @@ export const DISMISSAL_TYPES = unique([
   'Término da Cessão/Requisição', 'Extinção do contrato de trabalho intermitente',
 ]);
 
+/** Quando usar cada tipo de desligamento (texto geral da tabela de motivos de desligamento; o Jurídico pode ajustar em Listas oficiais). */
+export const DISMISSAL_DESCRIPTIONS: Record<string, string> = {
+  'Inic.Empregador com justa causa': 'Dispensa por iniciativa da empresa, motivada por falta grave do empregado (art. 482 da CLT). Sem aviso prévio e sem a multa de 40% do FGTS.',
+  'Inic.Empregador sem justa causa': 'Dispensa por iniciativa da empresa, sem falta do empregado. Gera aviso prévio, saldo de salário, férias e 13º proporcionais, multa de 40% do FGTS e seguro-desemprego.',
+  'Inic.Empregado com justa causa': 'Rescisão por iniciativa do empregado, que alega falta grave da empresa (art. 483 da CLT). É a chamada rescisão indireta; se reconhecida, as verbas são as da dispensa sem justa causa.',
+  'Inic.Empregado sem justa causa': 'Pedido de demissão do empregado. Sem multa de 40% do FGTS e sem seguro-desemprego; devidos saldo de salário, férias e 13º proporcionais.',
+  'Transferência sem ônus p/ Cedente': 'Empregado transferido para outra empresa (cessionária) sem custo para a empresa de origem (cedente). Não é dispensa.',
+  'Transferência com ônus p/ Cedente': 'Empregado transferido para outra empresa (cessionária) com custo mantido para a empresa de origem (cedente). Não é dispensa.',
+  'Reforma ou Transf. para Reserva': 'Desligamento por reforma ou passagem para a reserva (situação de militares). Raro em contratos CLT.',
+  'Falecimento': 'Fim do contrato pela morte do empregado. As verbas são pagas aos dependentes ou herdeiros.',
+  'Outros casos': 'Desligamento que não se encaixa em nenhum outro motivo da tabela. Confira a causa real na ficha do processo.',
+  'Aposentadoria invalidez (ac. trab.)': 'Aposentadoria por invalidez decorrente de acidente de trabalho.',
+  'Rescisão determinada pela justica': 'Contrato encerrado por decisão judicial.',
+  'Culpa Recíproca': 'Falta grave de empregado e empresa ao mesmo tempo, reconhecida pela Justiça (art. 484 da CLT). Algumas verbas são devidas pela metade e a multa do FGTS cai para 20%.',
+  'Aposentadoria invalidez (doenca)': 'Aposentadoria por invalidez decorrente de doença, sem relação com o trabalho.',
+  'Aposentadoria especial': 'Aposentadoria concedida pelo INSS a quem trabalhou em atividades que prejudicam a saúde ou a integridade física.',
+  'Falecimento p/ acidente de trabalho': 'Fim do contrato pela morte do empregado em acidente de trabalho.',
+  'Força Maior': 'Encerramento por fato imprevisível, alheio à vontade da empresa, que inviabiliza a atividade (art. 501 da CLT). A multa do FGTS é de 20%.',
+  'Exoneração de Cargo Comissionado': 'Dispensa de quem ocupa cargo em comissão, de livre nomeação e exoneração (uso típico na administração pública).',
+  'Apos. p/ Idade com resc. contrato': 'Aposentadoria por idade em que o contrato de trabalho é encerrado.',
+  'Apos. p/ Idade sem resc. contrato': 'Aposentadoria por idade em que o empregado continua trabalhando; o contrato não é encerrado.',
+  'Mudanca de Regime Trabalhista': 'Troca de regime de contratação (por exemplo, de CLT para estatutário). O contrato anterior é encerrado.',
+  'Rescisão Indireta': 'O empregado encerra o contrato por falta grave da empresa (art. 483 da CLT), em geral reconhecida pela Justiça. As verbas são as da dispensa sem justa causa.',
+  'Aposentadoria invalidez (outros)': 'Aposentadoria por invalidez por causa diferente de acidente de trabalho ou doença comum.',
+  'Falecimento p/ doenca profissional': 'Fim do contrato pela morte do empregado por doença profissional.',
+  'Apos. Tempo Serv. c/ Resc. Contrato': 'Aposentadoria por tempo de serviço ou contribuição em que o contrato de trabalho é encerrado.',
+  'Apos.tempo servico sem resc.contrato': 'Aposentadoria por tempo de serviço ou contribuição em que o empregado continua trabalhando; o contrato não é encerrado.',
+  'Término de contrato de trabalho': 'Fim natural de contrato por prazo determinado (experiência, temporário) no vencimento.',
+  'Aposentadoria Compulsória': 'Aposentadoria obrigatória ao atingir a idade-limite (uso típico no serviço público).',
+  'Comum acordo': 'Rescisão por acordo entre empresa e empregado (art. 484-A da CLT): metade do aviso prévio, multa de 20% do FGTS, saque de até 80% do FGTS e sem seguro-desemprego.',
+  'Término da Cessão/Requisição': 'Fim da cessão do empregado a outra entidade, ou da requisição.',
+  'Extinção do contrato de trabalho intermitente': 'Encerramento do contrato de trabalho intermitente (art. 452-A da CLT).',
+};
+
 /** Lojas do RH (código de unidade entre parênteses, como nos CNPJs do grupo). */
 export const STORES = unique([
   'Rio de Janeiro (GIG10)', 'Maceió (MCZ10)', 'Vitória (VIX10)', 'Santos Dumont (SDU10)', 'Campinas (VCP10)', 'Recife (REC20)',

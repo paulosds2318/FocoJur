@@ -28,7 +28,12 @@ export const JOBS: Record<string, () => Promise<unknown>> = {
   digest: async () => `${await (await import('@/server/digest')).sendDailyDeadlineDigest()} e-mail(s)`,
   ptax: async () => `PTAX ${await (await import('@/lib/fx/ptax')).syncPtax()}`,
   'model-catalog': async () => `${await (await import('@/server/ai-admin')).syncModelCatalog()} modelos`,
-  'budget-check': async () => (await import('@/server/ai-admin')).checkBudgetAlerts(),
+  // a cada 15 min, direto pelo cron-job.org: confere o limite de IA e se o DJEN parou de rodar (cada parte falha sem derrubar a outra)
+  'budget-check': async () => {
+    const saude = await (await import('@/server/connector-watch')).checkConnectorHealth().catch((e) => `vigia do DJEN falhou: ${e instanceof Error ? e.message : e}`);
+    await (await import('@/server/ai-admin')).checkBudgetAlerts();
+    return saude;
+  },
   datajud: () => runConnectorJob('datajud'),
   domicilio: () => runConnectorJob('domicilio'),
   projuris: () => runConnectorJob('projuris'),

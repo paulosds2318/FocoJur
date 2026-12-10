@@ -1,9 +1,8 @@
 import { and, desc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { user } from '@/db/schema';
 import { cases } from '@/db/schema/case';
 import { connectorRun, inboxItem, monitoredTerm, nameDecision } from '@/db/schema/inbox';
-import { sendMail } from '@/lib/mail';
+import { alertIfRepeatedFailures } from '@/server/connector-watch';
 import { addInboxItem } from '@/server/inbox';
 import { getDjenIntervalHours } from '@/server/settings';
 import { autoRegisterEnabled, hasPartDoubt, registerOngoingCase } from '@/server/auto-register';
@@ -17,7 +16,6 @@ import type { Connector, ConnectorContext } from './types';
 
 export const CONNECTORS = { djen, datajud, domicilio, projuris } as const;
 const ORPHAN_AFTER_MS = 2 * 60 * 60 * 1000; // conector que ficou "em execução" além disto foi cortado
-const MAX_FAILURES = 3;
 
 /**
  * Executa um conector: grava `connector_run`, cria itens na caixa de entrada e movimentações (sem duplicar),
@@ -91,6 +89,7 @@ export async function runConnector(c: Connector, opts: { fetchFn?: typeof fetch;
       status: warnings.length ? 'partial' : 'ok', finishedAt: new Date(), cursor: partial ? null : nextCursor, itemsFound: items.length, itemsNew: created,
       error: warnings.length ? warnings.join('; ').slice(0, 1000) : null,
     }).where(eq(connectorRun.id, run.id));
+    if (warnings.length) await alertIfRepeatedFailures(c.name, warnings.join('; ')).catch(() => undefined); // parcial seguido também avisa
     return { status: 'ok' as const, found: items.length, created, warnings };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -105,15 +104,4 @@ async function removeUnlinkedIfInbox(c: Connector, movementId: string, handled: 
   if (!c.toInbox || handled) return;
   const { movement } = await import('@/db/schema/movement');
   await db.delete(movement).where(eq(movement.id, movementId));
-}
-
-async function alertIfRepeatedFailures(name: string, error: string) {
-  const recent = await db.select({ status: connectorRun.status }).from(connectorRun).where(eq(connectorRun.connector, name)).orderBy(desc(connectorRun.startedAt)).limit(MAX_FAILURES);
-  if (recent.length === MAX_FAILURES && recent.every((r) => r.status === 'error')) {
-    const admins = await db.select({ email: user.email }).from(user).where(eq(user.role, 'admin'));
-    if (admins.length) {
-      // o aviso nunca pode derrubar a rodada nem esconder o erro verdadeiro (e-mail não configurado, servidor fora do ar)
-      await sendMail(admins.map((a) => a.email), `FocoJur: o conector ${name} falhou ${MAX_FAILURES} vezes seguidas`, `<p>Último erro: ${error.slice(0, 300).replace(/</g, '&lt;')}</p>`).catch((e) => console.error('[runner] não consegui enviar o aviso de falhas seguidas:', e instanceof Error ? e.message : e));
-    }
-  }
 }

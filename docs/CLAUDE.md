@@ -96,6 +96,7 @@ Quem dispara é o **cron-job.org** (gratuito, fuso de Brasília), não o `schedu
 - **Digest de prazos** (7h, seg-sex): **não agendado** enquanto o e-mail (SMTP) não for usado; sem SMTP a rota responde 500.
 - **DataJud e Domicílio:** não agendados (não estão sendo usados); seguem disponíveis para disparo manual no workflow.
 - Execuções `running` com mais de 2 h são fechadas como órfãs no início da rodada seguinte.
+- **Alarmes de conector** (`src/server/connector-watch.ts`, 10/12/2026): e-mail aos admins quando as 3 últimas execuções de um conector foram erro **ou parcial**, e quando o **DJEN não roda** há mais de `2 × intervalo + 1 h` (a vigia roda a cada 15 min dentro do `budget-check`, chamado direto pelo cron-job.org). No máximo um aviso por conector e tipo a cada 24 h. Exige SMTP configurado: `docs/EMAIL-SMTP.md`.
 - O token do GitHub do cron-job.org vence em 09/12/2027.
 
 ## Marcos (detalhe em `docs/ROADMAP.md`)

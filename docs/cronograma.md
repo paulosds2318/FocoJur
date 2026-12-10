@@ -247,7 +247,7 @@ Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ t
 | [1a] ➕ Capacitação do Jurídico | 0% | |
 | [1a] ➕ Linha do tempo do Planner (opcional) | 100% | feita em 10/12/2026 e no ar: quinta visão de Tarefas, barra com prazo limite em destaque, por responsável ou coluna, 2 ou 6 semanas, tema escuro e celular conferidos |
 | [1b] ➕ Integração com o sistema de locação | 0% | depende do time responsável |
-| [1b] Rotinas agendadas e monitoramento | 85% | agendador externo (cron-job.org) em teste; worker na AWS |
+| [1b] Rotinas agendadas e monitoramento | 90% | ▲ alarmes de conector (falha ou parcial 3 vezes seguidas; DJEN parado), no máximo 1 aviso por dia, com testes; falta configurar o e-mail (SMTP/SES, adiado) e rodar o worker na AWS |
 | [1b][1c] Homologações e contingências restantes | 0–40% | |
 
 **Pendências externas:** conta AWS, domínio e DNS (e-mail), planilha e export do Planner reais e validação da lista de termos do DJEN pelo Jurídico. Fora do escopo desde 10/12/2026: robô de portais, API oficial do Projuris, modelo reserva da IA e LGPD.
@@ -292,6 +292,8 @@ A lista do Planner foi conferida com esta revisão e está igual. Nomes que pass
 | Atualizar PRD e cronograma: conectores só DJEN e Projuris, demais por robô | … conectores só DJEN e Projuris |
 | Ambiente AWS entregue pela Infraestrutura (… serviço do robô) | … (aplicação, banco, arquivos) |
 | Deploy na AWS (aplicação, banco, arquivos, serviço do robô) | … (aplicação, banco, arquivos) |
+
+Atualização de 10/12/2026 (à noite): "Rotinas agendadas e monitoramento" de 85% para 90%.
 
 Retiradas do Planner: "Cofre de credenciais por portal" e "Execução agendada do robô (4× ao dia)…". Única tarefa sem porcentagem fechada: "Validar a lista de termos monitorados do DJEN", em andamento com o Jurídico.
 

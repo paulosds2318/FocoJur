@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { INBOX_PF, INBOX_SIT, INBOX_SRC, InboxItemInfo } from '@/components/inbox-item-info';
 import { AssigneePicker } from '@/components/assignee-picker';
+import { BatchAiBar } from '@/components/batch-ai-bar';
 import { Pager } from '@/components/pager';
+import { SelectAll } from '@/components/select-all';
+import { AI_BATCH_MAX } from '@/server/inbox-ai';
 import { StoreSelect } from '@/components/store-select';
 import { SelectHint } from '@/components/select-hint';
 import { formatCaseNumber } from '@/lib/case-number';
@@ -12,7 +15,7 @@ import { getInboxItem, listInbox, ownersForReview, type Parsed } from '@/server/
 import type { ParsedWithAi } from '@/server/inbox-ai';
 import { getLookups } from '@/server/lookups';
 import { djenLookupAction } from '../portal-actions';
-import { confirmAction, decideSuggestionsAction, deleteSuggestionAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction } from '../caixa-entrada/actions';
+import { confirmAction, decideSuggestionsAction, deleteSuggestionAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction, suggestBatchAction } from '../caixa-entrada/actions';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 
 const OPEN = ['new', 'in_review', 'possible_duplicate'];
@@ -53,13 +56,15 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
       {data.total > 0 && (
         <div className="flex flex-wrap items-start gap-5">
           <div className="card min-w-0 flex-[3_1_520px] p-2 pb-0">
+            {canWrite && data.rows.length > 1 && <div className="px-3 pb-2 pt-1"><SelectAll name="ids" form="ia-lote" label="Marcar todos desta página (para analisar em massa com a IA)" /></div>}
             <div className="overflow-x-auto"><table className="tbl">
-              <thead><tr><th>Recebido</th><th>Fonte</th><th>Processo</th><th>Carteira</th><th>Situação</th><th>Acompanhar</th></tr></thead>
+              <thead><tr>{canWrite && <th className="w-8"><span className="sr-only">Marcar</span></th>}<th>Recebido</th><th>Fonte</th><th>Processo</th><th>Carteira</th><th>Situação</th><th>Acompanhar</th></tr></thead>
               <tbody>
                 {data.rows.map((i) => {
                   const ip = (i.parsed ?? {}) as Parsed;
                   return (
                     <tr key={i.id} className={sel?.id === i.id ? 'bg-selected' : ''}>
+                      {canWrite && <td><input type="checkbox" name="ids" value={i.id} form="ia-lote" className="size-[18px] accent-primary" aria-label={`Marcar ${formatCaseNumber(i.caseNumber ?? '')}`} /></td>}
                       <td className="whitespace-nowrap">{dateTimeBr(i.capturedAt)}</td>
                       <td><span className={`badge ${INBOX_SRC[i.source].cls}`}>{INBOX_SRC[i.source].label}</span></td>
                       <td><Link className="font-extrabold" href={href({ item: i.id })}>{formatCaseNumber(i.caseNumber ?? '')}</Link><div className="text-xs text-text-muted">{ip.plaintiff ? `${ip.plaintiff} x Foco` : '—'}</div></td>
@@ -72,6 +77,7 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
               </tbody>
             </table></div>
             <Pager page={data.page} size={data.pageSize} total={data.total} href={(n) => href({ np: String(n) })} label="processos novos" />
+            {canWrite && <BatchAiBar name="ids" form="ia-lote" action={suggestBatchAction} max={AI_BATCH_MAX} />}
           </div>
 
           {sel && (
@@ -86,9 +92,12 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                     <form action={deleteSuggestionAction}><input type="hidden" name="itemId" value={sel.id} /><button className="btn-ghost" type="submit">Excluir sugestão</button></form>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="true" /><button className="btn-secondary" type="submit">Aceitar sugestões</button></form>
                     <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="false" /><button className="btn-ghost" type="submit">Recusar</button></form>
+                    <ActionForm action={suggestAction} submitLabel="Refazer análise" variant="btn-ghost" pendingLabel="Consultando a IA…" className="flex">
+                      <input type="hidden" name="itemId" value={sel.id} />
+                    </ActionForm>
                   </div>
                 ))}
               >

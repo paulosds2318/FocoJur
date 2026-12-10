@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionState } from '@/components/action-form';
 import { requireRole } from '@/lib/auth/session';
-import { decideSuggestions, deleteRejectedSuggestions, suggestForItem } from '@/server/inbox-ai';
+import { AI_BATCH_MAX, decideSuggestions, deleteRejectedSuggestions, suggestBatch, suggestForItem } from '@/server/inbox-ai';
 import { computeDueDate } from '@/server/movements';
 import { todayInSaoPaulo } from '@/lib/deadlines';
 import { createTask } from '@/server/tasks';
@@ -95,6 +95,23 @@ export async function suggestAction(_: ActionState, formData: FormData): Promise
   revalidatePath('/caixa-entrada');
   revalidatePath('/triagem');
   return { message: 'Sugestões prontas.' };
+}
+
+/** Análise em massa: sugestões da IA para os processos marcados na Triagem (até 20 por vez). */
+export async function suggestBatchAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const s = await requireRole('admin', 'lawyer');
+  const ids = formData.getAll('ids').map(String).filter(Boolean);
+  if (ids.length < 2) return { error: 'Marque pelo menos dois processos.' };
+  const r = await suggestBatch(s.user.id, ids);
+  revalidatePath('/caixa-entrada');
+  revalidatePath('/triagem');
+  const parts = [`${r.done} analisado${r.done === 1 ? '' : 's'}`];
+  if (r.skipped) parts.push(`${r.skipped} já tinha${r.skipped === 1 ? '' : 'm'} sugestão`);
+  if (r.noText) parts.push(`${r.noText} sem texto suficiente`);
+  if (r.failed) parts.push(`${r.failed} com falha da IA`);
+  if (r.notSent) parts.push(`${r.notSent} ficaram de fora (limite de ${AI_BATCH_MAX} por vez; refaça com os que sobraram)`);
+  if (r.done === 0 && r.failed > 0) return { error: `Nenhum analisado: ${parts.join(', ')}.` };
+  return { message: `${parts.join(', ')}. Abra cada processo para aceitar ou recusar.` };
 }
 
 /** Exclui do item uma sugestão da IA já recusada. */

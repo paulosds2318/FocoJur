@@ -2,6 +2,9 @@ import { requireUser } from '@/lib/auth/session';
 import { parsePage } from '@/lib/pagination';
 import { NovosProcessos } from './novos';
 
+/** A análise em massa da IA (várias chamadas) roda dentro desta página: precisa dos 300 s da Vercel. */
+export const maxDuration = 300;
+
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 

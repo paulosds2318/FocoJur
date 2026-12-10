@@ -169,6 +169,69 @@ describe('captura e monitoramento', () => {
     expect(after.aiSummary).toBe('Resumo novo.');
   });
 
+  it('análise em massa: sugere para vários itens, pula quem já tem sugestão e quem não tem texto, e respeita o limite', async () => {
+    const { addInboxItem, getInboxItem } = await import('@/server/inbox');
+    const { suggestBatch, AI_BATCH_MAX } = await import('@/server/inbox-ai');
+    const mk = async (n: number, details: string) => {
+      const r = await addInboxItem({ source: 'djen_term', caseNumber: fmt(20 + n), externalId: `djen:t-lote-${n}`, parsed: details.length < 20 ? { details } : { plaintiff: `Autor Lote ${n}`, details } });
+      return (r as { id: string }).id;
+    };
+    const texto = 'Autor alega cobrança indevida de avaria após a devolução do veículo alugado, e pede restituição.';
+    const [a, b, c, vazio] = [await mk(1, texto), await mk(2, texto), await mk(3, texto), await mk(4, 'curto')];
+    const fetchFn = (async (_u: string, init: RequestInit) => {
+      const sys = String(JSON.parse(String(init.body)).messages[0].content);
+      return sys.includes('classifica')
+        ? aiReply({ portfolio: 'civil', subjectCode: null, claimCode: null, prognosis: null, rationale: 'Lote.' })
+        : aiReply({ contractCodes: [] });
+    }) as unknown as typeof fetch;
+
+    const r1 = await suggestBatch(adminId, [a, b, vazio], fetchFn);
+    expect(r1).toMatchObject({ done: 2, skipped: 0, noText: 1, failed: 0, notSent: 0 });
+    expect(((await getInboxItem(a))!.parsed as { ai?: unknown }).ai).toBeTruthy();
+
+    const r2 = await suggestBatch(adminId, [a, b, c, a], fetchFn); // repetido conta uma vez; a e b já têm sugestão
+    expect(r2).toMatchObject({ done: 1, skipped: 2, notSent: 0 });
+
+    const muitos = Array.from({ length: AI_BATCH_MAX + 3 }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`);
+    const r3 = await suggestBatch(adminId, muitos, fetchFn);
+    expect(r3.notSent).toBe(3); // só os primeiros AI_BATCH_MAX vão
+  });
+
+  it('análise da IA usa tudo o que o item tem (valor, datas, publicações do DJEN), busca o DJEN quando não há nenhuma e guarda confiança e o que faltou', async () => {
+    const { addInboxItem, getInboxItem } = await import('@/server/inbox');
+    const { suggestForItem } = await import('@/server/inbox-ai');
+    const r = await addInboxItem({
+      source: 'projuris_api', caseNumber: fmt(40), externalId: 'djen:t-analise-completa',
+      parsed: { plaintiff: 'Autor Completo', court: 'TJRJ', state: 'RJ', details: 'PROCEDIMENTO DO JUIZADO ESPECIAL CIVEL · Cível', claimValue: 30330.5, distributedAt: '2026-12-09' },
+    });
+    const id = (r as { id: string }).id;
+
+    const prompts: string[] = [];
+    const aiFetch = (async (_u: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      const user = String(body.messages[1].content);
+      prompts.push(user);
+      return String(body.messages[0].content).includes('analista jurídico')
+        ? aiReply({ portfolio: 'civil', subjectCode: null, claimCode: null, prognosis: null, rationale: 'Só a classe.', confidence: 0.2, missing: ['descrição da causa de pedir'] })
+        : aiReply({ contractCodes: [] });
+    }) as unknown as typeof fetch;
+    const djenFetch = (async () => new Response(JSON.stringify({ items: [{
+      id: 777001, numero_processo: num(40), data_disponibilizacao: '2026-12-10', tipoComunicacao: 'Intimação', nomeOrgao: '1º Juizado Especial Cível',
+      siglaTribunal: 'TJRJ', texto: 'Intimação da ré para audiência. Autor pede restituição da caução não liberada.', link: '',
+    }] }))) as unknown as typeof fetch;
+
+    expect((await suggestForItem(adminId, id, aiFetch, { lookupDjen: true, djenFetchFn: djenFetch })).ok).toBe(true);
+    const classif = prompts.find((x) => x.includes('Listas oficiais'))!;
+    expect(classif).toContain('Valor da causa: R$ 30.330,50');
+    expect(classif).toContain('Distribuído em: 2026-12-09');
+    expect(classif).toContain('caução não liberada'); // texto da publicação achada no DJEN entrou na análise
+    const item = await getInboxItem(id);
+    expect(((item!.payload ?? {}) as { publications?: unknown[] }).publications).toHaveLength(1);
+    const ai = (item!.parsed as { ai: { confidence: number; missing: string[] } }).ai;
+    expect(ai.confidence).toBe(0.2);
+    expect(ai.missing).toEqual(['descrição da causa de pedir']);
+  });
+
   it('caixa de entrada: duplicado pelo número, confirmação cria o processo e a importação em lote relata linhas', async () => {
     const { addInboxItem, confirmInboxItem, importProjurisFile } = await import('@/server/inbox');
     const dup = await addInboxItem({ source: 'manual', caseNumber: fmt(1) }); // já cadastrado

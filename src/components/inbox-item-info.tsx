@@ -54,9 +54,20 @@ export function InboxItemInfo({ item, aiActions, children }: { item: Item; aiAct
             <div><div className="label">Objeto</div><div className="font-bold">{p.ai.subject ?? '—'}</div></div>
             <div><div className="label">Pedido</div><div className="font-bold">{p.ai.claim ?? '—'}</div></div>
             <div><div className="label">Prognóstico</div><div className="font-bold">{{ probable: 'Provável', possible: 'Possível', remote: 'Remoto' }[p.ai.prognosis ?? 'x' as 'probable'] ?? '—'}</div></div>
+            {!!p.ai.laborClaims?.length && <div className="col-span-2"><div className="label">Pedidos trabalhistas (sugeridos)</div><div className="font-bold">{p.ai.laborClaims.join('; ')}</div></div>}
             <div className="col-span-2"><div className="label">Contrato encontrado</div><div className="font-bold">{p.ai.contracts.length ? p.ai.contracts.join(', ') : '—'} {p.ai.contracts.length > 0 && <span className="badge b-yel">não validado</span>}</div></div>
           </div>
+          {typeof p.ai.confidence === 'number' && (
+            <div className="text-xs font-bold text-text-muted">
+              Confiança da IA: <span className={`badge ${p.ai.confidence >= 0.7 ? 'b-teal' : p.ai.confidence >= 0.4 ? 'b-yel' : 'b-gray'}`}>{p.ai.confidence >= 0.7 ? 'alta' : p.ai.confidence >= 0.4 ? 'média' : 'baixa'}</span>
+            </div>
+          )}
           {p.ai.rationale && <div className="text-[13px] text-soft">{p.ai.rationale}</div>}
+          {!!p.ai.missing?.length && (
+            <div className="rounded-control bg-warn-bg px-3 py-2 text-[13px] font-bold text-warn">
+              Faltou no texto: {p.ai.missing.join('; ')}. Use &quot;Buscar publicações no DJEN&quot; e peça a análise de novo quando houver mais dados.
+            </div>
+          )}
           <div className="text-xs text-text-muted">O contrato só é validado após consulta ao sistema de locação (etapa 1b, depende do time do sistema).</div>
           {p.ai.decision !== 'accepted' && aiActions}
         </div>

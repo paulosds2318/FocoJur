@@ -15,6 +15,7 @@ const dow = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();
 const diff = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 const br = (d: string) => d.split('-').reverse().join('/');
 const WEEKS = { week: 2, month: 6 } as const;
+const FIRST_ROWS = 12; // linhas mostradas de cada grupo; o resto fica atrás de "Mostrar mais"
 const DAY_PX = 30; // largura mínima de cada dia; abaixo disso a tela rola na horizontal
 
 /** Janela exibida: começa no domingo da semana anterior à de `anchor` (dá contexto do que acabou de passar); 2 ou 6 semanas no total. */
@@ -92,6 +93,59 @@ export function Timeline({ mode, anchor, today, tasks, buckets, group, href }: {
   // o rótulo da janela inicial some se o mês seguinte começa logo adiante (evita um texto por cima do outro)
   const monthCells = firstMonths.filter((m, k) => !(k === 0 && firstMonths[1] && firstMonths[1].i < 8));
 
+  // uma linha: nome à esquerda; à direita o corpo da barra esmaecido (abertura → prazo) e só o dia do prazo limite sólido
+  const row = (t: TlTask) => {
+    const b = barOf(t, start, end)!;
+    const tone = barTone(t, today);
+    const done = t.status === 'done';
+    const sub = [STATUS_LABEL[t.status] ?? t.status, `prazo ${br(t.dueDate!).slice(0, 5)}`, t.typeLabel].filter(Boolean).join(' · ');
+    const capLeft = (diff(start, t.dueDate!) / n) * 100;
+    const capFrac = b.clippedRight ? 0 : (100 / n / b.width) * 100; // fatia do prazo dentro da barra, em %
+    return (
+      <div key={t.id} className={`grid ${cols} border-t border-border/60 hover:bg-surface-2/50`}>
+        <Link href={`/tarefas/${t.id}`} className="sticky left-0 z-10 block min-w-0 border-r border-border bg-surface px-2 py-1 no-underline hover:no-underline" title={`${t.title}${t.caseLabel ? `\nProcesso ${t.caseLabel}` : ''}\nPrazo limite: ${br(t.dueDate!)}`}>
+          <span className="block truncate text-[13px] font-bold text-text">{t.title}</span>
+          <span className="block truncate text-[11px] text-text-muted">{sub}</span>
+        </Link>
+        <div className="relative h-11" style={trackBg}>
+          {todayIdx !== null && <div className="pointer-events-none absolute inset-y-0 z-0 w-0.5 bg-primary/70" style={{ left: `${pct(today)}%` }} aria-hidden="true" />}
+          <Link
+            href={`/tarefas/${t.id}`}
+            title={`${t.title}\n${tone.label} · aberta em ${br(t.createdDay)} · prazo limite ${br(t.dueDate!)}${t.internalDueDate ? ` · interno ${br(t.internalDueDate)}` : ''}`}
+            aria-label={`${t.title}: ${tone.label}, prazo limite ${br(t.dueDate!)}`}
+            className={`absolute top-2.5 z-10 flex h-6 items-center justify-between gap-1 overflow-hidden border px-1.5 text-[11px] font-bold no-underline hover:no-underline hover:brightness-110 ${done ? `${tone.cls} shadow-sm` : `${tone.cls} opacity-30`} ${b.clippedLeft ? 'rounded-l-none' : 'rounded-l-md'} ${b.clippedRight ? 'rounded-r-none' : 'rounded-r-md'}`}
+            style={{ left: `${b.left}%`, width: `${b.width}%`, minWidth: 8 }}
+          >
+            <span aria-hidden="true">{b.clippedLeft ? '◂' : done ? '✓' : ''}</span>
+            <span aria-hidden="true">{b.clippedRight ? '▸' : ''}</span>
+          </Link>
+          {/* seta e data legíveis (a barra esmaecida não carrega texto) */}
+          {!done && b.clippedLeft && <span className="pointer-events-none absolute top-2.5 z-20 flex h-6 items-center pl-1.5 text-[11px] font-bold text-text-muted" style={{ left: `${b.left}%` }} aria-hidden="true">◂</span>}
+          {!done && b.clippedRight && (
+            <>
+              <span className={`pointer-events-none absolute top-2.5 z-20 h-6 w-1.5 -translate-x-full border ${tone.cls}`} style={{ left: `${b.left + b.width}%` }} aria-hidden="true" />
+              <span className="pointer-events-none absolute top-2.5 z-20 flex h-6 -translate-x-full items-center whitespace-nowrap pr-2.5 text-[11px] font-extrabold text-text" style={{ left: `${b.left + b.width}%` }} aria-hidden="true">prazo {br(t.dueDate!).slice(0, 5)} ▸</span>
+            </>
+          )}
+          {!done && !b.clippedRight && (
+            <>
+              <span className={`pointer-events-none absolute top-2.5 z-20 h-6 rounded-r-md border ${tone.cls}`} style={{ left: `${capLeft}%`, width: `${100 / n}%`, minWidth: 8 }} aria-hidden="true" />
+              {capFrac > 0 && b.width > 9 && (
+                <span className="pointer-events-none absolute top-2.5 z-20 flex h-6 -translate-x-full items-center whitespace-nowrap pr-1 text-[11px] font-extrabold text-text" style={{ left: `${capLeft}%` }} aria-hidden="true">{br(t.dueDate!).slice(0, 5)}</span>
+              )}
+            </>
+          )}
+          {done && !b.clippedRight && b.width > 9 && (
+            <span className="pointer-events-none absolute top-2.5 z-20 flex h-6 items-center pr-1.5 text-[11px] font-bold text-ok" style={{ left: `${b.left + b.width}%`, transform: 'translateX(-100%)' }} aria-hidden="true">{br(t.dueDate!).slice(0, 5)}</span>
+          )}
+          {t.internalDueDate && t.internalDueDate >= start && t.internalDueDate <= end && (
+            <span className="pointer-events-none absolute top-[13px] z-20 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-2 border-text bg-surface" style={{ left: `${pct(t.internalDueDate)}%` }} title={`Prazo interno: ${br(t.internalDueDate)}`} aria-label={`Prazo interno ${br(t.internalDueDate)}`} />
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <section className="card min-w-0 p-3" aria-label="Linha do tempo das tarefas">
@@ -112,6 +166,7 @@ export function Timeline({ mode, anchor, today, tasks, buckets, group, href }: {
           </div>
         </div>
 
+        <p className="mb-1 text-xs font-bold text-text-muted sm:hidden">Deslize para o lado para ver os demais dias. A coluna de tarefas fica fixa.</p>
         <div className="max-h-[72vh] overflow-auto rounded-control border border-border">
           <div style={{ minWidth: 250 + n * DAY_PX }}>
             {/* cabeçalho fixo no alto */}
@@ -146,35 +201,13 @@ export function Timeline({ mode, anchor, today, tasks, buckets, group, href }: {
                     <span className="font-semibold text-text-muted">· {g.items.length}</span>
                     {late > 0 && <span className="rounded-full bg-danger-bg px-2 text-xs font-bold text-danger">{late} atrasada{late === 1 ? '' : 's'}</span>}
                   </summary>
-                  {g.items.map((t) => {
-                    const b = barOf(t, start, end)!;
-                    const tone = barTone(t, today);
-                    const sub = [STATUS_LABEL[t.status] ?? t.status, `prazo ${br(t.dueDate!).slice(0, 5)}`, t.typeLabel].filter(Boolean).join(' · ');
-                    return (
-                      <div key={t.id} className={`grid ${cols} border-t border-border/60 hover:bg-surface-2/50`}>
-                        <Link href={`/tarefas/${t.id}`} className="sticky left-0 z-10 block min-w-0 border-r border-border bg-surface px-2 py-1 no-underline hover:no-underline" title={`${t.title}${t.caseLabel ? `\nProcesso ${t.caseLabel}` : ''}\nPrazo limite: ${br(t.dueDate!)}`}>
-                          <span className="block truncate text-[13px] font-bold text-text">{t.title}</span>
-                          <span className="block truncate text-[11px] text-text-muted">{sub}</span>
-                        </Link>
-                        <div className="relative h-11" style={trackBg}>
-                          {todayIdx !== null && <div className="pointer-events-none absolute inset-y-0 z-0 w-0.5 bg-primary/70" style={{ left: `${pct(today)}%` }} aria-hidden="true" />}
-                          <Link
-                            href={`/tarefas/${t.id}`}
-                            title={`${t.title}\n${tone.label} · aberta em ${br(t.createdDay)} · prazo limite ${br(t.dueDate!)}${t.internalDueDate ? ` · interno ${br(t.internalDueDate)}` : ''}`}
-                            aria-label={`${t.title}: ${tone.label}, prazo limite ${br(t.dueDate!)}`}
-                            className={`absolute top-2.5 z-10 flex h-6 items-center justify-between gap-1 overflow-hidden border px-1.5 text-[11px] font-bold no-underline shadow-sm hover:no-underline hover:brightness-110 ${tone.cls} ${b.clippedLeft ? 'rounded-l-none' : 'rounded-l-md'} ${b.clippedRight ? 'rounded-r-none' : 'rounded-r-md'}`}
-                            style={{ left: `${b.left}%`, width: `${b.width}%`, minWidth: 8 }}
-                          >
-                            <span aria-hidden="true">{b.clippedLeft ? '◂' : t.status === 'done' ? '✓' : ''}</span>
-                            <span aria-hidden="true">{b.clippedRight ? '▸' : b.width > 7 ? br(t.dueDate!).slice(0, 5) : ''}</span>
-                          </Link>
-                          {t.internalDueDate && t.internalDueDate >= start && t.internalDueDate <= end && (
-                            <span className="pointer-events-none absolute top-[13px] z-20 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-2 border-text bg-surface" style={{ left: `${pct(t.internalDueDate)}%` }} title={`Prazo interno: ${br(t.internalDueDate)}`} aria-label={`Prazo interno ${br(t.internalDueDate)}`} />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {g.items.slice(0, FIRST_ROWS).map(row)}
+                  {g.items.length > FIRST_ROWS && (
+                    <details className="border-t border-border/60">
+                      <summary className="sticky left-0 z-10 w-fit cursor-pointer px-3 py-1.5 text-xs font-bold text-primary">Mostrar mais {g.items.length - FIRST_ROWS} de {g.label}</summary>
+                      {g.items.slice(FIRST_ROWS).map(row)}
+                    </details>
+                  )}
                 </details>
               );
             })}
@@ -189,7 +222,7 @@ export function Timeline({ mode, anchor, today, tasks, buckets, group, href }: {
           <li className="flex items-center gap-1.5"><span className="inline-block h-3.5 w-0.5 bg-primary/70" aria-hidden="true" />Hoje</li>
           <li>◂ ▸ continua fora do período</li>
         </ul>
-        <p className="mt-1 text-xs text-text-muted">Cada barra vai da abertura da tarefa até o prazo limite (a tarefa não tem data de início). Clique no nome ou na barra para abrir a tarefa; clique no nome do grupo para recolher.</p>
+        <p className="mt-1 text-xs text-text-muted">Cada barra vai da abertura da tarefa (parte clara) até o prazo limite (bloco forte; a tarefa não tem data de início). Clique no nome ou na barra para abrir a tarefa; clique no nome do grupo para recolher.</p>
       </section>
 
       <aside className="card flex min-w-0 flex-col gap-2 p-4" aria-label="Tarefas não agendadas">

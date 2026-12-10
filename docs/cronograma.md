@@ -281,6 +281,20 @@ Nomes como estão no Planner. Só estão as tarefas cujo progresso deve mudar; a
 **Opcional:** campo "início planejado" na tarefa (a barra da Linha do tempo hoje parte da data de criação); só se o Jurídico pedir.
 
 
+### Nomes e progresso do Planner conferidos em 10/12/2026 (lista colada pelo Jurídico)
+
+A lista do Planner foi conferida com esta revisão e está igual. Nomes que passaram a valer (os das seções anteriores ficam como histórico):
+
+| Nome antigo | Nome atual |
+|---|---|
+| Revisão de segurança e LGPD (inclui o cofre de credenciais do robô) | Revisão de segurança |
+| Chave de monitoramento por processo e alerta de carteira parada (+5 dias líquidos) | … carteira parada (30 dias) |
+| Atualizar PRD e cronograma: conectores só DJEN e Projuris, demais por robô | … conectores só DJEN e Projuris |
+| Ambiente AWS entregue pela Infraestrutura (… serviço do robô) | … (aplicação, banco, arquivos) |
+| Deploy na AWS (aplicação, banco, arquivos, serviço do robô) | … (aplicação, banco, arquivos) |
+
+Retiradas do Planner: "Cofre de credenciais por portal" e "Execução agendada do robô (4× ao dia)…". Única tarefa sem porcentagem fechada: "Validar a lista de termos monitorados do DJEN", em andamento com o Jurídico.
+
 ### Decisões de 10/12/2026 (tarefas a retirar ou fechar no Planner)
 
 - **Sem robô de portais.** Retirar do Planner: "Cofre de credenciais por portal", "Execução agendada do robô (4× ao dia), retentativas e aviso quando um portal falha" e qualquer item de piloto/robô de enriquecimento. Fora também do PRD (seção 9.4, questões 7 e 9). O código do robô (`worker/portal.ts`, `src/lib/portals`) fica desligado.

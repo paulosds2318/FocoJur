@@ -33,6 +33,8 @@ export const FIELDS: { key: string; label: string; required?: boolean }[] = [
   { key: 'prognosis', label: 'Prognóstico' }, { key: 'claimValue', label: 'Valor da causa' }, { key: 'riskTotal', label: 'Valor de risco total' },
   { key: 'riskMaterial', label: 'Risco dano material' }, { key: 'riskMoral', label: 'Risco dano moral' },
   { key: 'avoidable', label: 'Evitável pela Foco' }, { key: 'rootCause', label: 'Causa raiz (detalhe do erro)' },
+  { key: 'jobRole', label: 'Cargo / função (trabalhista)' }, { key: 'dismissalType', label: 'Tipo de desligamento (trabalhista)' },
+  { key: 'admissionMonth', label: 'Mês de admissão' }, { key: 'dismissalMonth', label: 'Mês de desligamento' },
   { key: 'plate', label: 'Placa' }, { key: 'vehicleModel', label: 'Modelo do veículo' }, { key: 'rentalType', label: 'Tipo de locação' },
 ];
 

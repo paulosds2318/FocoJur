@@ -58,9 +58,12 @@ async function main() {
   } else {
     console.log('[djen] pausado (DJEN_ENABLED=false): o Projuris é a fonte de processo novo e de atualização por enquanto.');
   }
-  await register(`${JOBS.connectorPrefix}datajud`, '30 6 * * *', conn('datajud')); // diário, 6h30
-  await register(`${JOBS.connectorPrefix}domicilio`, '0 */2 * * 1-5', conn('domicilio')); // a cada 2 h em dias úteis
-  await register(`${JOBS.connectorPrefix}projuris`, '15 */2 * * 1-5', conn('projuris'));
+  // Conectores em produção: só DJEN e Projuris (decisão de 03/12/2026). DataJud e Domicílio ficam desligados; para religar,
+  // DATAJUD_ENABLED=true / DOMICILIO_ENABLED=true no ambiente do worker.
+  if (process.env.DATAJUD_ENABLED === 'true') await register(`${JOBS.connectorPrefix}datajud`, '30 6 * * *', conn('datajud')); // diário, 6h30
+  if (process.env.DOMICILIO_ENABLED === 'true') await register(`${JOBS.connectorPrefix}domicilio`, '0 */2 * * 1-5', conn('domicilio')); // a cada 2 h em dias úteis
+  // Projuris: de 2 em 2 horas, das 6h15 às 20h15, de segunda a sexta (igual a docs/AGENDADOR-EXTERNO.md)
+  await register(`${JOBS.connectorPrefix}projuris`, '15 6-20/2 * * 1-5', conn('projuris'));
 
   // Busca imediata de termo novo/editado/ativado pelo admin (um por vez, para não sobrecarregar a API pública do DJEN)
   const { runTermSearch } = await import('../src/server/term-search');
@@ -90,7 +93,7 @@ async function main() {
     if (f) console.log('[portal]', f.caseNumber, JSON.stringify(await runPortalFetch(f.id, f.caseNumber)));
   });
 
-  console.log('Worker no ar. Rotinas: alerta de prazos (7h), PTAX (13h30), catálogo de modelos (6h), limite de IA (15 min), conectores DJEN/DataJud/Domicílio/Projuris.');
+  console.log('Worker no ar. Rotinas: alerta de prazos (7h), PTAX (13h30), catálogo de modelos (6h), limite de IA (15 min), conectores DJEN e Projuris (DataJud/Domicílio só com DATAJUD_ENABLED/DOMICILIO_ENABLED).');
   process.on('SIGTERM', async () => { await boss.stop(); process.exit(0); });
 }
 

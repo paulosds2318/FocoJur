@@ -13,6 +13,7 @@
     "db:seed": "tsx src/db/seed/index.ts",
     "worker": "tsx worker/index.ts",
     "digest": "tsx scripts/send-digest.ts",
+    "listas:exportar": "tsx scripts/exportar-listas.ts",
     "migrar:planilha": "tsx scripts/migracao/planilha.ts",
     "migrar:planner": "tsx scripts/migracao/planner.ts",
     "triagem:converter-djen": "tsx scripts/converter-triagem-djen.ts",

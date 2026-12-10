@@ -78,7 +78,7 @@ export const FIELD_ALIASES: Record<string, string[]> = {
   citedAt: ['DATA DA CITACAO', 'CITACAO', 'DATA CITACAO'],
   closedAt: ['DATA DE ENCERRAMENTO', 'ENCERRAMENTO', 'DATA ENCERRAMENTO'],
   closingReason: ['MOTIVO DE ENCERRAMENTO', 'MOTIVO ENCERRAMENTO'],
-  costCenter: ['CENTRO DE CUSTO', 'LOJA', 'CC'],
+  costCenter: ['CENTRO DE CUSTO', 'LOJA', 'CC', 'UNIDADE', 'FILIAL', 'LOJA UNIDADE', 'LOJA DE LOTACAO'],
   details: ['DETALHAMENTO', 'DETALHE', 'DESCRICAO', 'OBSERVACAO'],
   plaintiff: ['DEMANDANTE', 'AUTOR', 'RECLAMANTE'],
   subject: ['OBJETO'],
@@ -90,6 +90,10 @@ export const FIELD_ALIASES: Record<string, string[]> = {
   claimValue: ['VALOR DA CAUSA'],
   avoidable: ['EVITAVEL', 'O PROCESSO ERA EVITAVEL PELA FOCO'],
   rootCause: ['DETALHE DO ERRO E QUAL SERIA A SOLUCAO', 'DETALHE DO ERRO', 'CAUSA RAIZ'],
+  jobRole: ['CARGO', 'FUNCAO', 'CARGO FUNCAO', 'CARGO DO RECLAMANTE', 'FUNCAO DO RECLAMANTE', 'CARGO OCUPADO'],
+  dismissalType: ['TIPO DE DEMISSAO', 'TIPO DE DESLIGAMENTO', 'TIPO DESLIGAMENTO', 'TIPO DEMISSAO', 'MOTIVO DA DEMISSAO', 'MOTIVO DO DESLIGAMENTO', 'DESLIGAMENTO', 'DEMISSAO'],
+  admissionMonth: ['MES DE ADMISSAO', 'MES ADMISSAO', 'ADMISSAO', 'DATA DE ADMISSAO'],
+  dismissalMonth: ['MES DE DEMISSAO', 'MES DEMISSAO', 'MES DE DESLIGAMENTO', 'DATA DE DEMISSAO', 'DATA DE DESLIGAMENTO'],
   plate: ['PLACA'],
   vehicleModel: ['MODELO'],
   rentalType: ['TIPO DE LOCACAO', 'TIPO LOCACAO'],
@@ -139,10 +143,18 @@ export type CaseRecord = {
   costCenter: string | null; details: string | null; plaintiff: string | null; subject: string | null; claim: string | null;
   prognosis: 'probable' | 'possible' | 'remote' | null;
   riskTotal: number | null; riskMaterial: number | null; riskMoral: number | null; claimValue: number | null;
+  jobRole: string | null; dismissalType: string | null; admissionMonth: string | null; dismissalMonth: string | null;
   avoidable: boolean | null; rootCause: string | null; plate: string | null; vehicleModel: string | null; rentalType: string | null;
   contracts: string[];
   issues: Issue[];
 };
+
+/** Mês de admissão/desligamento: data vira "MM/AAAA"; texto livre ("jan/2024") segue como veio. */
+export function monthText(v: unknown): string | null {
+  const d = parseDate(v);
+  if (d && (v instanceof Date || typeof v === 'number' || /^\d{1,2}\/\d{1,2}\/\d{4}/.test(cellText(v)) || /^\d{4}-\d{2}-\d{2}/.test(cellText(v)))) return `${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  return cellText(v) || null;
+}
 
 export function rowToRecord(
   sheet: string, rowNumber: number, kind: SheetKind, idx: Record<string, number>, cells: unknown[], currentYear = new Date().getFullYear(),
@@ -216,6 +228,8 @@ export function rowToRecord(
     owner: get('owner') || null, receivedAt, citedAt, closedAt, closingReason: get('closingReason') || null,
     costCenter: get('costCenter').toUpperCase() || null, details, plaintiff: get('plaintiff') || null,
     subject: get('subject') || null, claim: get('claim') || null, prognosis, riskTotal, riskMaterial, riskMoral, claimValue,
+    jobRole: get('jobRole') || null, dismissalType: get('dismissalType') || null,
+    admissionMonth: monthText(raw('admissionMonth')), dismissalMonth: monthText(raw('dismissalMonth')),
     avoidable: idx.avoidable === undefined ? null : parseBool(get('avoidable')), rootCause: get('rootCause') || null,
     plate: get('plate').toUpperCase() || null, vehicleModel: get('vehicleModel') || null, rentalType: get('rentalType') || null,
     contracts, issues,

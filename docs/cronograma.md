@@ -200,3 +200,56 @@ As seções acima ficam como histórico. Esta revisão registra o que mudou desd
 | Infraestrutura da AWS em código (rede, banco, arquivos, segredos, app, worker, e-mail, alarmes, acesso do GitHub), fluxos de teste e publicação e roteiro | Escrito e validado localmente; **nunca aplicado** na conta AWS |
 
 **Dependências que continuam abertas:** conta e permissão AWS (Infraestrutura), domínio e DNS, planilha histórica para ensaiar a importação, números mensais de diárias, lista de portais/credenciais/janela do robô e resposta do Projuris sobre a API oficial.
+
+
+---
+
+## Revisão 5: lista de trabalho atualizada (10/12/2026)
+
+Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ travada por decisão externa. **As datas não foram alteradas** (mesma situação da revisão 4).
+
+| Tarefa | Progresso | Observação |
+|---|---|---|
+| [0] Repositório, Docker, Next.js, Drizzle e padrões | 100% | |
+| [0] Better Auth, primeiro acesso, perfis e layout base | 100% | |
+| [0] Contingência da etapa 0 | 100% | |
+| [1a] Modelo de dados, listas oficiais e administração | 100% | ▲ listas de RH (30 tipos de desligamento, 395 cargos, 21 lojas) e descrição em todos os itens |
+| [1a] Ficha do processo com histórico | 100% | ▲ Loja como escolha da lista oficial, flexível na importação |
+| [1a] Lista de processos, busca e filtros | 100% | |
+| [1a] Financeiro do processo | 100% | |
+| [1a] ✎ Usuários, perfis e auditoria detalhada | 100% | |
+| [1a] ✎ Tarefas e prazos (quadro, calendário, Agenda editável) | 100% | |
+| [1b] Monitoramento por termos no DJEN | 100% | |
+| [1b] ➕ Tela de Publicações (antes Alertas) | 100% | ▲ resumo e prazo com a IA, individual e em massa |
+| [1a] ➕ Ambiente de testes na nuvem (Vercel + Neon) | 100% | |
+| [1a] ➕ Painel de Contencioso, exportação Excel/PDF | 100% | RF-128 a RF-131 |
+| [1a] ➕ Central de ajuda e tour guiado | 100% | ▲ textos atualizados em 10/12 |
+| [1b] ▲ Triagem de distribuições | 97% | ▲ análise da IA reforçada (valor, datas, DJEN automático, confiança, pedidos trabalhistas) e análise em massa |
+| [1b] ▲ Arquitetura de conectores, caixa de entrada e duplicados | 95% | |
+| [1b] ✎ Movimentações diárias (DJEN e Projuris) | 80% | ▲ DataJud saiu do escopo de produção |
+| [1b] ▲ Entrada do Projuris | 90% | falta resposta sobre API oficial |
+| [1b] ⛔ Conector Domicílio | — | removido do escopo (revisão 4) |
+| [1b] Chave de monitoramento e carteira parada (30 dias) | 100% | |
+| [1b] ▲ Camada OpenRouter | 98% | `data_collection`/`zdr` conferidos na documentação; falta só escolher o modelo reserva |
+| [1c] ▲ IA nas telas | 95% | exclusão de sugestão recusada, pedir nova, análise em massa; automático desligado (`AI_AUTO_ENRICH`) |
+| [1c] Custos de IA, PTAX e limite mensal | 90% | decisão pendente: o que fazer ao atingir 100% do limite |
+| [1c] Painéis de negócio | 95% | |
+| [1a] Migração da planilha | 75% | ▲ importador lê Cargo, Tipo de desligamento e Loja com sinônimos; falta ensaiar com a planilha real |
+| [1a] Migração do Planner | 70% | falta o export real |
+| [1a] ➕ Planilha das listas para revisão do Jurídico e roteiro de validação | 100% | `docs/listas-oficiais-para-revisao.xlsx` e `docs/ROTEIRO-VALIDACAO.md`; falta o Jurídico revisar |
+| [1a] ➕ Esteira de publicação (CI com tsc/build/auditoria e deploy após testes) | 90% | deploy da Vercel por `VERCEL_DEPLOY_ENABLED` (exige segredos); AWS segue desligada até `AWS_DEPLOY_ENABLED=true` |
+| [1a] ➕ Revisão de segurança e LGPD | 70% | `docs/LGPD.md` escrito; faltam decisões do Jurídico (retenção, encarregado, região AWS) |
+| [1a] Deploy na AWS (infra em código) | 25% | escrita e validada, nunca aplicada; depende de conta AWS |
+| [1a] ➕ Worker, e-mail (SES), backup do RDS | 30% | código revisado (rotinas, alarmes de banco e SES); depende da AWS e do domínio |
+| [1a] ➕ Carga inicial da AWS (antes "Zerar e recarregar") | 0% | |
+| [1a] ▲ Homologação com o Jurídico | 15% | |
+| [1a] ➕ Capacitação do Jurídico | 0% | |
+| [1a] ➕ Linha do tempo do Planner (opcional) | 0% | |
+| [1b] ➕ Confirmar com a Projuris a API oficial | 0% | |
+| [1b] ⛔ Mapear com o Jurídico o fluxo dos portais | 0% | certificado e 2FA do advogado inviabilizam robô de portal; decisão pendente |
+| [1b] ⛔ Robô de portais e piloto (eProc/PJe) | 50% / 0% | segue a decisão acima |
+| [1b] ➕ Integração com o sistema de locação | 0% | depende do time responsável |
+| [1b] Rotinas agendadas e monitoramento | 85% | agendador externo (cron-job.org) em teste; worker na AWS |
+| [1b][1c] Homologações e contingências restantes | 0–40% | |
+
+**Pendências externas:** conta AWS, domínio e DNS (e-mail), planilha e export do Planner reais, resposta da Projuris, decisão do Jurídico sobre portais, escolha do modelo reserva da IA e da regra de 100% do limite.

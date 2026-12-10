@@ -1,5 +1,9 @@
 # Roadmap de implementação (Fase 1)
 
+## Andamento (10/12/2026)
+
+Resumo da revisão 5 (detalhe e lista completa em `docs/cronograma.md`, seção "Revisão 5"): chave e modelo da IA configurados na nuvem de testes; sugestão da IA com exclusão/novo pedido, análise em massa (Distribuições e Publicações) e análise reforçada com DJEN; resumo e prazo com a IA em Publicações; geração automática da IA desligada por padrão (`AI_AUTO_ENRICH`); listas de RH (desligamento, cargos, lojas) e descrição em todas as listas oficiais; Loja como escolha da lista, flexível na importação; central de ajuda e tour atualizados. Datas inalteradas.
+
 ## Andamento (30/11/2026)
 
 **Ambiente:** o deploy em https://focojur.vercel.app (Vercel + Neon, arquivos privados, agendador pelo GitHub Actions) é **só para testes e validações** com o Jurídico; a **produção vai para a AWS** (`docs/DEPLOY-AWS.md`). Testes: 254 de unidade e integração passando.

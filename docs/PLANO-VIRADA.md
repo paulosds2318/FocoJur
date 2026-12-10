@@ -13,6 +13,7 @@ Produção na AWS começa **vazia**; os dados entram pela importação da planil
 - [ ] Contas das advogadas criadas e papéis conferidos (quem só lê, quem escreve)
 - [ ] Conectores: DJEN e Projuris ligados e com a primeira captura feita; DataJud só na janela das 6h30
 - [ ] Alarmes do CloudWatch chegando aos e-mails certos
+- [ ] LGPD (`LGPD.md`): prazos de retenção, canal do encarregado e região da AWS decididos; banco de testes (Neon) com dados reais limpo ou justificado
 - [ ] Treinamento feito (`CAPACITACAO.md`)
 - [ ] Aprovação escrita do responsável do Jurídico
 

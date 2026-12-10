@@ -87,7 +87,13 @@ async function resolvers() {
   const unknown = new Map<string, Set<string>>();
   const find = (type: string, label: string | null) => {
     if (!label) return null;
-    const hit = lookups.find((l) => l.type === type && norm(l.label) === norm(label));
+    let hit = lookups.find((l) => l.type === type && norm(l.label) === norm(label));
+    // cargo e tipo de desligamento vêm com variações ("Analista de RH" x "ANALISTA RH"): aceita só quando UM item da lista contém o texto ou está contido nele
+    if (!hit && (type === 'job_role' || type === 'dismissal_type') && norm(label).length >= 6) {
+      const n = norm(label);
+      const near = lookups.filter((l) => l.type === type && l.active !== false && (norm(l.label).includes(n) || n.includes(norm(l.label))) && norm(l.label).length >= 6);
+      if (near.length === 1) hit = near[0];
+    }
     if (!hit) {
       const set = unknown.get(type) ?? new Set<string>();
       set.add(label);
@@ -126,6 +132,7 @@ export async function previewRecords(records: CaseRecord[], notes: string[] = []
       find(type, (r as unknown as Record<string, string | null>)[field]);
     }
     if (r.owner && !findUser(r.owner)) noOwner.add(r.owner);
+    if (r.portfolio === 'labor') { find('job_role', r.jobRole); find('dismissal_type', r.dismissalType); }
   }
   const sheets = [...new Set(records.map((r) => r.sheet))].map((name) => {
     const rs = records.filter((r) => r.sheet === name);
@@ -206,7 +213,11 @@ export async function writeRecords(records: CaseRecord[], opts: { actorId?: stri
           const lid = find('labor_claim', part);
           if (lid) matched.set(lid, part); else loose.push(part);
         }
-        await tx.insert(caseLabor).values({ caseId: c.id, claims: loose.length ? loose.join(' / ') : null });
+        await tx.insert(caseLabor).values({
+          caseId: c.id, claims: loose.length ? loose.join(' / ') : null,
+          jobRoleId: find('job_role', r.jobRole), dismissalTypeId: find('dismissal_type', r.dismissalType),
+          admissionMonth: r.admissionMonth, dismissalMonth: r.dismissalMonth,
+        });
         if (matched.size) await tx.insert(caseLaborClaim).values([...matched.keys()].map((claimId) => ({ caseId: c.id, claimId })));
       } else await tx.insert(caseProcon).values({ caseId: c.id });
       if (r.plaintiff) await tx.insert(caseParty).values({ caseId: c.id, role: 'plaintiff', name: r.plaintiff });

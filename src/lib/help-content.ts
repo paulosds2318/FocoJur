@@ -20,12 +20,12 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Distribuições',
-    text: 'Processos novos que chegaram (Projuris, Domicílio e diários) e ainda não existem no FocoJur. Confira os dados, classifique, confirme (já dá para criar a tarefa com prazo), marque como duplicado ou descarte. O que for confirmado segue para Processos.',
+    text: 'Processos novos que chegaram (Projuris, Domicílio e diários) e ainda não existem no FocoJur. Confira os dados, classifique, confirme (já dá para criar a tarefa com prazo), marque como duplicado ou descarte. Marque vários e use “Pedir sugestão da IA” para analisar em massa. O que for confirmado segue para Processos.',
     target: '/triagem', help: 'distribuicoes',
   },
   {
     title: 'Publicações',
-    text: 'Cada novidade de um processo já cadastrado (intimação, despacho, decisão) cai aqui como pendente. Leia o resumo, veja o prazo sugerido e decida: criar a tarefa, atualizar a que já existe ou ignorar com motivo. Dá para filtrar por fonte, UF e por quantos dias atrás foi publicada.',
+    text: 'Cada novidade de um processo já cadastrado (intimação, despacho, decisão) cai aqui como pendente. Leia o resumo, veja o prazo sugerido e decida: criar a tarefa, atualizar a que já existe ou ignorar com motivo. Dá para marcar várias e gerar o resumo e o prazo com a IA de uma vez. Filtre por fonte, UF e por quantos dias atrás foi publicada.',
     target: '/publicacoes', help: 'publicacoes',
   },
   {
@@ -69,6 +69,7 @@ export const HELP_AREAS: HelpArea[] = [
     id: 'captura', title: 'Captura automática', href: '/conectores',
     does: [
       'Busca no DJEN (Diário de Justiça Eletrônico Nacional) as publicações dos termos monitorados e dos números de processo cadastrados.',
+      'Em Distribuições, o botão “Buscar publicações no DJEN” consulta o diário pelo número do processo e junta ao item o que ainda não estava nele.',
       'Busca no Projuris as distribuições (processos novos) e as publicações dos processos que já estão no FocoJur.',
       'Recebe a mesma publicação por mais de uma fonte e mostra uma só, indicando “também recebido por” as outras.',
       'Confere se a Foco aparece mesmo nas partes; dúvida de nome vai para conferência, nunca é descartada sozinha.',
@@ -84,16 +85,22 @@ export const HELP_AREAS: HelpArea[] = [
     id: 'distribuicoes', title: 'Distribuições', href: '/triagem',
     does: [
       'Lista os processos novos que ainda não existem no FocoJur, com sugestão de classificação.',
+      'Sugestão da IA (carteira, objeto, pedido, contrato): em um processo, ou em massa marcando vários (até 20 por vez). Mostra a confiança e o que faltou no texto; dá para recusar, refazer a análise, pedir nova sugestão ou excluir a recusada.',
+      'Procura sozinha no DJEN as publicações do processo antes de analisar, para a IA ter mais texto.',
       'Permite confirmar o cadastro, já criando a tarefa com prazo, marcar como duplicado ou descartar com motivo.',
       'Mostra o acompanhamento semanal ou quinzenal (sempre em dia útil) antes de criar a tarefa.',
     ],
-    doesNot: ['Não cadastra o processo sozinho quando há dúvida sobre a parte ou a classificação: uma pessoa confirma.'],
+    doesNot: [
+      'Não cadastra o processo sozinho quando há dúvida sobre a parte ou a classificação: uma pessoa confirma.',
+      'A IA só sugere. Quando o texto só traz a classe do processo, ela deixa objeto e pedido em branco em vez de chutar.',
+    ],
   },
   {
     id: 'publicacoes', title: 'Publicações', href: '/publicacoes',
     does: [
       'Mostra uma publicação por processo na fila de pendentes; as novas do mesmo processo entram agrupadas nela.',
       'Resume o texto, aponta pontos de atenção e sugere o prazo (com base legal e dias úteis).',
+      'O resumo e o prazo da IA são gerados pelo botão “Gerar resumo e prazo com a IA”, em uma publicação ou em massa (marque várias; até 20 por vez, só as que ainda não têm resumo). A IA automática dos robôs pode estar desligada para economizar.',
       'Filtra por fonte, UF, carteira, desfecho, quem tratou e pelos últimos dias (hoje, 7, 15, 30, 60 ou 90).',
       'Guarda o histórico: quem tratou, quando e o que decidiu.',
     ],
@@ -162,7 +169,8 @@ export const HELP_AREAS: HelpArea[] = [
   {
     id: 'listas', title: 'Listas oficiais', href: '/admin/listas', audience: 'staff',
     does: [
-      'Mantém os valores fechados usados nos cadastros (tipos de tarefa, objetos, situações e outros).',
+      'Mantém os valores fechados usados nos cadastros (tipos de tarefa, objetos, situações, tipos de desligamento, cargos, lojas e outros).',
+      'A Loja do processo é uma escolha entre as lojas da lista. Quando a planilha traz um texto que não casa com nenhuma, ele é mantido e aparece como “fora da lista” até alguém acertar.',
       'Permite descrever cada item: a descrição vira dica na tela e orienta a IA a escolher entre as opções.',
       'Guarda o histórico da fórmula do valor de risco, com simulador.',
     ],
@@ -208,7 +216,7 @@ export const HELP_AREAS: HelpArea[] = [
   },
   {
     id: 'ia', title: 'Modelos de IA', href: '/admin/ia', audience: 'admin',
-    does: ['Escolhe o modelo de cada tarefa de IA (resumo, classificação, prazo), entre os disponíveis no OpenRouter.'],
+    does: ['Escolhe o modelo de cada tarefa de IA (resumo, classificação, prazo), entre os disponíveis no OpenRouter. O padrão do sistema é o mesmo modelo nas cinco tarefas.'],
     doesNot: ['A IA só sugere: nunca decide nem calcula o prazo, quem calcula é o sistema.'],
   },
   {
@@ -223,5 +231,7 @@ export const HELP_FAQ: { q: string; a: string }[] = [
   { q: 'Posso confiar no prazo sugerido?', a: 'Ele é calculado pelo sistema a partir do texto e da regra, com a base legal à vista, mas é uma sugestão: a advogada confere e confirma antes de criar a tarefa.' },
   { q: 'O que significa “processo parado”?', a: 'Em andamento, sem movimentação há mais de 30 dias corridos. Não vale para os que aguardam sentença. Veja a lista em Processos, filtro Monitoramento > “Carteira parada (30+ dias)”.' },
   { q: 'Ignorei uma publicação sem querer. E agora?', a: 'Ela continua em Publicações > Tratadas, com quem ignorou, quando e o motivo, e a ação fica registrada na Auditoria.' },
+  { q: 'Por que a IA deixou objeto e pedido em branco?', a: 'Porque o texto que o sistema tem só diz a classe do processo (ex.: Procedimento do Juizado Especial Cível). Sem indício, a IA não chuta. Use “Buscar publicações no DJEN” e peça “Refazer análise” quando a primeira publicação sair.' },
+  { q: 'A IA gasta sozinha?', a: 'Só quando alguém clica (em um item ou em massa). A IA automática dos robôs está desligada por padrão no ambiente de testes e pode ser religada pelo administrador de infraestrutura.' },
   { q: 'Como rever o tour de boas-vindas?', a: 'No menu do seu perfil, em “Tour guiado”, ou no botão desta página.' },
 ];

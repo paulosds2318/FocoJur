@@ -99,3 +99,46 @@ resource "aws_cloudwatch_metric_alarm" "db_storage" {
   comparison_operator = "LessThanThreshold"
   alarm_actions       = local.alarm_actions
 }
+
+resource "aws_cloudwatch_metric_alarm" "db_memory" {
+  alarm_name          = "${var.name}-banco-pouca-memoria"
+  alarm_description   = "Menos de 256 MB de memória livre no banco por 15 minutos."
+  namespace           = "AWS/RDS"
+  metric_name         = "FreeableMemory"
+  dimensions          = { DBInstanceIdentifier = aws_db_instance.main.identifier }
+  statistic           = "Minimum"
+  period              = 300
+  evaluation_periods  = 3
+  threshold           = 268435456
+  comparison_operator = "LessThanThreshold"
+  alarm_actions       = local.alarm_actions
+}
+
+# E-mail do sistema: a AWS suspende o envio se a taxa de rejeição passar de ~10% (ou reclamação de ~0,5%). Avisa bem antes.
+resource "aws_cloudwatch_metric_alarm" "ses_bounce" {
+  alarm_name          = "${var.name}-email-rejeicao-alta"
+  alarm_description   = "Taxa de e-mails rejeitados acima de 5% (limite da AWS: 10%)."
+  namespace           = "AWS/SES"
+  metric_name         = "Reputation.BounceRate"
+  statistic           = "Maximum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 0.05
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}
+
+resource "aws_cloudwatch_metric_alarm" "ses_complaint" {
+  alarm_name          = "${var.name}-email-reclamacao-alta"
+  alarm_description   = "Taxa de reclamações de spam acima de 0,1% (limite da AWS: 0,5%)."
+  namespace           = "AWS/SES"
+  metric_name         = "Reputation.ComplaintRate"
+  statistic           = "Maximum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 0.001
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}

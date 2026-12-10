@@ -70,3 +70,17 @@ describe('linhas', () => {
     expect(isImportable(b)).toBe(false);
   });
 });
+
+describe('trabalhista: cargo, desligamento e loja', () => {
+  it('reconhece sinônimos de coluna e normaliza meses', () => {
+    const idx = mapHeaders(['Processo', 'Cargo do reclamante', 'Tipo de Desligamento', 'Mês de admissão', 'Mês de desligamento', 'Unidade']);
+    expect(Object.keys(idx).sort()).toEqual(['admissionMonth', 'costCenter', 'dismissalMonth', 'dismissalType', 'jobRole', 'number']);
+    const kind = { portfolio: 'labor' as const };
+    const r = rowToRecord('Trabalhista 2026', 2, kind, idx, ['0001234-56.2025.5.04.0001', 'Analista de RH', 'Sem justa causa', new Date('2024-01-15T00:00:00Z'), 'jun/2025', 'POA10']);
+    expect(r?.jobRole).toBe('Analista de RH');
+    expect(r?.dismissalType).toBe('Sem justa causa');
+    expect(r?.admissionMonth).toBe('01/2024');
+    expect(r?.dismissalMonth).toBe('jun/2025');
+    expect(r?.costCenter).toBe('POA10');
+  });
+});

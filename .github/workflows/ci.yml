@@ -39,6 +39,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Dependências com falha conhecida (crítica ou alta, só produção)
+        run: pnpm audit --prod --audit-level=high
       - name: Tipos (TypeScript)
         run: pnpm typecheck
       - name: Migrações do banco
@@ -60,3 +62,21 @@ jobs:
         run: docker build --target runner -t focojur-app:ci .
       - name: Imagem do worker
         run: docker build --target worker -t focojur-worker:ci .
+
+  vercel:
+    # Nuvem de TESTES (Vercel). Só roda no main, depois de testes e imagens verdes, e só se a variável do repositório
+    # VERCEL_DEPLOY_ENABLED valer "true" e os segredos VERCEL_TOKEN, VERCEL_ORG_ID e VERCEL_PROJECT_ID existirem.
+    needs: [testes, imagens]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VERCEL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"

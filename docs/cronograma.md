@@ -145,7 +145,7 @@ A estimativa e o detalhamento acima são o plano original (revisão 3) e ficam c
 | [1b] ➕ Mapear com o Jurídico o processo dos portais (login por portal, pelo menos 4 vezes ao dia) | 07/12/2026 | 11/12/2026 | 0% |
 | [1a] Migração da planilha: scripts, normalização e relatório de exceções | 22/12/2026 | 04/01/2027 | 70% |
 | [1a] Migração do Planner (tarefas abertas e histórico) | 05/01/2027 | 06/01/2027 | 70% |
-| [1a] ➕ Linha do tempo do Planner na tela de Tarefas (opcional) | 12/01/2027 | 13/01/2027 | 0% |
+| [1a] ➕ Linha do tempo do Planner na tela de Tarefas (opcional) | 12/01/2027 | 13/01/2027 | 100% |
 | [1b] ▲ Arquitetura de conectores, caixa de entrada e eliminação de duplicados | 19/01/2027 | 22/01/2027 | 95% |
 | [1a] ➕ Revisão de segurança e LGPD (repositório privado, dados na nuvem de testes) | 25/01/2027 | 26/01/2027 | 0% |
 | [1b] Conector Domicílio Judicial Eletrônico | 25/01/2027 | 27/01/2027 | 10% |
@@ -230,9 +230,9 @@ Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ t
 | [1b] ▲ Entrada do Projuris | 90% | falta resposta sobre API oficial |
 | [1b] ⛔ Conector Domicílio | — | removido do escopo (revisão 4) |
 | [1b] Chave de monitoramento e carteira parada (30 dias) | 100% | |
-| [1b] ▲ Camada OpenRouter | 98% | `data_collection`/`zdr` conferidos na documentação; falta só escolher o modelo reserva |
+| [1b] ▲ Camada OpenRouter | 100% | `data_collection`/`zdr` conferidos na documentação; sem modelo reserva por ora (decisão de 10/12/2026) |
 | [1c] ▲ IA nas telas | 95% | exclusão de sugestão recusada, pedir nova, análise em massa; automático desligado (`AI_AUTO_ENRICH`) |
-| [1c] Custos de IA, PTAX e limite mensal | 90% | decisão pendente: o que fazer ao atingir 100% do limite |
+| [1c] Custos de IA, PTAX e limite mensal | 100% | ao atingir 100% do limite o sistema alerta e suspende (padrão; decisão de 10/12/2026) |
 | [1c] Painéis de negócio | 95% | |
 | [1a] Migração da planilha | 80% | ▲ importador lê Cargo, Tipo de desligamento e Loja com sinônimos, ensaiado com planilha fictícia; falta ensaiar com a planilha real |
 | [1a] Migração do Planner | 70% | falta o export real |
@@ -245,15 +245,12 @@ Legenda: ▲ progresso alterado · ✎ nome alterado · ➕ tarefa nova · ⛔ t
 | [1a] ➕ Carga inicial da AWS (antes "Zerar e recarregar") | 0% | |
 | [1a] ▲ Homologação com o Jurídico | 15% | |
 | [1a] ➕ Capacitação do Jurídico | 0% | |
-| [1a] ➕ Linha do tempo do Planner (opcional) | 0% | |
-| [1b] ➕ Confirmar com a Projuris a API oficial | 0% | |
-| [1b] ⛔ Mapear com o Jurídico o fluxo dos portais | 0% | certificado e 2FA do advogado inviabilizam robô de portal; decisão pendente |
-| [1b] ⛔ Robô de portais e piloto (eProc/PJe) | 50% / 0% | segue a decisão acima |
+| [1a] ➕ Linha do tempo do Planner (opcional) | 100% | feita em 10/12/2026 e no ar: quinta visão de Tarefas, barra com prazo limite em destaque, por responsável ou coluna, 2 ou 6 semanas, tema escuro e celular conferidos |
 | [1b] ➕ Integração com o sistema de locação | 0% | depende do time responsável |
 | [1b] Rotinas agendadas e monitoramento | 85% | agendador externo (cron-job.org) em teste; worker na AWS |
 | [1b][1c] Homologações e contingências restantes | 0–40% | |
 
-**Pendências externas:** conta AWS, domínio e DNS (e-mail), planilha e export do Planner reais, resposta da Projuris, decisão do Jurídico sobre portais, escolha do modelo reserva da IA e da regra de 100% do limite.
+**Pendências externas:** conta AWS, domínio e DNS (e-mail), planilha e export do Planner reais e validação da lista de termos do DJEN pelo Jurídico. Fora do escopo desde 10/12/2026: robô de portais, API oficial do Projuris, modelo reserva da IA e LGPD.
 
 ### Lista do Planner conferida em 10/12/2026 (alterações a fazer no Planner)
 
@@ -274,12 +271,14 @@ Nomes como estão no Planner. Só estão as tarefas cujo progresso deve mudar; a
 | E-mail do sistema na AWS (SES, domínio e remetente) | 10% | 30% | identidade, DKIM e alarmes de rejeição/reclamação escritos; falta domínio |
 | Backup e restauração do banco (RDS) | 10% | 30% | backup de 30 dias e proteção contra exclusão no Terraform; falta testar a restauração |
 | Worker agendado na AWS (substitui o agendador do GitHub (cronjobs)) | 10% | 30% | rotinas revisadas: só DJEN e Projuris, Projuris 6h15–20h15 como no agendador atual |
-| Camada OpenRouter: modelo por tarefa, modelo reserva, política de dados e registro de uso | 95% | 98% | `data_collection`/`zdr` conferidos; registro de uso não guarda o texto; falta escolher o modelo reserva |
+| Camada OpenRouter: modelo por tarefa, modelo reserva, política de dados e registro de uso | 95% | 100% | `data_collection`/`zdr` conferidos; registro de uso não guarda o texto; sem modelo reserva por ora |
+| Linha do tempo do Planner na tela de Tarefas (opcional) | 0% | 100% | feita e no ar (visão `?layout=timeline`) |
+| Decidir o que fazer ao atingir 100% do limite de IA | — | 100% | alerta e suspende (padrão no código) |
 | Cofre de credenciais por portal | 0% | 10% | segredos no Secrets Manager já previstos; depende da decisão sobre o robô |
 
 **Dependem de outras pessoas (nada a fazer por enquanto):** aprovar listas e coluna ATIVO, lista completa de status, planilha Contencioso atualizada e importação (planilha), Ambiente AWS (Infraestrutura), robô (execução 4×/dia, cofre, piloto) e integração com o sistema de locação (decisões do Jurídico/time), termos do DJEN, decisão do limite de IA.
 
-**Opcional, ainda não feito:** Linha do tempo do Planner na tela de Tarefas.
+**Opcional:** campo "início planejado" na tarefa (a barra da Linha do tempo hoje parte da data de criação); só se o Jurídico pedir.
 
 
 ### Decisões de 10/12/2026 (tarefas a retirar ou fechar no Planner)
@@ -291,4 +290,4 @@ Nomes como estão no Planner. Só estão as tarefas cujo progresso deve mudar; a
 - **Modelo reserva da IA:** não haverá por enquanto. A tarefa "Camada OpenRouter" pode ir a 100% sem ele.
 - **Limite de IA a 100%:** **alerta e suspende**. A tarefa "Decidir o que fazer ao atingir 100% do limite de IA" fica 100%; a suspensão passou a ser o padrão no código (`AI_SUSPEND_AT_LIMIT`, só desliga com `false`).
 
-- **Linha do tempo do Planner** (tarefa opcional): feita em 10/12/2026 como quinta visão da tela de Tarefas (`?layout=timeline`, opção A: barra da abertura da tarefa até o prazo limite, sem campo novo no banco; por responsável ou por coluna; 2 ou 6 semanas; marca do prazo interno e de hoje). Tarefa vai a 100%.
+- **Linha do tempo do Planner** (tarefa opcional): feita em 10/12/2026 como quinta visão da tela de Tarefas (`?layout=timeline`, opção A: barra da abertura da tarefa até o prazo limite, sem campo novo no banco; por responsável ou por coluna; 2 ou 6 semanas; marca do prazo interno e de hoje). Tarefa vai a 100%. Refeita no mesmo dia: prazo limite em destaque (corpo esmaecido, bloco forte), data escrita na ponta das barras que passam da janela, grupos com "Mostrar mais" e dica no celular. Também em 10/12/2026 foram apagadas do banco de testes 32 tarefas "Tarefa editável…" geradas por testes automáticos.

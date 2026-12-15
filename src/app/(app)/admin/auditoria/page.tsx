@@ -7,6 +7,7 @@ import { formatAuditDiff } from '@/lib/audit-format';
 import { ACTION_LABEL, auditFacets, auditSummaryByUser, ENTITY_LABEL, listAudit, resolveAuditNames } from '@/server/audit-log';
 import { resolveAuditTargets } from '@/server/audit-targets';
 import { listUsers } from '@/server/users';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -56,10 +57,10 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <header className="flex flex-col gap-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Auditoria</h1>
         <p className="text-[15px] text-text-muted">Tudo o que cada pessoa fez no sistema: quem, o quê, em qual registro e quando (horário de Brasília). O sistema não tem opção de editar ou apagar estes registros. Só o administrador vê esta tela.</p>
-      </header>
+      </div><div className="print:hidden"><RefreshButton /></div></header>
 
       <form method="get" className="card flex flex-wrap items-end gap-3 p-4" aria-label="Filtros da auditoria">
         <label className="flex flex-col gap-1"><span className="label">Usuário</span>

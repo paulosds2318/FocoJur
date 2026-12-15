@@ -404,7 +404,7 @@ A decisão sobre a captura fica em **duas telas** (decisão de 23/11/2026, porqu
 | ID | Requisito | Critério de aceite |
 |---|---|---|
 | RF-80 | Sincronizar o catálogo de modelos do OpenRouter (diário e sob demanda) | Atualiza `ai_model_catalog` com preços |
-| RF-81 | Mostrar só modelos compatíveis com a política de dados (seção 8.3) | Faixa "Política de dados sempre ativa" |
+| RF-81 | Mostrar só modelos compatíveis com a política de dados (seção 8.3) | A política segue imposta em toda chamada; a faixa informativa saiu da tela em 15/12/2026 |
 | RF-82 | Escolher modelo principal e reserva por tarefa | Grava `ai_task_config` e `ai_task_config_history` |
 | RF-83 | Mostrar preço por 1M tokens, taxa de aceite (30 dias) e custo médio por chamada por tarefa | |
 | RF-84 | Comparar dois modelos numa amostra de 20 ou 50 casos já revisados | Mostra acerto (contra a decisão final da advogada), custo e tempo; não altera dados |

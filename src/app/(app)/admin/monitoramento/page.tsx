@@ -15,6 +15,7 @@ import {
   searchTermNowAction, updateEntityAction, updateTermAction,
 } from './actions';
 import { AutoRefresh } from '@/components/auto-refresh';
+import { RefreshButton } from '@/components/refresh-button';
 
 const NAMES = { djen: 'DJEN por termos', datajud: 'DataJud', domicilio: 'Domicílio Judicial Eletrônico', projuris: 'Projuris (API)' } as const;
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -40,10 +41,10 @@ export default async function MonitoramentoPage() {
   return (
     <>
       <AutoRefresh active={buscando} />
-      <header className="flex flex-col gap-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Monitoramento</h1>
         <p className="max-w-3xl text-[15px] text-text-muted">Aqui você define <strong>o que o FocoJur busca</strong> nos diários e quais lojas e CNPJs fazem parte do grupo, sem precisar de alteração no sistema. Três falhas seguidas de um conector geram e-mail aos admins.</p>
-      </header>
+      </div><div className="print:hidden"><RefreshButton /></div></header>
 
       <section className="card flex flex-col gap-3 p-5" aria-labelledby="h-freq">
         <div>

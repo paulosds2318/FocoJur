@@ -6,6 +6,7 @@ import { requireUser } from '@/lib/auth/session';
 import { money, PROGNOSIS_LABEL } from '@/lib/format';
 import { MONTH_NAMES, PERIOD_MODES_PAINEIS, parsePeriod, periodParams } from '@/lib/period';
 import { dashboardData } from '@/server/dashboards';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -40,7 +41,7 @@ export default async function PaineisPage({ searchParams }: { searchParams: Prom
             <h1 className="text-[28px] font-extrabold">Painéis</h1>
             <p className="max-w-3xl text-[15px] text-text-muted">Contingência e causa raiz, atualizados sozinhos. Substitui as abas Gráficos, Painel Inicial e Indicadores Procon. <Link href="/paineis/contencioso" className="font-bold">Abrir o Painel de Contencioso</Link> (apuração mensal, metas e comparativos).</p>
           </div>
-          <ExportBar excelHref={`/paineis/export?${new URLSearchParams({ ...(pf ? { carteira: pf } : {}), ...(ranged ? periodParams(period) : {}) })}`} />
+          <div className="flex flex-wrap items-center gap-2 print:hidden"><RefreshButton /><ExportBar excelHref={`/paineis/export?${new URLSearchParams({ ...(pf ? { carteira: pf } : {}), ...(ranged ? periodParams(period) : {}) })}`} /></div>
         </div>
         <div role="group" aria-label="Carteira" className="flex flex-wrap gap-2">
           {[['', 'Todas'], ['civil', 'Cível'], ['labor', 'Trabalhista'], ['procon', 'Procon']].map(([v, l]) => (

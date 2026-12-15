@@ -5,6 +5,7 @@ import { connectorRun } from '@/db/schema/inbox';
 import { requireUser } from '@/lib/auth/session';
 import { CONNECTORS } from '@/lib/connectors/runner';
 import { dateTimeBr } from '@/lib/format';
+import { RefreshButton } from '@/components/refresh-button';
 
 const NAMES = { djen: 'DJEN por termos', datajud: 'DataJud', domicilio: 'Domicílio Judicial Eletrônico', projuris: 'Projuris (API)' } as const;
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -18,10 +19,10 @@ export default async function ConectoresPage() {
   const isAdmin = session.user.role === 'admin' || session.user.role === 'lawyer';
   return (
     <>
-      <header className="flex flex-col gap-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Situação dos conectores</h1>
         <p className="text-[15px] text-text-muted">De onde vêm as publicações e movimentações, e se a última consulta deu certo. {isAdmin && <Link href="/admin/monitoramento" className="font-bold">Configurar termos e rodar agora</Link>}</p>
-      </header>
+      </div><div className="print:hidden"><RefreshButton /></div></header>
       <section className="card pt-2" aria-label="Conectores">
         <div className="overflow-x-auto"><table className="tbl">
           <thead><tr><th>Fonte</th><th>Última consulta</th><th>Situação</th><th className="text-right">Itens novos</th></tr></thead>

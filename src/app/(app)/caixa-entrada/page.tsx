@@ -6,6 +6,7 @@ import { requireUser } from '@/lib/auth/session';
 import { formatCaseNumber } from '@/lib/case-number';
 import { dateTimeBr } from '@/lib/format';
 import { getInboxItem, inboxCounts, listInbox, type InboxFilter, type Parsed } from '@/server/inbox';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -35,6 +36,7 @@ export default async function CaixaEntradaPage({ searchParams }: { searchParams:
           <h1 className="text-[28px] font-extrabold">Caixa de entrada</h1>
           <p className="max-w-3xl text-[15px] text-text-muted">Tela de consulta: tudo o que foi capturado do Projuris, do Domicílio e do DJEN. Para classificar, confirmar, descartar ou cadastrar um processo novo, use Distribuições.</p>
         </div>
+        <div className="print:hidden"><RefreshButton /></div>
       </header>
 
       <div role="group" aria-label="Filtrar por fonte" className="flex flex-wrap gap-2">

@@ -14,6 +14,7 @@ import {
 import { MONTH_NAMES } from '@/lib/period';
 import { getDiarias, getGoals, loadCases, loadPayments } from '@/server/indicators';
 import { saveDiariasAction, saveGoalsAction } from './actions';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -331,6 +332,7 @@ export default async function ContenciosoPage({ searchParams }: { searchParams: 
             <p className="max-w-3xl text-[15px] text-text-muted">Apuração do Jurídico calculada dos processos cadastrados (substitui a aba “Ap Trabalhista”). <Link href="/paineis">Voltar aos painéis gerais</Link></p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton />
           {canWrite && (
             <>
               <ModalButton label="Metas" title="Metas de fechamento (%)">

@@ -6,6 +6,7 @@ import { dateBr, money } from '@/lib/format';
 import { parseCaseFilters } from '@/lib/case-filters';
 import { searchCases } from '@/server/cases';
 import { listUsers } from '@/server/users';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -32,7 +33,7 @@ export default async function ProconPage({ searchParams }: { searchParams: Promi
           <h1 className="text-[28px] font-extrabold">Procon</h1>
           <p className="text-[15px] text-text-muted">Reclamações e audiências em órgãos de defesa do consumidor. Funciona como Processos: ficha, partes, prazos, tarefas e histórico.</p>
         </div>
-        {canWrite && <Link className="btn" href="/processos/novo?carteira=procon">Novo Procon</Link>}
+        <div className="flex flex-wrap gap-2"><RefreshButton />{canWrite && <Link className="btn" href="/processos/novo?carteira=procon">Novo Procon</Link>}</div>
       </header>
 
       <form method="get" className="card flex flex-col gap-3 p-4" aria-label="Busca e filtros">

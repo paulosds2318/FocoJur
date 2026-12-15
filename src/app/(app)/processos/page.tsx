@@ -7,6 +7,7 @@ import { parseCaseFilters } from '@/lib/case-filters';
 import { searchCases } from '@/server/cases';
 import { getLookups } from '@/server/lookups';
 import { listUsers } from '@/server/users';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -42,6 +43,7 @@ export default async function ProcessosPage({ searchParams }: { searchParams: Pr
           <p className="text-[15px] text-text-muted">Cível, Trabalhista e Procon numa só base. Substitui as abas da planilha Contencioso.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <RefreshButton />
           <a className="btn-secondary" href={`/processos/export?${exportQs}`}>Exportar Excel</a>
           {canWrite && <Link className="btn" href="/processos/novo">Novo processo</Link>}
         </div>

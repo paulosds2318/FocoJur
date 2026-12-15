@@ -14,6 +14,7 @@ import { describeUpdate } from '@/lib/update-detail';
 import { DISCARD_REASONS, listCaseMovements, localHolidayWarnings, openTasksForAlert } from '@/server/movements';
 import { batchAction, generateAiAction, generateAiBatchAction } from '../triagem/actions';
 import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../triagem/suggestion';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -75,13 +76,13 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <header className="flex flex-col gap-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Publicações</h1>
         <p className="text-[15px] text-text-muted">
           Cada processo já cadastrado tem uma publicação só na fila: se chega outra atualização dele enquanto ela espera, entra na mesma (marcada como "chegou novo") e o histórico fica dentro dela. A publicação fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (ela vira lida) ou ignorar com motivo.
           Em <strong>Tratadas</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam em Distribuições.
         </p>
-      </header>
+      </div><div className="print:hidden"><RefreshButton /></div></header>
 
       {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. A publicação ficou como lida.</p>}
 

@@ -27,11 +27,6 @@ export default async function AdminIAPage() {
         <ActionForm action={syncModelsAction} submitLabel="Sincronizar modelos" variant="btn-secondary" pendingLabel="Sincronizando…" className="flex"><span /></ActionForm>
       </header>
 
-      <section className="flex flex-wrap items-center gap-2.5 rounded-card border border-ok-border bg-ok-soft px-4 py-3.5">
-        <span className="badge b-teal">Sempre ativa</span>
-        <span className="text-sm"><strong>Política de dados:</strong> toda chamada exige provedores que não guardam nem treinam com os dados (<code>data_collection = deny</code>, retenção zero). CPF, RG e dados bancários são mascarados antes do envio (LGPD).</span>
-      </section>
-
       {!process.env.OPENROUTER_API_KEY && (
         <p role="alert" className="rounded-control bg-warn-bg px-3.5 py-2.5 text-sm font-bold text-warn">OPENROUTER_API_KEY não está definida no servidor: as tarefas de IA ficam desligadas até configurar a chave.</p>
       )}

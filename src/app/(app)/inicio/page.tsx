@@ -11,6 +11,7 @@ import { followUpsDueCount } from '@/server/inbox';
 import { staleCaseCount } from '@/server/cases';
 import { AgendaList } from './agenda-list';
 import { Lembretes } from './lembretes';
+import { RefreshButton } from '@/components/refresh-button';
 
 
 export default async function InicioPage() {
@@ -47,6 +48,7 @@ export default async function InicioPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <RefreshButton />
           <Lembretes userId={session.user.id} today={today} staleCount={stale}
             late={rows.filter((r) => r.dueDate !== null && r.dueDate < today).map((r) => ({ id: r.id, title: r.title, dueDate: r.dueDate as string, caseNumber: r.caseNumber, who: r.ownerName }))}
             upcoming={agenda.filter((e) => e.date <= weekEnd)} />

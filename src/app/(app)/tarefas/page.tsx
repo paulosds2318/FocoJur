@@ -15,6 +15,7 @@ import { Calendar, calendarRange } from './calendar';
 import { Timeline, timelineRange, type TlGroup } from './timeline';
 import { TaskBox } from '../triagem/suggestion';
 import { TaskForm } from './task-form';
+import { RefreshButton } from '@/components/refresh-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -70,10 +71,10 @@ export default async function TarefasPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <header className="flex flex-col gap-1.5">
+      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
         <h1 className="text-[28px] font-extrabold">Tarefas e prazos</h1>
         <p className="text-[15px] text-text-muted">Substitui o Planner. Toda tarefa pertence a um processo, exceto as tarefas gerais.</p>
-      </header>
+      </div><div className="print:hidden"><RefreshButton /></div></header>
 
       {canWrite && (
         <details className="card p-4">

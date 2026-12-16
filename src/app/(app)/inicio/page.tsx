@@ -40,7 +40,7 @@ export default async function InicioPage() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-brand">Foco Aluguel de Carros · FocoJur</span>
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-brand">Foco Aluguel de Carros · Gestão do contencioso</span>
           <h1 className="text-[28px] font-extrabold leading-tight">{greeting}, {first}</h1>
           <p className="mt-1 text-[15px] font-bold text-text">
             {new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'full' }).format(new Date())}

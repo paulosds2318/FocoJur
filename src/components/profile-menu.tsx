@@ -9,7 +9,6 @@ import { ConfirmButton } from './confirm-button';
 const THEMES: { id: Theme; label: string; path: string }[] = [
   { id: 'light', label: 'Claro', path: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 100 8 4 4 0 000-8z' },
   { id: 'dark', label: 'Escuro', path: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z' },
-  { id: 'auto', label: 'Sistema', path: 'M3 5h18v11H3zM8 20h8M12 16v4' },
 ];
 
 function initials(name: string) {
@@ -17,7 +16,7 @@ function initials(name: string) {
   return ((p[0]?.[0] ?? '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase() || '?';
 }
 
-/** Perfil no topo: nome, perfil de acesso e avatar; ao clicar abre o menu com e-mail, tema (claro, escuro, sistema) e Sair. */
+/** Perfil no topo: nome, perfil de acesso e avatar; ao clicar abre o menu com e-mail, tema (claro ou escuro) e Sair. */
 export function ProfileMenu({ name, email, role, signOutAction }: { name: string; email: string; role: string; signOutAction: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>('auto');
@@ -70,7 +69,7 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
             Tour guiado
           </button>
           <div className="px-2 pb-2 pt-3 text-[11px] font-extrabold uppercase tracking-widest text-text-muted">Tema</div>
-          <div className="grid grid-cols-3 gap-2 pb-3" role="group" aria-label="Tema">
+          <div className="grid grid-cols-2 gap-2 pb-3" role="group" aria-label="Tema">
             {THEMES.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t.id)} aria-pressed={theme === t.id}
                 className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-xs font-extrabold ${theme === t.id ? 'border-primary bg-danger-bg text-primary' : 'border-border text-text-muted hover:bg-surface-2 hover:text-text'}`}>

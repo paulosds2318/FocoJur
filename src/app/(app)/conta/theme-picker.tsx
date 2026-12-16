@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { THEME_KEY, type Theme } from '@/lib/theme';
 
-const OPTIONS: { id: Theme; label: string }[] = [{ id: 'light', label: 'Claro' }, { id: 'dark', label: 'Escuro' }, { id: 'auto', label: 'Sistema' }];
+const OPTIONS: { id: Theme; label: string }[] = [{ id: 'light', label: 'Claro' }, { id: 'dark', label: 'Escuro' }];
 
 /** Tema da interface (vale neste navegador). */
 export function ThemePicker() {

@@ -7,6 +7,7 @@ import { requireStaff } from '@/lib/auth/session';
 import { dateBr } from '@/lib/format';
 import { COMMON_COURT_HOLIDAYS } from '@/db/seed/holidays-data';
 import { addCommonHolidaysAction, addHolidayAction, deleteHolidayAction } from './actions';
+import { ConfirmButton } from '@/components/confirm-button';
 
 const SCOPE = { national: 'Nacional', state: 'Estadual', city: 'Municipal', court: 'Tribunal / vara' } as const;
 const chip = (on: boolean) => `inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${on ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`;
@@ -73,7 +74,7 @@ export default async function FeriadosPage({ searchParams }: { searchParams: Pro
               <tr key={h.id}>
                 <td className="whitespace-nowrap font-bold">{dateBr(h.date)}</td><td>{h.description}</td><td><span className={`badge ${h.scope === 'national' ? 'b-gray' : 'b-pur'}`}>{SCOPE[h.scope]}</span></td>
                 <td>{h.scope === 'national' ? 'Todo o país' : h.scope === 'state' ? h.state : h.scope === 'city' ? `${h.city} - ${h.state}` : h.court}</td>
-                <td className="text-right"><form action={deleteHolidayAction}><input type="hidden" name="id" value={h.id} /><button className="btn-ghost" type="submit">Excluir</button></form></td>
+                <td className="text-right"><form action={deleteHolidayAction}><input type="hidden" name="id" value={h.id} /><ConfirmButton className="btn-ghost" title="Excluir este feriado?" message="Os prazos passam a contar este dia como útil." confirmLabel="Excluir">Excluir</ConfirmButton></form></td>
               </tr>
             ))}
           </tbody>

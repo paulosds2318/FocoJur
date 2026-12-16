@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { confirmar } from './confirmar';
 
 // Marcos M2 e M3: tarefas (quadro, Início) e financeiro do processo.
 const ADMIN = { email: 'admin@focojur.local', password: 'AdminSenha2026' };
@@ -22,6 +23,7 @@ test('tarefas, Início e financeiro', async ({ page }) => {
   await page.fill('input[name=title]', title);
   await page.fill('input[name=dueDate]', today);
   await page.click('button:has-text("Criar tarefa")');
+  await confirmar(page);
   await expect(page.getByText('Tarefa criada.')).toBeVisible();
 
   await page.goto('/tarefas?agrupar=status'); // agrupado por situação (o padrão é por coluna/bucket)
@@ -68,13 +70,16 @@ test('tarefas, Início e financeiro', async ({ page }) => {
   await page.locator('summary:has-text("Nova tarefa neste processo")').click();
   await page.fill('input[name=title]', 'Subsídios do financeiro');
   await page.click('button:has-text("Criar tarefa")');
+  await confirmar(page);
   await expect(page.getByText('Tarefa criada.')).toBeVisible();
   await page.getByRole('tab', { name: /Resumo/ }).click();
   await page.selectOption('select[name=closingReasonId]', { label: 'Acordo' });
   await page.fill('input[name=closedAt]', today);
   await page.click('button:has-text("Encerrar")');
+  await confirmar(page);
   await page.selectOption('select[name=openTasks]', 'cancel');
   await page.click('button:has-text("Encerrar")');
+  await confirmar(page);
   await expect(page.getByText('Monitoramento desligado')).toBeVisible();
 });
 
@@ -85,6 +90,7 @@ test('editar tarefa: atribuir responsável no card e editar pela ficha', async (
   await page.locator('summary:has-text("Nova tarefa")').click();
   await page.fill('input[name=title]', title);
   await page.click('button:has-text("Criar tarefa")');
+  await confirmar(page);
   await expect(page.getByText('Tarefa criada.')).toBeVisible();
 
   await page.goto('/tarefas');

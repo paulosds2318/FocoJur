@@ -19,6 +19,11 @@ export const TOUR_STEPS: TourStep[] = [
     target: '/inicio', help: '',
   },
   {
+    title: 'Caixa de entrada',
+    text: 'Tela de consulta: tudo o que foi capturado do Projuris, do Domicílio e do DJEN, na ordem em que chegou. Aqui você só olha. Para classificar, confirmar, descartar ou cadastrar um processo novo, use Distribuições.',
+    target: '/caixa-entrada', help: 'caixa',
+  },
+  {
     title: 'Distribuições',
     text: 'Processos novos que chegaram (Projuris, Domicílio e diários) e ainda não existem no FocoJur. Confira os dados, classifique, confirme (já dá para criar a tarefa com prazo), marque como duplicado ou descarte. Marque vários e use “Pedir sugestão da IA” para analisar em massa. O que for confirmado segue para Processos.',
     target: '/triagem', help: 'distribuicoes',
@@ -39,9 +44,19 @@ export const TOUR_STEPS: TourStep[] = [
     target: '/processos', help: 'processos',
   },
   {
+    title: 'Procon',
+    text: 'Reclamações e audiências em órgãos de defesa do consumidor. Funciona como Processos: ficha, partes, prazos, tarefas e histórico, só que numa carteira separada.',
+    target: '/procon', help: 'procon',
+  },
+  {
     title: 'Painéis',
     text: 'Números por período (mês, ano ou datas livres). No Painel de Contencioso ficam também as metas e as diárias, em pop-up. Os painéis do Contencioso e os gerais continuam separados.',
     target: '/paineis', help: 'paineis',
+  },
+  {
+    title: 'Conectores',
+    text: 'Mostra de onde vêm as publicações e movimentações e se a última consulta de cada fonte deu certo. Se uma fonte falhar ou parar, o admin é avisado por e-mail. O que buscar se define em Monitoramento.',
+    target: '/conectores', help: 'conectores',
   },
   {
     title: 'Configurações do Jurídico',
@@ -154,7 +169,7 @@ export const HELP_AREAS: HelpArea[] = [
   },
   {
     id: 'conectores', title: 'Conectores', href: '/conectores',
-    does: ['Mostra de onde vêm as publicações e movimentações e se a última consulta deu certo.', 'Três falhas seguidas de um conector geram e-mail aos admins.'],
+    does: ['Mostra de onde vêm as publicações e movimentações e se a última consulta deu certo.', 'Três falhas seguidas, consultas parciais repetidas ou a consulta do DJEN parada por muito tempo geram e-mail aos admins (no máximo um aviso por dia para cada problema).'],
     doesNot: ['Não configura nada por aqui: o que buscar se define em Monitoramento (advogado(a) e admin).'],
   },
   {
@@ -226,6 +241,8 @@ export const HELP_AREAS: HelpArea[] = [
 ];
 
 export const HELP_FAQ: { q: string; a: string }[] = [
+  { q: 'Para que serve o botão com as duas setas no topo das telas?', a: 'Ele atualiza os dados da tela na hora, sem perder filtros nem a página em que você está. Use quando alguém da equipe pode ter mudado algo.' },
+  { q: 'Por que o sistema pergunta “Confirmar?” antes de algumas ações?', a: 'É uma proteção: sair da conta, excluir, descartar, ignorar, encerrar e criar processo ou tarefa pedem uma confirmação para evitar clique sem querer. Cancelar não muda nada.' },
   { q: 'Por que uma publicação não aparece?', a: 'O processo precisa estar cadastrado com o monitoramento ligado, e a fonte (DJEN ou Projuris) precisa ter publicado. Processos que ainda não existem aparecem em Distribuições.' },
   { q: 'A mesma publicação chegou por duas fontes. Vou receber duas vezes?', a: 'Não. O sistema junta o mesmo ato vindo do DJEN, do Projuris ou do portal em uma só publicação e mostra as outras fontes em “Também recebido por”.' },
   { q: 'Posso confiar no prazo sugerido?', a: 'Ele é calculado pelo sistema a partir do texto e da regra, com a base legal à vista, mas é uma sugestão: a advogada confere e confirma antes de criar a tarefa.' },

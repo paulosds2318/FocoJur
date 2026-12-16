@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { createUserAction, resetPasswordAction, updateUserAction } from './actions';
+import { ConfirmButton } from '@/components/confirm-button';
 
 export function CreateUserForm({ canCreateAdmin }: { canCreateAdmin: boolean }) {
   const [state, action, pending] = useActionState(createUserAction, undefined);
@@ -41,7 +42,7 @@ export function ResetPasswordButton({ userId, label }: { userId: string; label: 
   return (
     <form action={action} className="inline-flex flex-col items-start">
       <input type="hidden" name="userId" value={userId} />
-      <button className="btn-ghost" type="submit" disabled={pending}>{label}</button>
+      <ConfirmButton className="btn-ghost" disabled={pending} title="Gerar nova senha temporária?" message="A senha atual deixa de valer e a pessoa terá de trocá-la no próximo acesso." confirmLabel="Gerar senha">{label}</ConfirmButton>
       {state?.tempPassword && state.userId === userId && (
         <code className="select-all rounded bg-ok-bg px-2 py-1 text-xs font-bold text-ok" title="Aparece só agora">{state.tempPassword}</code>
       )}

@@ -3,6 +3,7 @@ import { requireAdmin, roleLabel } from '@/lib/auth/session';
 import { listUsers } from '@/server/users';
 import { toggleActiveAction } from './actions';
 import { CreateUserForm, EditUserForm, ResetPasswordButton } from './forms';
+import { ConfirmButton } from '@/components/confirm-button';
 
 function situation(u: Awaited<ReturnType<typeof listUsers>>[number]) {
   if (u.active === false) return { text: 'Desativado', cls: 'b-gray' };
@@ -52,7 +53,7 @@ export default async function UsuariosPage() {
                           <form action={toggleActiveAction} className="inline">
                             <input type="hidden" name="userId" value={u.id} />
                             <input type="hidden" name="active" value={String(!active)} />
-                            <button className="btn-ghost" type="submit">{active ? 'Desativar' : 'Reativar'}</button>
+                            <ConfirmButton className="btn-ghost" title={active ? 'Desativar este usuário?' : 'Reativar este usuário?'} message={active ? 'Ele não consegue mais entrar no FocoJur.' : 'Ele volta a conseguir entrar no FocoJur.'} confirmLabel={active ? 'Desativar' : 'Reativar'}>{active ? 'Desativar' : 'Reativar'}</ConfirmButton>
                           </form>
                         )}
                       </td>

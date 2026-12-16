@@ -17,6 +17,7 @@ import { getLookups } from '@/server/lookups';
 import { djenLookupAction } from '../portal-actions';
 import { confirmAction, decideSuggestionsAction, deleteSuggestionAction, discardAction, duplicateAction, followUpAction, importAction, manualNumberAction, suggestAction, suggestBatchAction } from '../caixa-entrada/actions';
 import { todayInSaoPaulo } from '@/lib/deadlines';
+import { ConfirmButton } from '@/components/confirm-button';
 
 const OPEN = ['new', 'in_review', 'possible_duplicate'];
 
@@ -89,12 +90,12 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                     <ActionForm action={suggestAction} submitLabel="Pedir nova sugestão" variant="btn-secondary" pendingLabel="Consultando a IA…" className="flex">
                       <input type="hidden" name="itemId" value={sel.id} />
                     </ActionForm>
-                    <form action={deleteSuggestionAction}><input type="hidden" name="itemId" value={sel.id} /><button className="btn-ghost" type="submit">Excluir sugestão</button></form>
+                    <form action={deleteSuggestionAction}><input type="hidden" name="itemId" value={sel.id} /><ConfirmButton className="btn-ghost" title="Excluir a sugestão da IA?" message="Você poderá pedir outra depois." confirmLabel="Excluir">Excluir sugestão</ConfirmButton></form>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
-                    <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="true" /><button className="btn-secondary" type="submit">Aceitar sugestões</button></form>
-                    <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="false" /><button className="btn-ghost" type="submit">Recusar</button></form>
+                    <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="true" /><ConfirmButton className="btn-secondary" title="Aceitar as sugestões da IA?" message="Os campos sugeridos são preenchidos no cadastro." confirmLabel="Aceitar">Aceitar sugestões</ConfirmButton></form>
+                    <form action={decideSuggestionsAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="accept" value="false" /><ConfirmButton className="btn-ghost" title="Recusar as sugestões da IA?" message="Nenhum campo será preenchido por elas." confirmLabel="Recusar">Recusar</ConfirmButton></form>
                     <ActionForm action={suggestAction} submitLabel="Refazer análise" variant="btn-ghost" pendingLabel="Consultando a IA…" className="flex">
                       <input type="hidden" name="itemId" value={sel.id} />
                     </ActionForm>
@@ -124,13 +125,13 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
                   <div className="flex flex-wrap gap-2">
                     <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="weekly" /><button className={sel.followUpEvery === 'weekly' ? 'btn' : 'btn-secondary'} type="submit">Semanal</button></form>
                     <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="biweekly" /><button className={sel.followUpEvery === 'biweekly' ? 'btn' : 'btn-secondary'} type="submit">Quinzenal</button></form>
-                    {sel.followUpEvery && <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="done" /><button className="btn-secondary" type="submit">Já acompanhei</button></form>}
-                    {sel.followUpEvery && <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="" /><button className="btn-ghost" type="submit">Parar</button></form>}
+                    {sel.followUpEvery && <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="done" /><ConfirmButton className="btn-secondary" title="Marcar como acompanhado?" message="O lembrete deste item é reiniciado." confirmLabel="Confirmar">Já acompanhei</ConfirmButton></form>}
+                    {sel.followUpEvery && <form action={followUpAction}><input type="hidden" name="itemId" value={sel.id} /><input type="hidden" name="every" value="" /><ConfirmButton className="btn-ghost" title="Parar o acompanhamento?" message="Você deixa de receber lembretes deste item." confirmLabel="Parar">Parar</ConfirmButton></form>}
                   </div>
                 </div>
               )}
               {canWrite && (
-                <ActionForm key={`${sel.id}-${sel.updatedAt.getTime()}`} action={confirmAction} submitLabel="Confirmar e criar processo" className="grid grid-cols-2 gap-3" pendingLabel="Criando…">
+                <ActionForm key={`${sel.id}-${sel.updatedAt.getTime()}`} action={confirmAction} submitLabel="Confirmar e criar processo" confirm={{ title: 'Criar o processo?', message: 'O processo é cadastrado e o item sai de Distribuições.', confirmLabel: 'Criar processo' }} className="grid grid-cols-2 gap-3" pendingLabel="Criando…">
                   <input type="hidden" name="itemId" value={sel.id} />
                   <label className="flex flex-col gap-1"><span className="label">Carteira</span>
                     <select className="input" name="portfolio" defaultValue={p.portfolio ?? 'civil'}><option value="civil">Cível</option><option value="labor">Trabalhista</option><option value="procon">Procon</option></select></label>
@@ -173,8 +174,8 @@ export async function NovosProcessos({ itemId, page, canWrite, userId, href }: {
               )}
               {canWrite && (
                 <div className="flex flex-wrap gap-2 border-t border-surface-3 pt-3">
-                  <form action={duplicateAction}><input type="hidden" name="itemId" value={sel.id} /><button className="btn-secondary" type="submit">É duplicado</button></form>
-                  <form action={discardAction}><input type="hidden" name="itemId" value={sel.id} /><button className="btn-ghost" type="submit">Descartar</button></form>
+                  <form action={duplicateAction}><input type="hidden" name="itemId" value={sel.id} /><ConfirmButton className="btn-secondary" title="Marcar como duplicado?" message="O item sai de Distribuições." confirmLabel="Confirmar">É duplicado</ConfirmButton></form>
+                  <form action={discardAction}><input type="hidden" name="itemId" value={sel.id} /><ConfirmButton className="btn-ghost" title="Descartar este item?" message="Ele sai de Distribuições e não vira processo." confirmLabel="Descartar">Descartar</ConfirmButton></form>
                 </div>
               )}
             </aside>

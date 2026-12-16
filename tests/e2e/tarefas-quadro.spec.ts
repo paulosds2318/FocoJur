@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { confirmar } from './confirmar';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -180,6 +181,7 @@ test('vários responsáveis por tarefa: marcar no card, ver todos os avatares, e
     await page.getByRole('checkbox', { name: `Responsável: ${nome}` }).first().check();
     await page.getByRole('checkbox', { name: `Responsável: ${adm.name}` }).first().check();
     await page.click('button:has-text("Criar tarefa")');
+    await confirmar(page);
     await expect(page.getByText('Tarefa criada.')).toBeVisible();
     const { rows: [n] } = await pool.query(`select id, owner_id from task where title = $1`, [`${TAG} nova com dois`]);
     expect(n.owner_id).toBe(extra.id);

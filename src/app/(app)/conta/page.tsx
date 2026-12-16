@@ -4,6 +4,7 @@ import { dateBr, dateTimeBr } from '@/lib/format';
 import { accessInfo, getDailyDigest, listMySessions } from '@/server/account';
 import { changePasswordAction, endSessionAction, saveNameAction, savePreferencesAction } from './actions';
 import { ThemePicker } from './theme-picker';
+import { ConfirmButton } from '@/components/confirm-button';
 
 const ROLE_HELP: Record<string, string> = {
   admin: 'Acesso total: usuários, auditoria, modelos e custos de IA, além de tudo o que o(a) advogado(a) faz.',
@@ -51,7 +52,7 @@ export default async function ContaPage() {
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-extrabold">Alterar senha</h3>
                 <p className="text-xs text-text-muted">Ao trocar, as outras sessões abertas são encerradas.</p>
-                <ActionForm action={changePasswordAction} submitLabel="Alterar senha" className="flex flex-col gap-3">
+                <ActionForm action={changePasswordAction} submitLabel="Alterar senha" confirm={{ title: 'Alterar a senha?', message: 'As outras sessões continuam abertas até você encerrá-las.', confirmLabel: 'Alterar' }} className="flex flex-col gap-3">
                   <label className="flex flex-col gap-1"><span className="label">Senha atual</span><input className="input" name="current" type="password" autoComplete="current-password" required /></label>
                   <label className="flex flex-col gap-1"><span className="label">Nova senha</span><input className="input" name="password" type="password" autoComplete="new-password" minLength={10} required />
                     <span className="text-xs text-text-muted">Mínimo de 10 caracteres, com letras e números, diferente da atual.</span></label>
@@ -69,13 +70,13 @@ export default async function ContaPage() {
                         <div className="text-xs text-text-muted">{x.ip ? `${x.ip} · ` : ''}desde {dateTimeBr(x.since)}</div>
                       </div>
                       {!x.isCurrent && (
-                        <form action={endSessionAction}><input type="hidden" name="id" value={x.id} /><button className="btn-secondary !min-h-9" type="submit">Encerrar</button></form>
+                        <form action={endSessionAction}><input type="hidden" name="id" value={x.id} /><ConfirmButton className="btn-secondary !min-h-9" title="Encerrar esta sessão?" message="Esse aparelho será desconectado." confirmLabel="Encerrar">Encerrar</ConfirmButton></form>
                       )}
                     </li>
                   ))}
                 </ul>
                 {others > 0 && (
-                  <form action={endSessionAction}><input type="hidden" name="id" value="" /><button className="btn-secondary" type="submit">Encerrar as outras {others} sessões</button></form>
+                  <form action={endSessionAction}><input type="hidden" name="id" value="" /><ConfirmButton className="btn-secondary" title="Encerrar as outras sessões?" message="Todos os outros aparelhos serão desconectados. Esta sessão continua." confirmLabel="Encerrar">Encerrar as outras {others} sessões</ConfirmButton></form>
                 )}
               </div>
             </div>

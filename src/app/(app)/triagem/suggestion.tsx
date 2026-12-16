@@ -25,16 +25,16 @@ export function SuggestionBox(p: SuggestionProps) {
         {p.basis ? `Fundamento: ${p.basis}. ` : ''}Data calculada pelo sistema com o calendário de feriados.{p.warn ? ' Conferir feriados locais (calendário do tribunal não cadastrado).' : ''}
       </div>
       <div className="flex flex-wrap items-start gap-2">
-        <ActionForm action={decideAction} submitLabel="Confirmar prazo" className="flex">
+        <ActionForm action={decideAction} submitLabel="Confirmar prazo" confirm={{ title: 'Confirmar o prazo sugerido?', message: 'A tarefa é criada com este prazo.', confirmLabel: 'Confirmar' }} className="flex">
           <input type="hidden" name="suggestionId" value={p.suggestionId} /><input type="hidden" name="decision" value="accepted" />
         </ActionForm>
         <button className="btn-secondary" type="button" onClick={() => setAdjust((v) => !v)}>Ajustar</button>
-        <ActionForm action={decideAction} submitLabel="Recusar sugestão" variant="btn-ghost" className="flex">
+        <ActionForm action={decideAction} submitLabel="Recusar sugestão" confirm={{ title: 'Recusar a sugestão?', message: 'Nenhuma tarefa é criada a partir dela.', confirmLabel: 'Recusar' }} variant="btn-ghost" className="flex">
           <input type="hidden" name="suggestionId" value={p.suggestionId} /><input type="hidden" name="decision" value="rejected" />
         </ActionForm>
       </div>
       {adjust && (
-        <ActionForm action={decideAction} submitLabel="Salvar ajuste e criar tarefa" className="flex flex-wrap items-end gap-3">
+        <ActionForm action={decideAction} submitLabel="Salvar ajuste e criar tarefa" confirm={{ title: 'Criar a tarefa com o ajuste?', message: 'A tarefa é criada com o prazo e o texto que você alterou.', confirmLabel: 'Criar tarefa' }} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="suggestionId" value={p.suggestionId} /><input type="hidden" name="decision" value="edited" />
           <label className="flex flex-col gap-1"><span className="label">Prazo</span><input className="input w-44" type="date" name="finalDue" defaultValue={p.dueDate ?? ''} required /></label>
         </ActionForm>
@@ -54,7 +54,7 @@ export function LinkBox({ movementId }: { movementId: string }) {
 
 export function DiscardBox({ movementId, reasons }: { movementId: string; reasons: readonly string[] }) {
   return (
-    <ActionForm action={discardOneAction} submitLabel="Ignorar" variant="btn-ghost" className="flex flex-wrap items-end gap-2">
+    <ActionForm action={discardOneAction} submitLabel="Ignorar" confirm={{ title: 'Ignorar esta publicação?', message: 'Ela sai da fila de pendentes. O motivo fica registrado.', confirmLabel: 'Ignorar' }} variant="btn-ghost" className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="movementId" value={movementId} />
       <label className="flex flex-col gap-1"><span className="label">Motivo para ignorar</span>
         <select className="input w-56" name="reason" defaultValue="" required><option value="" disabled>Escolha o motivo</option>{reasons.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
@@ -71,7 +71,7 @@ export function TaskBox({ movementId, defaultTitle, types, owners, alwaysOpen = 
     <div className="flex flex-col gap-2">
       {!alwaysOpen && <button className="btn-secondary self-start" type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Criar tarefa com prazo</button>}
       {open && (
-        <ActionForm action={createTaskFromMovementAction} submitLabel="Criar tarefa" className="grid gap-3 rounded-control bg-bg p-3 sm:grid-cols-2">
+        <ActionForm action={createTaskFromMovementAction} submitLabel="Criar tarefa" confirm={{ title: 'Criar esta tarefa?', message: 'A publicação fica como lida.', confirmLabel: 'Criar tarefa' }} className="grid gap-3 rounded-control bg-bg p-3 sm:grid-cols-2">
           <input type="hidden" name="movementId" value={movementId} />
           {back && <input type="hidden" name="back" value={back} />}
           <label className="flex flex-col gap-1 sm:col-span-2"><span className="label">Título</span><input className="input" name="title" defaultValue={defaultTitle} required /></label>

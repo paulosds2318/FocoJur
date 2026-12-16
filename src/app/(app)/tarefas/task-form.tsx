@@ -9,7 +9,7 @@ type Opt = { id: string; label: string };
 
 export function TaskForm({ types, owners, caseId, caseOptions, buckets = [] }: { types: Opt[]; owners: Opt[]; caseId?: string; caseOptions?: Opt[]; buckets?: Opt[] }) {
   return (
-    <ActionForm action={createTaskAction} submitLabel="Criar tarefa" className="mt-3 grid gap-3 sm:grid-cols-2">
+    <ActionForm action={createTaskAction} submitLabel="Criar tarefa" confirm={{ title: 'Criar esta tarefa?', message: 'Ela entra nas Tarefas e prazos com o responsável escolhido.', confirmLabel: 'Criar' }} className="mt-3 grid gap-3 sm:grid-cols-2">
       {caseId && <input type="hidden" name="caseId" value={caseId} />}
       <label className="flex flex-col gap-1 sm:col-span-2"><span className="label">Título</span><input className="input" name="title" required /></label>
       {!caseId && (

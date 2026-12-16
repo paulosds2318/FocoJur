@@ -1,4 +1,5 @@
-import 'dotenv/config';
+import 'dotenv/config';
+import { confirmar } from './confirmar';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -99,6 +100,7 @@ test('feriados, comparação de modelos e conectores abrem sem erro', async ({ p
   const row = page.locator('tr', { hasText: 'Feriado e2e' });
   await expect(row).toBeVisible();
   await row.getByRole('button', { name: 'Excluir' }).click();
+  await confirmar(page);
   await expect(page.locator('tr', { hasText: 'Feriado e2e' })).toHaveCount(0);
   // comparar modelos sem gabarito/chave devolve mensagem clara, não erro
   await page.goto('/admin/ia');
@@ -130,6 +132,7 @@ test('admin altera os termos de busca e cadastra loja sem mexer no código', asy
   await row.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.locator('tr', { hasText: '77778/ZZ' })).toBeVisible();
   await page.locator('tr', { hasText: '77778/ZZ' }).getByRole('button', { name: 'Excluir' }).click();
+  await confirmar(page);
   await expect(page.locator('tr', { hasText: '77778/ZZ' })).toHaveCount(0);
 
   // advogado com nome incompleto é recusado (foi o caso que não retornou nada na busca real)
@@ -224,4 +227,5 @@ test('triagem: botão "Buscar publicações no DJEN" responde sem erro de tela (
   await expect(page.getByText(/Nenhuma publicação deste processo|publicação\(ões\) encontrada|DJEN/).first()).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText('Runtime Error')).toHaveCount(0);
   await page.getByRole('button', { name: 'Descartar' }).first().click(); // limpa o item de teste
+  await confirmar(page);
 });

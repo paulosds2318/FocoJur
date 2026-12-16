@@ -44,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLinks role={role} badges={{ '/triagem': inbox.all, '/publicacoes': triage }} />
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t border-border pt-3">
+            <p className="nav-label px-3.5 pb-1 text-xs leading-snug"><span className="font-extrabold text-text">DUO Technology</span> <span className="font-bold text-link">— Gestão do contencioso</span></p>
             <HelpLink />
             <MenuToggle />
           </div>

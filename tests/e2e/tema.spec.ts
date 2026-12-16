@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { confirmar } from './confirmar';
 
 test('tema escuro persiste e "Sair" do menu do perfil encerra a sessão', async ({ page }) => {
   await page.goto('/login');
@@ -23,6 +24,7 @@ test('tema escuro persiste e "Sair" do menu do perfil encerra a sessão', async 
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(246, 246, 247)');
 
   await page.getByRole('menuitem', { name: 'Sair' }).click();
+  await confirmar(page);
   await page.waitForURL(/login/);
   await page.goto('/inicio');
   await page.waitForURL(/login/); // sem sessão, volta ao login

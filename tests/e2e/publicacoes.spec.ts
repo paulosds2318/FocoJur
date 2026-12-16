@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { confirmar } from './confirmar';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -47,11 +48,13 @@ test('checkbox seleciona o alerta e a barra age só nos selecionados (ignorar co
 
   // ignorar em lote exige motivo
   await page.getByRole('button', { name: 'Ignorar selecionados' }).click();
+  await confirmar(page);
   await expect(card(1)).toBeVisible(); // sem motivo nada acontece
   await page.locator('select[name=reason][form=batch]').selectOption('Sem providência');
   await card(1).getByLabel('Selecionar item').check();
   await card(2).getByLabel('Selecionar item').check();
   await page.getByRole('button', { name: 'Ignorar selecionados' }).click();
+  await confirmar(page);
   await expect(card(1)).toHaveCount(0);
   await expect(card(2)).toHaveCount(0);
   await expect(card(3)).toBeVisible();
@@ -62,6 +65,7 @@ test('checkbox seleciona o alerta e a barra age só nos selecionados (ignorar co
   await expect(painel).toContainText(`${TAG} texto do andamento 3`);
   await painel.locator('select[name=reason]').selectOption('Duplicado');
   await painel.getByRole('button', { name: 'Ignorar', exact: true }).click();
+  await confirmar(page);
   await expect(card(3)).toHaveCount(0);
 
   const rows = await estado();

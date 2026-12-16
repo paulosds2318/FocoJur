@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { confirmar } from './confirmar';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -71,6 +72,7 @@ test('tipo de tarefa com regra de prazo interno: admin configura e a tarefa nasc
   await page.selectOption('select[name=typeId]', { label: `${TAG} tipo` });
   await page.fill('input[name=dueDate]', '2031-06-20'); // sexta-feira
   await page.click('button:has-text("Criar tarefa")');
+  await confirmar(page);
   await expect(page.getByText('Tarefa criada.')).toBeVisible();
   const { rows: [t] } = await pool.query(`select internal_due_date::text as i from task where title = $1`, [`${TAG} com regra`]);
   expect(t.i).toBe('2031-06-17'); // 3 dias úteis antes (terça-feira)

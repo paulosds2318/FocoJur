@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { confirmar } from './confirmar';
 
 // Marco M1: cadastrar, revisar prognóstico, encerrar e buscar um processo cível, com auditoria.
 // Depende do admin do seed já ter feito o primeiro acesso (rodar primeiro-acesso.spec.ts antes).
@@ -62,6 +63,7 @@ test('cadastro, busca, revisão e encerramento de processo', async ({ page }) =>
   await page.selectOption('select[name=closingReasonId]', { label: 'Acordo' });
   await page.fill('input[name=closedAt]', '2026-11-16');
   await page.click('button:has-text("Encerrar")');
+  await confirmar(page);
   await expect(page.getByText('Monitoramento desligado')).toBeVisible();
 
   // histórico de auditoria

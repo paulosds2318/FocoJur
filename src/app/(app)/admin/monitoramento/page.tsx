@@ -16,6 +16,7 @@ import {
 } from './actions';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { RefreshButton } from '@/components/refresh-button';
+import { ConfirmButton } from '@/components/confirm-button';
 
 const NAMES = { djen: 'DJEN por termos', datajud: 'DataJud', domicilio: 'Domicílio Judicial Eletrônico', projuris: 'Projuris (API)' } as const;
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -81,11 +82,11 @@ export default async function MonitoramentoPage() {
                   <td className="whitespace-nowrap text-right">
                     <form action={decideVariationAction} className="inline">
                       <input type="hidden" name="name" value={v.name} /><input type="hidden" name="decision" value="approved" />
-                      <button className="btn-secondary" type="submit">É a Foco</button>
+                      <ConfirmButton className="btn-secondary" title="Confirmar que é a Foco?" message="O nome passa a ser monitorado como parte do grupo." confirmLabel="Confirmar">É a Foco</ConfirmButton>
                     </form>{' '}
                     <form action={decideVariationAction} className="inline">
                       <input type="hidden" name="name" value={v.name} /><input type="hidden" name="decision" value="rejected" />
-                      <button className="btn-ghost" type="submit">É homônimo</button>
+                      <ConfirmButton className="btn-ghost" title="Marcar como homônimo?" message="O nome deixa de ser monitorado como parte do grupo." confirmLabel="Confirmar">É homônimo</ConfirmButton>
                     </form>
                   </td>
                 </tr>
@@ -121,8 +122,8 @@ export default async function MonitoramentoPage() {
                       </details>
                     </td>
                     <td className="whitespace-nowrap text-right">
-                      <form action={toggleEntityAction} className="inline"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="active" value={String(!e.active)} /><button className="btn-ghost" type="submit">{e.active ? 'Desativar' : 'Reativar'}</button></form>
-                      <form action={deleteEntityAction} className="inline"><input type="hidden" name="id" value={e.id} /><button className="btn-ghost" type="submit">Excluir</button></form>
+                      <form action={toggleEntityAction} className="inline"><input type="hidden" name="id" value={e.id} /><input type="hidden" name="active" value={String(!e.active)} /><ConfirmButton className="btn-ghost" title={e.active ? 'Desativar esta loja/empresa?' : 'Reativar esta loja/empresa?'} confirmLabel={e.active ? 'Desativar' : 'Reativar'}>{e.active ? 'Desativar' : 'Reativar'}</ConfirmButton></form>
+                      <form action={deleteEntityAction} className="inline"><input type="hidden" name="id" value={e.id} /><ConfirmButton className="btn-ghost" title="Excluir esta loja/empresa?" message="Ela deixa de fazer parte do grupo monitorado." confirmLabel="Excluir">Excluir</ConfirmButton></form>
                     </td>
                   </tr>
                 ))}
@@ -177,8 +178,8 @@ export default async function MonitoramentoPage() {
                   )}
                 </td>
                 <td className="whitespace-nowrap text-right">
-                  <form action={toggleTermAction} className="inline"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="active" value={String(!t.active)} /><button className="btn-ghost" type="submit">{t.active ? 'Desativar' : 'Reativar'}</button></form>
-                  <form action={deleteTermAction} className="inline"><input type="hidden" name="id" value={t.id} /><button className="btn-ghost" type="submit">Excluir</button></form>
+                  <form action={toggleTermAction} className="inline"><input type="hidden" name="id" value={t.id} /><input type="hidden" name="active" value={String(!t.active)} /><ConfirmButton className="btn-ghost" title={t.active ? 'Desativar este termo?' : 'Reativar este termo?'} message={t.active ? 'O FocoJur para de buscar por ele nos diários.' : 'O FocoJur volta a buscar por ele nos diários.'} confirmLabel={t.active ? 'Desativar' : 'Reativar'}>{t.active ? 'Desativar' : 'Reativar'}</ConfirmButton></form>
+                  <form action={deleteTermAction} className="inline"><input type="hidden" name="id" value={t.id} /><ConfirmButton className="btn-ghost" title="Excluir este termo?" message="O FocoJur para de buscar por ele nos diários." confirmLabel="Excluir">Excluir</ConfirmButton></form>
                 </td>
               </tr>
             ))}
@@ -214,7 +215,7 @@ export default async function MonitoramentoPage() {
                   <td>{st ? <span className={`badge ${st.cls}`}>{st.label}</span> : '—'}{last?.error && last.status === 'error' && <div className="mt-1 max-w-sm text-xs text-danger">{last.error.slice(0, 160)}</div>}</td>
                   <td className="text-right tabular-nums">{last ? `${last.itemsFound ?? 0} / ${last.itemsNew ?? 0}` : '—'}</td>
                   <td className="text-right">
-                    <ActionForm action={runConnectorAction} submitLabel="Rodar agora" variant="btn-secondary" pendingLabel="Rodando…" className="flex flex-col items-end gap-1">
+                    <ActionForm action={runConnectorAction} submitLabel="Rodar agora" confirm={{ title: 'Rodar a consulta agora?', message: 'O conector consulta a fonte já, fora do horário automático.', confirmLabel: 'Rodar' }} variant="btn-secondary" pendingLabel="Rodando…" className="flex flex-col items-end gap-1">
                       <input type="hidden" name="name" value={k} />
                       {(k === 'djen') && <label className="flex items-center gap-1.5 text-xs font-bold text-text-muted">Período
                         <select className="input min-h-8 w-auto py-0 text-xs" name="horas" defaultValue=""><option value="">{intervalo === 1 ? 'Janela automática (1 hora)' : `Janela automática (${intervalo} horas)`}</option>{HORAS.map((h) => <option key={h} value={h}>{h === 1 ? 'Última 1 hora' : `Últimas ${h} horas`}</option>)}</select></label>}

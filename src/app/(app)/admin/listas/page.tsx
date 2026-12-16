@@ -8,6 +8,7 @@ import { RISK_CATEGORIES, RISK_CATEGORY_LABEL } from '@/lib/risk';
 import { getRiskFormula, listRiskFormulaVersions } from '@/server/risk';
 import { RiskSimulator } from './risk-simulator';
 import { addLookupAction, saveRiskFormulaAction, updateDescriptionAction, updateInternalDaysAction } from './actions';
+import { ConfirmButton } from '@/components/confirm-button';
 
 async function toggleAction(formData: FormData) {
   'use server';
@@ -134,7 +135,7 @@ export default async function ListasPage({ searchParams }: { searchParams: Promi
                     <form action={toggleAction}>
                       <input type="hidden" name="id" value={i.id} />
                       <input type="hidden" name="active" value={String(!i.active)} />
-                      <button className="btn-ghost" type="submit">{i.active ? 'Desativar' : 'Reativar'}</button>
+                      <ConfirmButton className="btn-ghost" title={i.active ? 'Desativar este item?' : 'Reativar este item?'} message={i.active ? 'Ele deixa de aparecer nas escolhas. O que já foi cadastrado com ele continua.' : 'Ele volta a aparecer nas escolhas.'} confirmLabel={i.active ? 'Desativar' : 'Reativar'}>{i.active ? 'Desativar' : 'Reativar'}</ConfirmButton>
                     </form>
                   </td>
                 </tr>

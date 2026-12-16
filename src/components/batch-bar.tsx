@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import type { ActionState } from '@/components/action-form';
+import { ConfirmButton } from './confirm-button';
 
 /**
  * Barra de ações em lote: flutua no rodapé, centralizada, e só aparece quando há itens marcados (com o contador).
@@ -34,7 +35,7 @@ export function BatchBar({ name, form, reasons, aiAction }: { name: string; form
         <option value="" disabled>Motivo para ignorar…</option>
         {reasons.map((r) => <option key={r} value={r}>{r}</option>)}
       </select>}
-      {n > 0 && <button form={form} className="btn" type="submit" name="op" value="discard">Ignorar selecionados</button>}
+      {n > 0 && <ConfirmButton form={form} className="btn" name="op" value="discard" title="Ignorar os itens selecionados?" message="Eles saem da fila de pendentes. O motivo fica registrado." confirmLabel="Ignorar">Ignorar selecionados</ConfirmButton>}
     </div>
   );
 }

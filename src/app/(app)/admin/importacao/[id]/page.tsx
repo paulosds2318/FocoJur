@@ -206,7 +206,7 @@ export default async function ImportacaoLotePage({ params }: { params: Promise<{
               Vai criar <strong>{num(pv.toCreateClosed)}</strong> processos arquivados direto em Processos (sem monitoramento) e enviar <strong>{num(pv.toInbox)}</strong> processos ativos para Distribuições, onde a equipe classifica e confirma. Os {num(pv.existing)} que já existem são pulados.
               Exceções graves não entram. A importação roda em segundo plano e você acompanha o andamento. Vale o mapeamento <strong>salvo</strong> acima.
             </p>
-            <ActionForm action={runImportAction} submitLabel={`Importar ${num(pv.toCreate)} processos`} pendingLabel="Iniciando…" className="flex">
+            <ActionForm action={runImportAction} submitLabel={`Importar ${num(pv.toCreate)} processos`} confirm={{ title: 'Importar os processos?', message: 'Os processos da prévia são criados no FocoJur.', confirmLabel: 'Importar' }} pendingLabel="Iniciando…" className="flex">
               <input type="hidden" name="id" value={batch.id} />
             </ActionForm>
           </>

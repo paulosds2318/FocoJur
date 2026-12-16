@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { confirmar } from './confirmar';
 import ExcelJS from 'exceljs';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
@@ -81,6 +82,7 @@ test('admin envia a planilha, confere o de-para, vê a prévia e importa em segu
   await expect(page.getByText('Mapeamento salvo.')).toBeVisible();
   await expect(previa.locator('dt', { hasText: 'Serão criados' }).locator('xpath=..')).toContainText('3');
   await page.getByRole('button', { name: 'Importar 3 processos' }).click();
+  await confirmar(page);
 
   // acompanha até concluir (a tela atualiza sozinha)
   await expect(page.getByRole('heading', { name: /Importação concluída/ })).toBeVisible({ timeout: 60_000 });

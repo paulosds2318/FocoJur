@@ -23,6 +23,7 @@ import { FOCO_PARTY } from '@/lib/foco-party';
 import { getRiskFormula } from '@/server/risk';
 import { monthsSince, riskCategoryOf } from '@/lib/risk';
 import { StoreSelect } from '@/components/store-select';
+import { ConfirmButton } from '@/components/confirm-button';
 import {
   addPartyAction, addRentalAction, updateCivilAction, updatePartyAction, updateProconAction, closeCaseAction, deleteCaseAction, monitoringAction, removePartyAction,
   removeRentalAction, reopenCaseAction, reviewRiskAction, rootCauseAction, updateCaseAction, updateLaborAction,
@@ -89,20 +90,20 @@ export default async function FichaPage({
             <form action={monitoringAction}>
               <input type="hidden" name="id" value={c.id} />
               <input type="hidden" name="on" value={String(!c.monitoring)} />
-              <button className="btn-secondary" type="submit" aria-pressed={c.monitoring}>
+              <ConfirmButton className="btn-secondary" aria-pressed={c.monitoring} title={c.monitoring ? 'Desligar o monitoramento?' : 'Ligar o monitoramento?'} message={c.monitoring ? 'O FocoJur deixa de buscar publicações deste processo.' : 'O FocoJur passa a buscar publicações deste processo.'} confirmLabel={c.monitoring ? 'Desligar' : 'Ligar'}>
                 Monitoramento {c.monitoring ? 'ativo' : 'desligado'}
-              </button>
+              </ConfirmButton>
             </form>
             {closed && (
               <form action={reopenCaseAction}>
                 <input type="hidden" name="id" value={c.id} />
-                <button className="btn-secondary" type="submit">Reabrir</button>
+                <ConfirmButton className="btn-secondary" title="Reabrir este processo?" message="Ele volta para a carteira ativa." confirmLabel="Reabrir">Reabrir</ConfirmButton>
               </form>
             )}
             {isAdmin && (
               <form action={deleteCaseAction}>
                 <input type="hidden" name="id" value={c.id} />
-                <button className="btn-ghost" type="submit">Excluir</button>
+                <ConfirmButton className="btn-ghost" title="Excluir este processo?" message="Isso apaga o processo e o que está ligado a ele. Não dá para desfazer." confirmLabel="Excluir">Excluir</ConfirmButton>
               </form>
             )}
           </div>
@@ -214,7 +215,7 @@ export default async function FichaPage({
                       {isAdmin && (
                         <form action={deleteEntryAction}>
                           <input type="hidden" name="id" value={c.id} /><input type="hidden" name="entryId" value={e.id} />
-                          <button className="btn-ghost" type="submit">Excluir</button>
+                          <ConfirmButton className="btn-ghost" title="Excluir este lançamento?" message="Não dá para desfazer." confirmLabel="Excluir">Excluir</ConfirmButton>
                         </form>
                       )}
                     </td>
@@ -463,7 +464,7 @@ export default async function FichaPage({
                   <form action={removeRentalAction} className="col-span-2">
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="rentalId" value={r.id} />
-                    <button className="btn-ghost -ml-2.5" type="submit">Remover vínculo</button>
+                    <ConfirmButton className="btn-ghost -ml-2.5" title="Remover o vínculo com a locação?" message="O processo deixa de aparecer ligado a este contrato." confirmLabel="Remover">Remover vínculo</ConfirmButton>
                   </form>
                 )}
               </div>
@@ -502,7 +503,7 @@ export default async function FichaPage({
                   <form action={removePartyAction}>
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="partyId" value={p.id} />
-                    <button className="btn-ghost" type="submit">Remover</button>
+                    <ConfirmButton className="btn-ghost" title="Remover esta parte?" message="Ela sai da lista de partes do processo." confirmLabel="Remover">Remover</ConfirmButton>
                   </form>
                 )}
               </div>
@@ -565,7 +566,7 @@ export default async function FichaPage({
           {canWrite && !closed && (
             <section className="card flex flex-col gap-3 p-5" aria-labelledby="h-enc">
               <h2 id="h-enc" className="text-[17px] font-extrabold">Encerrar processo</h2>
-              <ActionForm action={closeCaseAction} submitLabel="Encerrar" variant="btn-secondary" className="grid gap-3 sm:grid-cols-2">
+              <ActionForm action={closeCaseAction} submitLabel="Encerrar" confirm={{ title: 'Encerrar este processo?', message: 'Ele sai da carteira ativa. Dá para reabrir depois.', confirmLabel: 'Encerrar' }} variant="btn-secondary" className="grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="id" value={c.id} />
                 <label className="flex flex-col gap-1"><span className="label">Motivo de encerramento</span>
                   <select className="input" name="closingReasonId" required defaultValue=""><option value="" disabled>Selecione</option>{lk.closing_reason.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>

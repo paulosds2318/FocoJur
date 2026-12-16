@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { confirmar } from './confirmar';
 import { expect, test, type Page } from '@playwright/test';
 import { Pool } from 'pg';
 
@@ -47,9 +48,11 @@ test('alerta vira tarefa com prazo limite e interno; o interno não passa do lim
   await box.locator('input[name=dueDate]').fill('2031-08-20');
   await box.locator('input[name=internalDueDate]').fill('2031-08-25');
   await box.getByRole('button', { name: 'Criar tarefa' }).click();
+  await confirmar(page);
   await expect(page.getByText('O prazo interno não pode ser depois do prazo limite.')).toBeVisible();
   await box.locator('input[name=internalDueDate]').fill('2031-08-18');
   await box.getByRole('button', { name: 'Criar tarefa' }).click();
+  await confirmar(page);
   await expect(page).toHaveURL(/publicacoes\?criada=2031-08-20/); // volta à tela de alertas, que abre o próximo
   await expect(page.getByText('O alerta ficou como lido.')).toBeVisible();
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { THEME_KEY, type Theme } from '@/lib/theme';
 import { openTour } from './tour';
+import { ConfirmButton } from './confirm-button';
 
 const THEMES: { id: Theme; label: string; path: string }[] = [
   { id: 'light', label: 'Claro', path: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 100 8 4 4 0 000-8z' },
@@ -79,10 +80,10 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
             ))}
           </div>
           <form action={signOutAction} className="border-t border-border pt-2">
-            <button type="submit" role="menuitem" className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-sm font-bold text-text hover:bg-surface-2">
+            <ConfirmButton role="menuitem" title="Sair da conta?" message="Você precisará entrar de novo para voltar ao FocoJur." confirmLabel="Sair" className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-sm font-bold text-text hover:bg-surface-2">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>
               Sair
-            </button>
+            </ConfirmButton>
           </form>
         </div>
       )}

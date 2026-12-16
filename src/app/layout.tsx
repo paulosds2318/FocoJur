@@ -5,7 +5,7 @@ import './globals.css';
 
 const nunito = Nunito({ subsets: ['latin'], weight: ['400', '600', '700', '800'], variable: '--font-nunito' });
 
-export const metadata: Metadata = { title: 'FocoJur', description: 'Gestão do contencioso da Foco' };
+export const metadata: Metadata = { title: 'FocoJur | Foco Aluguel de Carros', description: 'Gestão do contencioso da Foco' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

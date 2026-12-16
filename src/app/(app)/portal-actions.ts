@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import type { ActionState } from '@/components/action-form';
-import { requireRole } from '@/lib/auth/session';
+import { requireRole, requireUser } from '@/lib/auth/session';
+import { markBellSeen } from '@/server/alerts';
 import { lookupDjenForInboxItem } from '@/server/djen-lookup';
 
 /**
@@ -15,4 +16,10 @@ export async function djenLookupAction(_: ActionState, fd: FormData): Promise<Ac
   revalidatePath('/caixa-entrada');
   revalidatePath('/triagem');
   return r.ok ? { message: r.message } : { error: r.message };
+}
+
+/** Abrir o sininho marca o que havia como visto (por pessoa). */
+export async function markBellSeenAction() {
+  const s = await requireUser();
+  await markBellSeen(s.user.id);
 }

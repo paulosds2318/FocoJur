@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { auditLog } from '@/db/schema';
+import { appSetting } from '@/db/schema/inbox';
 import { cases } from '@/db/schema/case';
 import { movement } from '@/db/schema/movement';
 
@@ -129,13 +130,37 @@ export function daysPending(arrivedAt: Date, now = new Date()) {
   return Math.max(0, Math.round((day(now) - day(arrivedAt)) / 86_400_000));
 }
 
-/** Os alertas pendentes mais recentes (para o sininho do topo). */
-export async function recentPending(limit = 8) {
-  return db
-    .select({ id: movement.id, title: movement.title, arrivedAt: movement.createdAt, caseNumber: cases.number, summary: movement.aiSummary, rawText: movement.rawText })
+/** Chave onde fica, por pessoa, a última vez que ela abriu o sininho. */
+const bellKey = (userId: string) => `bell_seen:${userId}`;
+
+/**
+ * Sininho do topo: uma linha por processo (como a contagem), a publicação pendente mais recente de cada um, ordenadas pelo
+ * prazo sugerido mais próximo (atrasado primeiro). Sem sugestão (ainda não analisada) vem depois, da publicação mais antiga para a
+ * mais recente: quanto mais velha, maior o risco de prazo correndo sem ninguém ter visto.
+ * "Nova" = chegou depois da última vez que a pessoa abriu o sino; quem nunca abriu não vê nada como nova.
+ */
+export async function bellPending(userId: string, limit = 8) {
+  const [seen] = await db.select({ value: appSetting.value }).from(appSetting).where(eq(appSetting.key, bellKey(userId)));
+  const lastSeen = seen ? new Date(seen.value) : new Date();
+  const items = await db
+    .select({
+      id: movement.id, title: movement.title, arrivedAt: movement.createdAt, caseNumber: cases.number, summary: movement.aiSummary, rawText: movement.rawText,
+      due: sql<string | null>`${sug('due_date')}`,
+      // a linha é nova se qualquer publicação pendente do processo chegou depois da última abertura (mesmo critério da contagem)
+      groupLatest: sql<Date>`(select max(g.created_at) from movement g where g.triage_status = 'pending' and coalesce(g.case_id::text, g.id::text) = coalesce("movement"."case_id"::text, "movement"."id"::text))`.mapWith((v: string | Date) => new Date(v)),
+    })
     .from(movement)
     .leftJoin(cases, eq(cases.id, movement.caseId))
-    .where(eq(movement.triageStatus, 'pending'))
-    .orderBy(desc(movement.createdAt), desc(movement.id))
+    .where(and(eq(movement.triageStatus, 'pending'), sql`${movement.id} = (select g.id from movement g where g.triage_status = 'pending' and coalesce(g.case_id::text, g.id::text) = coalesce("movement"."case_id"::text, "movement"."id"::text) order by g.occurred_at desc, g.id desc limit 1)`))
+    .orderBy(sql`${sug('due_date')} asc nulls last`, asc(movement.occurredAt), asc(movement.id))
     .limit(limit);
+  const [n] = await db.execute<{ n: number }>(sql`select count(*)::int as n from (select max(created_at) as m from movement where triage_status = 'pending' group by coalesce(case_id::text, id::text)) x where m > ${lastSeen.toISOString()}`).then((x) => x.rows);
+  return { items: items.map((m) => ({ ...m, isNew: m.groupLatest > lastSeen })), newCount: n?.n ?? 0 };
+}
+
+/** Marca o sino como visto agora: o que chegar depois volta a contar como novo. */
+export async function markBellSeen(userId: string) {
+  const value = new Date().toISOString();
+  await db.insert(appSetting).values({ key: bellKey(userId), value, updatedBy: userId })
+    .onConflictDoUpdate({ target: appSetting.key, set: { value, updatedBy: userId } });
 }

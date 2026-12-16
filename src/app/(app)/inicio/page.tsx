@@ -39,13 +39,13 @@ export default async function InicioPage() {
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[28px] font-extrabold">{greeting}, {first}</h1>
-          </div>
-          <p className="text-[15px] text-text-muted">
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-brand">Foco Aluguel de Carros · FocoJur</span>
+          <h1 className="text-[28px] font-extrabold leading-tight">{greeting}, {first}</h1>
+          <p className="mt-1 text-[15px] font-bold text-text">
             {new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'full' }).format(new Date())}
           </p>
+          <p className="text-[13px] text-text-muted">Acompanhe os prazos, as publicações e as distribuições do contencioso.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <RefreshButton />

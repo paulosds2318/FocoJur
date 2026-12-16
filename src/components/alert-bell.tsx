@@ -7,7 +7,7 @@ export type BellItem = { id: string; label: string; text: string; when: string; 
 
 /**
  * Sininho do topo: o selo vermelho mostra quantas publicações chegaram desde a última vez que a pessoa abriu o sino;
- * sem novidade, mostra em cinza o total que aguarda decisão. A lista vem pelo prazo sugerido mais próximo.
+ * sem novidade, mostra (também em vermelho) o total que aguarda decisão. A lista vem pelo prazo sugerido mais próximo.
  */
 export function AlertBell({ total, newCount, items, onSeen, canDecide }: { total: number; newCount: number; items: BellItem[]; onSeen: () => Promise<void>; canDecide: boolean }) {
   const [open, setOpen] = useState(false);
@@ -39,9 +39,7 @@ export function AlertBell({ total, newCount, items, onSeen, canDecide }: { total
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
-        {shownNew > 0
-          ? <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-extrabold leading-[18px] text-white">{shownNew > 99 ? '99+' : shownNew}</span>
-          : total > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-surface-3 px-1 text-center text-[10px] font-extrabold leading-[18px] text-soft">{total > 99 ? '99+' : total}</span>}
+        {(shownNew > 0 || total > 0) && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-extrabold leading-[18px] text-white" title={shownNew > 0 ? `${shownNew} ${shownNew === 1 ? 'nova' : 'novas'} desde a última vez` : `${total} aguardando`}>{(shownNew > 0 ? shownNew : total) > 99 ? '99+' : (shownNew > 0 ? shownNew : total)}</span>}
       </button>
       {open && (
         <div role="region" aria-label="Publicações pendentes" className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-card border border-border bg-surface shadow-[0_12px_40px_rgba(0,0,0,0.25)]">

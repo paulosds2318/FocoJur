@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { toast } from './toast';
 
 /** Botão de atualizar a tela (mesmo padrão do projeto DMA): só o ícone, recarrega os dados sem perder filtros nem a posição. */
 export function RefreshButton({ label = 'Atualizar dados' }: { label?: string }) {
@@ -12,7 +13,10 @@ export function RefreshButton({ label = 'Atualizar dados' }: { label?: string })
     if (refreshing) return;
     setRefreshing(true);
     router.refresh();
-    window.setTimeout(() => setRefreshing(false), 900);
+    window.setTimeout(() => {
+      setRefreshing(false);
+      toast.sucesso('Dados atualizados.');
+    }, 900);
   }
 
   return (

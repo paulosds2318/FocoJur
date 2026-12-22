@@ -15,6 +15,7 @@ import { DISCARD_REASONS, listCaseMovements, localHolidayWarnings, openTasksForA
 import { batchAction, generateAiAction, generateAiBatchAction } from '../triagem/actions';
 import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../triagem/suggestion';
 import { RefreshButton } from '@/components/refresh-button';
+import { CloseTabButton } from '@/components/close-tab-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -40,10 +41,11 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const view = (VIEWS.some(([k]) => k === one(sp.vista)) ? one(sp.vista) : 'pending') as AlertView;
   const f = {
     view, source: one(sp.fonte), state: one(sp.uf), portfolio: one(sp.carteira), unlinked: one(sp.semprocesso) === '1', withSuggestion: one(sp.comprazo) === '1',
-    outcome: one(sp.desfecho), decidedBy: one(sp.por), from: one(sp.de), to: one(sp.ate),
+    outcome: one(sp.desfecho), decidedBy: one(sp.por), from: one(sp.de), to: one(sp.ate), pubFrom: one(sp.pubde), pubTo: one(sp.pubate),
     days: DAYS.some(([k]) => k === one(sp.dias)) ? Number(one(sp.dias)) : undefined,
   };
   const canWrite = session.user.role !== 'viewer';
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const [data, totals, warnFor, lk, people] = await Promise.all([
     listAlerts(f, { page: parsePage(sp.p) }), alertTotals(), localHolidayWarnings(), getLookups(['task_type']), ownersForReview(),
   ]);
@@ -51,10 +53,11 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const owners = people.map((u) => ({ id: u.id, label: u.name }));
   const rows = data.rows;
 
-  // painel: a publicação escolhida; se ele saiu da fila (foi decidido) ou nada foi escolhido, abre o próximo da lista
+  // detalhe: a lista abre cada publicação em outra aba do navegador (`?item=`); nessa aba aparece só o detalhe, sem a lista ao lado
   const wanted = one(sp.item);
   // item pedido: na lista; senão busca direto (atualização agrupada dentro de outro alerta, ou já tratada); sem pedido, o primeiro
-  const sel = (wanted ? rows.find((r) => r.id === wanted) ?? (await getAlert(wanted)) : null) ?? (view === 'pending' || !wanted ? rows[0] : null);
+  const detailMode = Boolean(wanted);
+  const sel = detailMode ? (rows.find((r) => r.id === wanted) ?? (await getAlert(wanted))) : null;
   const history = sel ? await alertHistory(sel.id) : [];
   const detail = sel ? describeUpdate(sel.rawText, sel.title) : null;
   // histórico das publicações do processo (pendentes e já tratados), do mais recente ao mais antigo
@@ -63,7 +66,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const openTasks =sel?.caseId && sel.status === 'pending' ? await openTasksForAlert(sel.caseId) : [];
 
   const chip = (on: boolean) => `inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-bold no-underline ${on ? 'border-text bg-text text-on-text hover:text-on-text' : 'border-input-border bg-surface text-soft'}`;
-  const base = { vista: view === 'pending' ? '' : view, fonte: f.source, uf: f.state, carteira: f.portfolio, semprocesso: f.unlinked ? '1' : '', comprazo: f.withSuggestion ? '1' : '', desfecho: f.outcome, por: f.decidedBy, de: f.from, ate: f.to, dias: f.days ? String(f.days) : '' };
+  const base = { vista: view === 'pending' ? '' : view, fonte: f.source, uf: f.state, carteira: f.portfolio, semprocesso: f.unlinked ? '1' : '', comprazo: f.withSuggestion ? '1' : '', desfecho: f.outcome, por: f.decidedBy, de: f.from, ate: f.to, pubde: f.pubFrom, pubate: f.pubTo, dias: f.days ? String(f.days) : '' };
   const href = (o: Record<string, string>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...base, ...o })) if (v) p.set(k, v);
@@ -74,98 +77,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const atualizada = one(sp.atualizada) === '1';
   const criada = /^\d{4}-\d{2}-\d{2}$/.test(one(sp.criada)) ? one(sp.criada) : '';
 
-  return (
-    <>
-      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
-        <h1 className="text-[28px] font-extrabold">Publicações</h1>
-        <p className="text-[15px] text-text-muted">
-          Cada processo já cadastrado tem uma publicação só na fila: se chega outra atualização dele enquanto ela espera, entra na mesma (marcada como "chegou novo") e o histórico fica dentro dela. A publicação fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (ela vira lida) ou ignorar com motivo.
-          Em <strong>Tratadas</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam em Distribuições.
-        </p>
-      </div><div className="print:hidden"><RefreshButton /></div></header>
-
-      {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. A publicação ficou como lida.</p>}
-
-      {atualizada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa existente atualizada. A publicação ficou como lida.</p>}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Situação das publicações" className="flex flex-wrap gap-2">
-          {VIEWS.map(([k, l]) => (
-            <Link key={k} className={chip(view === k)} aria-current={view === k ? 'true' : undefined} href={href({ vista: k === 'pending' ? '' : k, item: '', p: '', desfecho: '', por: '', de: '', ate: '' })}>
-              {l}{k === 'pending' ? ` · ${totals.pending}` : k === 'handled' ? ` · ${totals.handled}` : ` · ${totals.pending + totals.handled}`}
-            </Link>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {!handled && <Link className={chip(f.withSuggestion)} href={href({ comprazo: f.withSuggestion ? '' : '1', p: '', item: '' })}>Com prazo sugerido</Link>}
-          <Link className={chip(f.unlinked)} href={href({ semprocesso: f.unlinked ? '' : '1', p: '', item: '' })}>Sem processo vinculado</Link>
-        </div>
-      </div>
-
-      <form method="get" className="card flex flex-wrap items-end gap-3 p-3.5" aria-label="Filtros">
-        {base.vista && <input type="hidden" name="vista" value={base.vista} />}
-        {f.unlinked && <input type="hidden" name="semprocesso" value="1" />}
-        {f.withSuggestion && !handled && <input type="hidden" name="comprazo" value="1" />}
-        <label className="flex flex-col gap-1"><span className="label">Fonte</span>
-          <select className="input w-44" name="fonte" defaultValue={f.source}><option value="">Todas</option>{Object.entries(SOURCES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label className="flex flex-col gap-1"><span className="label">UF</span><input className="input w-16" name="uf" maxLength={2} defaultValue={f.state} /></label>
-        {handled && (
-          <>
-            <label className="flex flex-col gap-1"><span className="label">Desfecho</span>
-              <select className="input w-40" name="desfecho" defaultValue={f.outcome}><option value="">Todos</option><option value="task_created">Tarefa criada</option><option value="discarded">Ignorado</option><option value="linked">Lido (antigo)</option></select></label>
-            <label className="flex flex-col gap-1"><span className="label">Decidido por</span>
-              <select className="input w-44" name="por" defaultValue={f.decidedBy}><option value="">Qualquer pessoa</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
-            <label className="flex flex-col gap-1"><span className="label">Tratada de</span><input className="input" type="date" name="de" defaultValue={f.from} /></label>
-            <label className="flex flex-col gap-1"><span className="label">até</span><input className="input" type="date" name="ate" defaultValue={f.to} /></label>
-          </>
-        )}
-        <label className="flex flex-col gap-1"><span className="label">Publicadas</span>
-          <select className="input w-36" name="dias" defaultValue={f.days ? String(f.days) : ''}><option value="">Todo o período</option>{DAYS.map(([k, l]) => <option key={k} value={k}>{k === '1' ? 'Hoje' : `Últimos ${l}`}</option>)}</select></label>
-        <button className="btn-secondary" type="submit">Filtrar</button>
-        {(f.source || f.state || f.days || f.outcome || f.decidedBy || f.from || f.to) && <Link className="text-sm font-bold" href={href({ fonte: '', uf: '', dias: '', desfecho: '', por: '', de: '', ate: '', p: '', item: '' })}>Limpar filtros</Link>}
-      </form>
-
-      <form id="batch" action={batchAction} />
-      {data.total === 0 ? (
-        <section className="card p-5 text-sm text-text-muted">
-          {view === 'pending' ? 'Nenhuma publicação pendente. As publicações e movimentações chegam pelos conectores.' : 'Nenhuma publicação tratada para esses filtros.'}
-        </section>
-      ) : (
-        <div className="flex flex-wrap items-start gap-5">
-          <section className="card min-w-0 flex-[2_1_380px] p-2 pb-0" aria-label="Lista de publicações">
-            {canWrite && view === 'pending' && (
-              <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-                <SelectAll name="ids" form="batch" />
-                <span className="text-xs text-text-muted">Marque publicações para ignorar vários de uma vez.</span>
-              </div>
-            )}
-            <ul className="flex flex-col">
-              {rows.map((r) => {
-                const st = OUTCOME[r.status] ?? OUTCOME.pending;
-                return (
-                  <li key={r.id} className={`flex gap-3 border-t border-border px-3 py-3 ${sel?.id === r.id ? 'bg-selected' : ''}`}>
-                    {canWrite && view === 'pending' && <input form="batch" type="checkbox" name="ids" value={r.id} aria-label="Selecionar item" className="mt-1 size-[18px] shrink-0 accent-primary" />}
-                    <Link href={href({ item: r.id })} className="flex min-w-0 flex-1 flex-col gap-1 no-underline hover:no-underline" aria-current={sel?.id === r.id ? 'true' : undefined}>
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-text">{r.caseId ? formatCaseNumber(r.caseNumber ?? '') : (r.title ?? 'Sem processo vinculado')}</span>
-                        {view !== 'pending' && <span className={`badge ${st.cls}`}>{st.label}</span>}
-                        {!r.caseId && <span className="badge b-red">Sem processo</span>}
-                        {r.flag === 'closed_case' && <span className="badge b-gray">Processo encerrado</span>}
-                        {r.flag === 'discarded_number' && <span className="badge b-gray">Ignorado antes</span>}
-                        {view === 'pending' && r.groupCount > 1 && <span className="badge b-yel">Chegou novo · {r.groupCount} atualizações</span>}
-                      </span>
-                      <span className="text-[13px] leading-snug text-soft">{snippet(r) || '—'}</span>
-                      <span className="text-xs text-text-muted">{SOURCES[r.source]} · chegou em {dateTimeBr(r.arrivedAt)}{r.state ? ` · ${r.state}` : ''}{view !== 'pending' && r.readAt ? ` · tratado em ${dateTimeBr(r.readAt)}` : ''}</span>
-                      {r.status === 'pending' && <span className={`text-xs font-bold ${daysPending(r.firstArrivedAt) >= 2 ? 'text-danger' : 'text-warn'}`}>{daysPending(r.firstArrivedAt) === 0 ? 'Chegou hoje' : `Pendente há ${daysPending(r.firstArrivedAt)} ${daysPending(r.firstArrivedAt) === 1 ? 'dia' : 'dias'}`}</span>}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <Pager page={data.page} size={data.pageSize} total={data.total} href={(p) => href({ p: String(p), item: '' })} label="publicações" />
-          </section>
-
-          {sel && (
+  const panel = sel ? (
             <aside key={sel.id} className="card flex min-w-0 flex-[3_1_460px] flex-col gap-4 p-5" aria-label="Detalhe da publicação">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -302,7 +214,119 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
                 </ol>
               </div>
             </aside>
-          )}
+  ) : null;
+
+  if (detailMode) {
+    return (
+      <>
+        <header className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+          <h1 className="text-[28px] font-extrabold">Publicação</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <RefreshButton />
+            <Link className="btn-secondary" href={href({ item: '' })}>Ver a lista de publicações</Link>
+            <CloseTabButton />
+          </div>
+        </header>
+        {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. A publicação ficou como lida.</p>}
+        {atualizada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa existente atualizada. A publicação ficou como lida.</p>}
+        {panel ?? <section className="card p-5 text-sm text-text-muted">Publicação não encontrada. Ela pode ter sido removida.</section>}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <header className="flex flex-wrap items-start justify-between gap-4"><div className="flex min-w-[260px] flex-1 flex-col gap-1.5">
+        <h1 className="text-[28px] font-extrabold">Publicações</h1>
+        <p className="text-[15px] text-text-muted">
+          Cada processo já cadastrado tem uma publicação só na fila: se chega outra atualização dele enquanto ela espera, entra na mesma (marcada como "chegou novo") e o histórico fica dentro dela. A publicação fica em <strong>Pendentes</strong> até alguém decidir: criar a tarefa (ela vira lida) ou ignorar com motivo.
+          Em <strong>Tratadas</strong> está o histórico do que já foi decidido. Processos que ainda não existem no FocoJur ficam em Distribuições.
+        </p>
+      </div><div className="print:hidden"><RefreshButton /></div></header>
+
+      {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. A publicação ficou como lida.</p>}
+
+      {atualizada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa existente atualizada. A publicação ficou como lida.</p>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Situação das publicações" className="flex flex-wrap gap-2">
+          {VIEWS.map(([k, l]) => (
+            <Link key={k} className={chip(view === k)} aria-current={view === k ? 'true' : undefined} href={href({ vista: k === 'pending' ? '' : k, item: '', p: '', desfecho: '', por: '', de: '', ate: '' })}>
+              {l}{k === 'pending' ? ` · ${totals.pending}` : k === 'handled' ? ` · ${totals.handled}` : ` · ${totals.pending + totals.handled}`}
+            </Link>
+          ))}
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {!handled && <Link className={chip(f.withSuggestion)} href={href({ comprazo: f.withSuggestion ? '' : '1', p: '', item: '' })}>Com prazo sugerido</Link>}
+          <Link className={chip(f.unlinked)} href={href({ semprocesso: f.unlinked ? '' : '1', p: '', item: '' })}>Sem processo vinculado</Link>
+        </div>
+      </div>
+
+      <form method="get" className="card flex flex-wrap items-end gap-3 p-3.5" aria-label="Filtros">
+        {base.vista && <input type="hidden" name="vista" value={base.vista} />}
+        {f.unlinked && <input type="hidden" name="semprocesso" value="1" />}
+        {f.withSuggestion && !handled && <input type="hidden" name="comprazo" value="1" />}
+        <label className="flex flex-col gap-1"><span className="label">Fonte</span>
+          <select className="input w-44" name="fonte" defaultValue={f.source}><option value="">Todas</option>{Object.entries(SOURCES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="flex flex-col gap-1"><span className="label">UF</span><input className="input w-16" name="uf" maxLength={2} defaultValue={f.state} /></label>
+        {handled && (
+          <>
+            <label className="flex flex-col gap-1"><span className="label">Desfecho</span>
+              <select className="input w-40" name="desfecho" defaultValue={f.outcome}><option value="">Todos</option><option value="task_created">Tarefa criada</option><option value="discarded">Ignorado</option><option value="linked">Lido (antigo)</option></select></label>
+            <label className="flex flex-col gap-1"><span className="label">Decidido por</span>
+              <select className="input w-44" name="por" defaultValue={f.decidedBy}><option value="">Qualquer pessoa</option>{owners.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
+            <label className="flex flex-col gap-1"><span className="label">Tratada de</span><input className="input" type="date" name="de" defaultValue={f.from} /></label>
+            <label className="flex flex-col gap-1"><span className="label">até</span><input className="input" type="date" name="ate" defaultValue={f.to} /></label>
+          </>
+        )}
+        <label className="flex flex-col gap-1"><span className="label">Publicada de</span><input className="input" type="date" name="pubde" defaultValue={f.pubFrom} max={today} /></label>
+        <label className="flex flex-col gap-1"><span className="label">até</span><input className="input" type="date" name="pubate" defaultValue={f.pubTo} max={today} /></label>
+        <label className="flex flex-col gap-1"><span className="label">Ou período rápido</span>
+          <select className="input w-40" name="dias" defaultValue={f.days ? String(f.days) : ''}><option value="">Todo o período</option>{DAYS.map(([k, l]) => <option key={k} value={k}>{k === '1' ? 'Hoje' : `Últimos ${l}`}</option>)}</select></label>
+        <button className="btn-secondary" type="submit">Filtrar</button>
+        {(f.source || f.state || f.days || f.outcome || f.decidedBy || f.from || f.to || f.pubFrom || f.pubTo) && <Link className="text-sm font-bold" href={href({ fonte: '', uf: '', dias: '', desfecho: '', por: '', de: '', ate: '', pubde: '', pubate: '', p: '', item: '' })}>Limpar filtros</Link>}
+      </form>
+
+      <form id="batch" action={batchAction} />
+      {data.total === 0 ? (
+        <section className="card p-5 text-sm text-text-muted">
+          {view === 'pending' ? 'Nenhuma publicação pendente. As publicações e movimentações chegam pelos conectores.' : 'Nenhuma publicação tratada para esses filtros.'}
+        </section>
+      ) : (
+        <div>
+          <section className="card min-w-0 p-2 pb-0" aria-label="Lista de publicações">
+            {canWrite && view === 'pending' && (
+              <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <SelectAll name="ids" form="batch" />
+                <span className="text-xs text-text-muted">Marque publicações para ignorar vários de uma vez.</span>
+              </div>
+            )}
+            <ul className="flex flex-col">
+              {rows.map((r) => {
+                const st = OUTCOME[r.status] ?? OUTCOME.pending;
+                return (
+                  <li key={r.id} className="flex gap-3 border-t border-border px-3 py-3">
+                    {canWrite && view === 'pending' && <input form="batch" type="checkbox" name="ids" value={r.id} aria-label="Selecionar item" className="mt-1 size-[18px] shrink-0 accent-primary" />}
+                    <Link href={href({ item: r.id })} target="_blank" rel="noopener noreferrer" title="Abre em uma nova aba" className="flex min-w-0 flex-1 flex-col gap-1 no-underline hover:no-underline">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-extrabold text-text">{r.caseId ? formatCaseNumber(r.caseNumber ?? '') : (r.title ?? 'Sem processo vinculado')}</span>
+                        {view !== 'pending' && <span className={`badge ${st.cls}`}>{st.label}</span>}
+                        {!r.caseId && <span className="badge b-red">Sem processo</span>}
+                        {r.flag === 'closed_case' && <span className="badge b-gray">Processo encerrado</span>}
+                        {r.flag === 'discarded_number' && <span className="badge b-gray">Ignorado antes</span>}
+                        {view === 'pending' && r.groupCount > 1 && <span className="badge b-yel">Chegou novo · {r.groupCount} atualizações</span>}
+                      </span>
+                      <span className="text-[13px] leading-snug text-soft">{snippet(r) || '—'}</span>
+                      <span className="text-xs text-text-muted">{SOURCES[r.source]} · chegou em {dateTimeBr(r.arrivedAt)}{r.state ? ` · ${r.state}` : ''}{view !== 'pending' && r.readAt ? ` · tratado em ${dateTimeBr(r.readAt)}` : ''}</span>
+                      {r.status === 'pending' && <span className={`text-xs font-bold ${daysPending(r.firstArrivedAt) >= 2 ? 'text-danger' : 'text-warn'}`}>{daysPending(r.firstArrivedAt) === 0 ? 'Chegou hoje' : `Pendente há ${daysPending(r.firstArrivedAt)} ${daysPending(r.firstArrivedAt) === 1 ? 'dia' : 'dias'}`}</span>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Pager page={data.page} size={data.pageSize} total={data.total} href={(p) => href({ p: String(p), item: '' })} label="publicações" />
+          </section>
+
         </div>
       )}
       {canWrite && view === 'pending' && data.total > 0 && <BatchBar name="ids" form="batch" reasons={DISCARD_REASONS} aiAction={generateAiBatchAction} />}

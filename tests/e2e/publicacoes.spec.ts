@@ -60,12 +60,14 @@ test('checkbox seleciona o alerta e a barra age só nos selecionados (ignorar co
   await expect(card(3)).toBeVisible();
 
   // ignorar um só, pelo botão do próprio alerta
-  await card(3).getByRole('link').click(); // abre o painel de detalhe do alerta
+  await page.goto((await card(3).getByRole('link').getAttribute('href'))!); // o detalhe abre em outra aba (target=_blank); aqui seguimos o mesmo endereço
   const painel = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(painel).toContainText(`${TAG} texto do andamento 3`);
   await painel.locator('select[name=reason]').selectOption('Duplicado');
   await painel.getByRole('button', { name: 'Ignorar', exact: true }).click();
   await confirmar(page);
+  await expect(painel).toContainText('Ignorado: Duplicado'); // a aba de detalhe passa a mostrar a decisão
+  await page.goto('/publicacoes');
   await expect(card(3)).toHaveCount(0);
 
   const rows = await estado();
@@ -146,7 +148,7 @@ test('alertas tratados vão para o histórico, com a decisão e o filtro de desf
   await page.goto('/publicacoes'); // pendentes: o tratado não aparece
   await expect(page.getByText(`${T} texto histórico`)).toHaveCount(0);
   await page.goto('/publicacoes?vista=handled&desfecho=discarded');
-  await page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${T} texto histórico` }).getByRole('link').click();
+  await page.goto((await page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${T} texto histórico` }).getByRole('link').getAttribute('href'))!);
   const painel = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(painel).toContainText('Ignorado: Duplicado');
   await expect(painel).toContainText('Histórico do alerta');

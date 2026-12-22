@@ -15,6 +15,8 @@ export type AlertFilters = {
   from?: string; to?: string;
   /** só as publicações dos últimos N dias (1 = só hoje), pela data de publicação; vale em qualquer vista */
   days?: number;
+  /** dia de publicação 'YYYY-MM-DD' (Brasília), inclusivo nos dois lados; para um dia só, use o mesmo valor em `pubFrom` e `pubTo`. Vale no lugar de `days`. */
+  pubFrom?: string; pubTo?: string;
 };
 export const ALERT_PAGE_SIZE = 20;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,7 +55,11 @@ function conditions(f: AlertFilters): SQL | undefined {
   if (f.portfolio) c.push(eq(cases.portfolio, f.portfolio as 'civil'));
   if (f.state) c.push(eq(cases.state, f.state.toUpperCase()));
   if (f.view === 'pending' && f.withSuggestion) c.push(sql`exists (select 1 from deadline_suggestion d where d.movement_id = ${movement.id} and d.decision is null)`);
-  if (f.days && f.days >= 1) {
+  const pubFrom = f.pubFrom && DAY.test(f.pubFrom) ? f.pubFrom : '';
+  const pubTo = f.pubTo && DAY.test(f.pubTo) ? f.pubTo : '';
+  if (pubFrom) c.push(gte(movement.occurredAt, startOf(pubFrom)));
+  if (pubTo) c.push(lt(movement.occurredAt, new Date(startOf(pubTo).getTime() + 24 * 3600 * 1000)));
+  if (f.days && f.days >= 1 && !pubFrom && !pubTo) {
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
     c.push(gte(movement.occurredAt, new Date(startOf(today).getTime() - (f.days - 1) * 24 * 3600 * 1000)));
   }

@@ -65,7 +65,7 @@ export async function createTaskFromMovementAction(_: ActionState, fd: FormData)
   if (!res.ok) return { error: res.error };
   refresh();
   revalidatePath('/tarefas');
-  redirect(raw.back === 'publicacoes' ? `/publicacoes?criada=${res.dueDate}` : `/tarefas?criada=${res.dueDate}`);
+  redirect(raw.back === 'publicacoes' ? `/publicacoes?item=${encodeURIComponent(String(fd.get('movementId')))}&criada=${res.dueDate}` : `/tarefas?criada=${res.dueDate}`);
 }
 
 /** O processo já tem tarefa: em vez de criar outra, atualiza os prazos da que existe. */
@@ -76,7 +76,7 @@ export async function updateTaskFromMovementAction(_: ActionState, fd: FormData)
   if (!res.ok) return { error: res.error };
   refresh();
   revalidatePath('/tarefas');
-  redirect('/publicacoes?atualizada=1');
+  redirect(`/publicacoes?item=${encodeURIComponent(String(fd.get('movementId')))}&atualizada=1`);
 }
 
 export async function discardOneAction(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -15,7 +15,6 @@ import { DISCARD_REASONS, listCaseMovements, localHolidayWarnings, openTasksForA
 import { batchAction, generateAiAction, generateAiBatchAction } from '../triagem/actions';
 import { DiscardBox, LinkBox, SuggestionBox, TaskBox, UpdateTaskBox } from '../triagem/suggestion';
 import { RefreshButton } from '@/components/refresh-button';
-import { CloseTabButton } from '@/components/close-tab-button';
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -53,7 +52,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
   const owners = people.map((u) => ({ id: u.id, label: u.name }));
   const rows = data.rows;
 
-  // detalhe: a lista abre cada publicação em outra aba do navegador (`?item=`); nessa aba aparece só o detalhe, sem a lista ao lado
+  // detalhe: cada publicação abre numa tela própria (`?item=`), sem a lista ao lado; "Voltar para a lista" devolve ao mesmo filtro e à mesma página
   const wanted = one(sp.item);
   // item pedido: na lista; senão busca direto (atualização agrupada dentro de outro alerta, ou já tratada); sem pedido, o primeiro
   const detailMode = Boolean(wanted);
@@ -223,8 +222,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
           <h1 className="text-[28px] font-extrabold">Publicação</h1>
           <div className="flex flex-wrap items-center gap-2">
             <RefreshButton />
-            <Link className="btn-secondary" href={href({ item: '' })}>Ver a lista de publicações</Link>
-            <CloseTabButton />
+            <Link className="btn" href={href({ item: '', p: one(sp.p) })}>← Voltar para a lista</Link>
           </div>
         </header>
         {criada && <p role="status" className="rounded-control bg-ok-bg px-3.5 py-2.5 text-sm font-bold text-ok">Tarefa criada com prazo limite em {dateBr(criada)}. A publicação ficou como lida.</p>}
@@ -307,7 +305,7 @@ export default async function PublicacoesPage({ searchParams }: { searchParams: 
                 return (
                   <li key={r.id} className="flex gap-3 border-t border-border px-3 py-3">
                     {canWrite && view === 'pending' && <input form="batch" type="checkbox" name="ids" value={r.id} aria-label="Selecionar item" className="mt-1 size-[18px] shrink-0 accent-primary" />}
-                    <Link href={href({ item: r.id })} target="_blank" rel="noopener noreferrer" title="Abre em uma nova aba" className="flex min-w-0 flex-1 flex-col gap-1 no-underline hover:no-underline">
+                    <Link href={href({ item: r.id, p: String(data.page) })} className="flex min-w-0 flex-1 flex-col gap-1 no-underline hover:no-underline">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-extrabold text-text">{r.caseId ? formatCaseNumber(r.caseNumber ?? '') : (r.title ?? 'Sem processo vinculado')}</span>
                         {view !== 'pending' && <span className={`badge ${st.cls}`}>{st.label}</span>}

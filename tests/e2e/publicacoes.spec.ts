@@ -60,13 +60,13 @@ test('checkbox seleciona o alerta e a barra age só nos selecionados (ignorar co
   await expect(card(3)).toBeVisible();
 
   // ignorar um só, pelo botão do próprio alerta
-  await page.goto((await card(3).getByRole('link').getAttribute('href'))!); // o detalhe abre em outra aba (target=_blank); aqui seguimos o mesmo endereço
+  await page.goto((await card(3).getByRole('link').getAttribute('href'))!); // o detalhe é uma tela própria; abrimos pelo endereço do link
   const painel = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(painel).toContainText(`${TAG} texto do andamento 3`);
   await painel.locator('select[name=reason]').selectOption('Duplicado');
   await painel.getByRole('button', { name: 'Ignorar', exact: true }).click();
   await confirmar(page);
-  await expect(painel).toContainText('Ignorado: Duplicado'); // a aba de detalhe passa a mostrar a decisão
+  await expect(painel).toContainText('Ignorado: Duplicado'); // a tela de detalhe passa a mostrar a decisão
   await page.goto('/publicacoes');
   await expect(card(3)).toHaveCount(0);
 

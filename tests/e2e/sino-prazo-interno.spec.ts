@@ -50,7 +50,7 @@ test('sininho mostra os alertas pendentes e leva ao alerta; a lista mostra "cheg
   const detalhe = page.getByRole('complementary', { name: 'Detalhe da publicação' });
   await expect(detalhe).toContainText(`${TAG} texto do sino`);
   await expect(detalhe).toContainText('Aguardando decisão há 3 dias');
-  await page.goto('/publicacoes'); // a lista (o detalhe agora fica em outra aba)
+  await page.goto('/publicacoes'); // a lista (o detalhe agora é uma tela própria)
   await expect(page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${TAG} texto do sino` })).toContainText('Pendente há 3 dias');
   await expect(page.locator('section[aria-label="Lista de publicações"] li', { hasText: `${TAG} texto do sino` })).toContainText('chegou em');
 });

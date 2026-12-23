@@ -204,7 +204,7 @@ export function Timeline({ mode, anchor, today, tasks, buckets, group, href }: {
                   {g.items.slice(0, FIRST_ROWS).map(row)}
                   {g.items.length > FIRST_ROWS && (
                     <details className="border-t border-border/60">
-                      <summary className="sticky left-0 z-10 w-fit cursor-pointer px-3 py-1.5 text-xs font-bold text-primary">Mostrar mais {g.items.length - FIRST_ROWS} de {g.label}</summary>
+                      <summary className="sticky left-0 z-10 w-fit cursor-pointer px-3 py-1.5 text-xs font-bold text-link">Mostrar mais {g.items.length - FIRST_ROWS} de {g.label}</summary>
                       {g.items.slice(FIRST_ROWS).map(row)}
                     </details>
                   )}

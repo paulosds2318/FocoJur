@@ -18,7 +18,7 @@ export function ThemePicker() {
     <div className="flex flex-wrap gap-2" role="group" aria-label="Tema">
       {OPTIONS.map((o) => (
         <button key={o.id} type="button" onClick={() => pick(o.id)} aria-pressed={theme === o.id}
-          className={`min-h-10 cursor-pointer rounded-control border px-4 text-sm font-extrabold ${theme === o.id ? 'border-primary bg-danger-bg text-primary' : 'border-border text-text-muted hover:bg-surface-2 hover:text-text'}`}>{o.label}</button>
+          className={`min-h-10 cursor-pointer rounded-control border px-4 text-sm font-extrabold ${theme === o.id ? 'border-primary bg-danger-bg text-link' : 'border-border text-text-muted hover:bg-surface-2 hover:text-text'}`}>{o.label}</button>
       ))}
     </div>
   );

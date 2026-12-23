@@ -72,7 +72,7 @@ export function ProfileMenu({ name, email, role, signOutAction }: { name: string
           <div className="grid grid-cols-2 gap-2 pb-3" role="group" aria-label="Tema">
             {THEMES.map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t.id)} aria-pressed={theme === t.id}
-                className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-xs font-extrabold ${theme === t.id ? 'border-primary bg-danger-bg text-primary' : 'border-border text-text-muted hover:bg-surface-2 hover:text-text'}`}>
+                className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-xs font-extrabold ${theme === t.id ? 'border-primary bg-danger-bg text-link' : 'border-border text-text-muted hover:bg-surface-2 hover:text-text'}`}>
                 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><path d={t.path} /></svg>
                 {t.label}
               </button>

@@ -8,7 +8,8 @@ async function main() {
   const { startBoss, JOBS } = await import('../src/lib/jobs');
   const { sendDailyDeadlineDigest } = await import('../src/server/digest');
   const { syncPtax } = await import('../src/lib/fx/ptax');
-  const { checkBudgetAlerts, syncModelCatalog } = await import('../src/server/ai-admin');
+  const { syncModelCatalog } = await import('../src/server/ai-admin');
+  const { JOBS: ROTINAS } = await import('../src/server/rotinas');
   const { CONNECTORS, runConnector } = await import('../src/lib/connectors/runner');
 
   const boss = await startBoss();
@@ -28,8 +29,9 @@ async function main() {
   await register(JOBS.ptax, '30 13 * * 1-5', async () => `PTAX ${await syncPtax()}`);
   // RF-80: catálogo de modelos do OpenRouter, diário às 6h
   await register(JOBS.modelCatalog, '0 6 * * *', async () => `${await syncModelCatalog()} modelos`);
-  // RF-91: alertas de 80% e 100% do limite mensal de IA
-  await register(JOBS.budgetCheck, '*/15 * * * *', async () => checkBudgetAlerts());
+  // RF-91: alertas de 80% e 100% do limite mensal de IA, mais a vigia do DJEN parado (a mesma rotina que a Vercel usa; no worker os dois alarmes
+  // dependem desta linha: sem ela o aviso de DJEN parado nunca sairia na AWS)
+  await register(JOBS.budgetCheck, '*/15 * * * *', async () => ROTINAS['budget-check']());
 
   // PRD 9.1: frequências dos conectores (o runner registra cada execução e avisa após 3 falhas)
   const conn = (k: keyof typeof CONNECTORS) => async () => JSON.stringify(await runConnector(CONNECTORS[k]));

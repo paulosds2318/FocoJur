@@ -17,6 +17,7 @@ import { markBellSeenAction } from './portal-actions';
 import { HelpLink } from '@/components/help-link';
 import { ProfileMenu } from '@/components/profile-menu';
 import { Tour } from '@/components/tour';
+import { SessionTimeout } from '@/components/session-timeout';
 import { getOnboardingDone } from '@/server/account';
 import { finishTourAction } from './ajuda/actions';
 import { NavLinks } from './nav-links';
@@ -27,6 +28,15 @@ async function signOutAction() {
   await auth.api.signOut({ headers: await headers() });
   if (s) await audit({ actorId: s.user.id, entity: 'user', entityId: s.user.id, action: 'logout' });
   redirect('/login');
+}
+
+/** Sessão encerrada por inatividade: igual à saída manual, mas o login explica o motivo. */
+async function signOutIdleAction() {
+  'use server';
+  const s = await auth.api.getSession({ headers: await headers() });
+  await auth.api.signOut({ headers: await headers() });
+  if (s) await audit({ actorId: s.user.id, entity: 'user', entityId: s.user.id, action: 'logout' });
+  redirect('/login?motivo=inatividade');
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -75,6 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         )}
         {children}</BackProvider></main>
+        <SessionTimeout signOutIdle={signOutIdleAction} />
         <Tour autoOpen={!onboardingDone} finish={finishTourAction} role={session.user.role ?? ''} />
       </div>
     </div>

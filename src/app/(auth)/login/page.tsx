@@ -1,11 +1,15 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useSyncExternalStore } from 'react';
 import { loginAction } from '../actions';
 import { AuthShell } from '../auth-shell';
+import { IDLE_LOGOUT_REASON, IDLE_TIMEOUT_MINUTES } from '@/lib/session-timeout';
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, undefined);
+  // Lê a URL só no navegador (no servidor fica vazio).
+  const busca = useSyncExternalStore(() => () => undefined, () => window.location.search, () => '');
+  const porInatividade = new URLSearchParams(busca).get('motivo') === IDLE_LOGOUT_REASON;
   return (
     <AuthShell>
       <form action={action} className="flex flex-col gap-5">
@@ -22,6 +26,9 @@ export default function LoginPage() {
           <span className="label uppercase tracking-wide !text-auth-accent">Senha</span>
           <input className="input auth-field !min-h-12 !border-transparent !bg-auth-input" name="password" type="password" autoComplete="current-password" required />
         </label>
+        {porInatividade && !state?.error && (
+          <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-sm font-bold text-soft">Sua sessão foi encerrada após {IDLE_TIMEOUT_MINUTES} minutos sem atividade. Entre novamente para continuar.</p>
+        )}
         {state?.error && (
           <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{state.error}</p>
         )}

@@ -70,7 +70,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Sua conta e a Central de ajuda',
-    text: 'No menu do seu perfil (canto superior direito) ficam Minha conta (nome, senha, sessões, resumo diário por e-mail), o tema claro ou escuro e a Central de ajuda, que explica tudo o que o sistema faz e o que ele não faz. O sininho mostra em vermelho as publicações que chegaram desde a última vez que você o abriu (em cinza, o total que espera decisão), com o prazo sugerido mais próximo primeiro.',
+    text: 'No menu do seu perfil (canto superior direito) ficam Minha conta (nome, senha, sessões, resumo diário por e-mail), o tema claro ou escuro e a Central de ajuda (por segurança, a sessão encerra sozinha depois de 30 minutos sem atividade), que explica tudo o que o sistema faz e o que ele não faz. O sininho mostra em vermelho as publicações que chegaram desde a última vez que você o abriu (em cinza, o total que espera decisão), com o prazo sugerido mais próximo primeiro.',
     target: 'perfil', help: 'conta',
   },
 ];
@@ -250,5 +250,6 @@ export const HELP_FAQ: { q: string; a: string }[] = [
   { q: 'Ignorei uma publicação sem querer. E agora?', a: 'Ela continua em Publicações > Tratadas, com quem ignorou, quando e o motivo, e a ação fica registrada na Auditoria.' },
   { q: 'Por que a IA deixou objeto e pedido em branco?', a: 'Porque o texto que o sistema tem só diz a classe do processo (ex.: Procedimento do Juizado Especial Cível). Sem indício, a IA não chuta. Use “Buscar publicações no DJEN” e peça “Refazer análise” quando a primeira publicação sair.' },
   { q: 'A IA gasta sozinha?', a: 'Só quando alguém clica (em um item ou em massa). A IA automática dos robôs está desligada por padrão no ambiente de testes e pode ser religada pelo administrador de infraestrutura.' },
+  { q: 'Por que fui desconectado do sistema?', a: 'A sessão encerra sozinha depois de 30 minutos sem atividade, por segurança. No último minuto aparece um aviso com a opção de continuar conectado. Entre de novo e continue de onde parou.' },
   { q: 'Como rever o tour de boas-vindas?', a: 'No menu do seu perfil, em “Tour guiado”, ou no botão desta página.' },
 ];

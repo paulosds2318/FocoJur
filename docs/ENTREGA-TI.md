@@ -5,6 +5,13 @@ Resumo de uma página. O passo a passo completo está em `docs/DEPLOY-AWS.md`; a
 ## O que é
 Aplicação web (Next.js) + worker de rotinas (pg-boss) + banco PostgreSQL 16. Em produção: ECS Fargate (app e worker), RDS, S3, Secrets Manager, ALB com HTTPS, SES para e-mail. Região **sa-east-1** (São Paulo): obrigatório para o DJEN, porque a API do CNJ recusa endereços de fora do Brasil.
 
+## Onde está o código
+Repositório **CodeCommit `focoJur`** (us-east-1), branch **`main`**: `ssh://git-codecommit.us-east-1.amazonaws.com/v1/repos/focoJur`. Essa cópia já vem **sem** o workflow de rotinas agendadas (`cron.yml`) e **sem dados**: o banco não vai no Git, a produção começa vazia. (A branch `aws-main` é uma cópia da `main` e pode ser apagada.)
+
+**Atenção, a publicação ainda precisa de uma decisão.** O fluxo pronto (`.github/workflows/deploy.yml`) é do **GitHub Actions**, com login na AWS por OIDC (`github_repo` e `terraform output github_variables`). O CodeCommit **não executa** workflows do GitHub e **não existe** `buildspec` nem pipeline no Terraform. Duas saídas:
+1. **Publicar a partir de um repositório GitHub** da empresa (o código do CodeCommit é espelhado ou copiado para lá): usa o fluxo pronto, sem esforço novo.
+2. **Montar o pipeline na AWS** (CodeBuild/CodePipeline lendo a `main` do CodeCommit): é trabalho novo do TI, que repete os passos de `deploy.yml` (testes, imagens no ECR, tarefa de migração, atualização dos serviços ECS) e troca o papel OIDC do GitHub por um papel do CodeBuild.
+
 ## Estado atual (honesto)
 - O código, as imagens Docker e os testes passam no CI do GitHub.
 - O Terraform passa em `terraform init` e `terraform validate` (v1.9.8, em 09/12/2026) e no `fmt`; o `plan` ainda não foi rodado (precisa de credencial AWS).
@@ -30,7 +37,7 @@ O Terraform gera sozinho: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `CRON_SECRET`, c
 - `DATAJUD_API_KEY`: chave pública do CNJ (opcional; o DataJud não está em uso)
 
 ## Ordem de execução
-1. Criar a branch/repositório da empresa com este código.
+1. Código: já está na `main` do CodeCommit `focoJur` (ver "Onde está o código"); decidir a saída de publicação (GitHub ou CodeBuild).
 2. `terraform init/plan/apply` (ver `docs/DEPLOY-AWS.md`, seção "Primeira vez").
 3. Preencher os segredos acima; pedir a saída do SES do modo de teste.
 4. Cadastrar no GitHub as variáveis do `terraform output github_variables` e criar o ambiente `production`.
@@ -40,7 +47,7 @@ O Terraform gera sozinho: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `CRON_SECRET`, c
 ## Rotinas agendadas
 Na AWS quem agenda é o **worker** (pg-boss), dentro do cluster: DJEN, Projuris, resumo diário de prazos (e-mail pelo SES), PTAX, catálogo de modelos e orçamento. Sem limite de tempo por chamada.
 - O worker também agenda **DataJud** (6h30) e **Domicílio** (a cada 2 h, dias úteis), que hoje não estão em uso: o Domicílio responde `not_configured` (sem credencial do CNJ) e o DataJud só roda se `DATAJUD_API_KEY` estiver preenchida. Deixar `DATAJUD_API_KEY` vazia mantém o DataJud desligado.
-- O arquivo `.github/workflows/cron.yml` e o agendador externo (cron-job.org) são **só da nuvem de testes** (Vercel). No repositório da empresa o `cron.yml` só dispara manualmente; pode ser ignorado ou removido. **Não** cadastrar o cron-job.org para a produção, senão as rotinas rodam duas vezes.
+- O agendador externo (cron-job.org) e o `cron.yml` são **só da nuvem de testes** (Vercel). O `cron.yml` já foi removido da `main` do CodeCommit. **Não** cadastrar o cron-job.org para a produção, e pausar os jobs dele no dia da virada, senão as rotinas rodam duas vezes (e o DJEN/Projuris são consultados em dobro).
 
 ## Pontos de atenção
 - Variáveis em produção: `NODE_ENV=production`, `BETTER_AUTH_URL` = URL pública com HTTPS, `STORAGE_DRIVER=s3`, `DJEN_ENABLED=true`. Já definidas em `ecs.tf`.

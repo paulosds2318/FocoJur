@@ -18,6 +18,9 @@ export default function LoginPage() {
           <h2 className="mt-2 text-[30px] font-extrabold leading-tight text-auth-title">Entre na plataforma</h2>
           <p className="mt-1.5 text-[15px] text-text-muted">Use seu e-mail corporativo. No primeiro acesso, use a senha temporária que o administrador te passou.</p>
         </div>
+        {porInatividade && !state?.error && (
+          <p role="status" className="auth-notice">Sua sessão foi encerrada após {IDLE_TIMEOUT_MINUTES} minutos sem atividade. Entre novamente para continuar.</p>
+        )}
         <label className="flex flex-col gap-2">
           <span className="label uppercase tracking-wide !text-auth-accent">E-mail</span>
           <input className="input auth-field !min-h-12 !border-transparent !bg-auth-input" name="email" type="email" autoComplete="username" required placeholder="nome@empresa.com.br" />
@@ -26,9 +29,6 @@ export default function LoginPage() {
           <span className="label uppercase tracking-wide !text-auth-accent">Senha</span>
           <input className="input auth-field !min-h-12 !border-transparent !bg-auth-input" name="password" type="password" autoComplete="current-password" required />
         </label>
-        {porInatividade && !state?.error && (
-          <p role="status" className="rounded-control bg-surface-2 px-3 py-2 text-sm font-bold text-soft">Sua sessão foi encerrada após {IDLE_TIMEOUT_MINUTES} minutos sem atividade. Entre novamente para continuar.</p>
-        )}
         {state?.error && (
           <p role="alert" className="rounded-control bg-danger-bg px-3 py-2 text-sm font-bold text-danger">{state.error}</p>
         )}

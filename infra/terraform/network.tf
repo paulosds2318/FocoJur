@@ -87,7 +87,7 @@ resource "aws_vpc_endpoint" "s3" {
 
 resource "aws_security_group" "alb" {
   name        = "${var.name}-alb"
-  description = "Entrada publica HTTP/HTTPS"
+  description = "Entrada HTTP/HTTPS so da rede da Foco (allowed_cidrs)"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -95,14 +95,14 @@ resource "aws_security_group" "alb" {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.allowed_cidrs
   }
   ingress {
     description = "HTTP (redireciona para HTTPS)"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.allowed_cidrs
   }
   egress {
     from_port   = 0

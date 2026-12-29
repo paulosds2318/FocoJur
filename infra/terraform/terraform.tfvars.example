@@ -12,6 +12,10 @@ certificate_arn = ""
 ses_domain = "aluguefoco.com.br"
 ses_from   = "FocoJur <nao-responda@aluguefoco.com.br>"
 
+# Quem pode abrir o sistema: só a rede da Foco (IP público de saída do escritório, em /32 ou faixa) e o da VPN.
+# Fora dela, só por VPN. Obrigatório; 0.0.0.0/0 é recusado.
+allowed_cidrs = ["203.0.113.10/32"] # troque pelo IP real do escritório
+
 alert_emails = ["juridico@aluguefoco.com.br"]
 
 # Para reduzir custo em homologação: single_nat = true, db_multi_az = false, app_desired_count = 1.

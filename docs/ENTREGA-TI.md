@@ -22,10 +22,11 @@ Repositório **CodeCommit `focoJur`** (us-east-1), branch **`main`**: `ssh://git
 ## O que o TI decide e preenche (`infra/terraform/terraform.tfvars`, modelo em `terraform.tfvars.example`)
 | Variável | O que é |
 |---|---|
-| `domain_name` | endereço do sistema (ex.: `focojur.aluguefoco.com.br`) |
+| `domain_name` | endereço do sistema: **`focojur.aluguefoco.com.br`** (definido em 29/12/2026) |
+| `allowed_cidrs` | **obrigatória.** Lista de IPs que podem abrir o sistema (rede da Foco e VPN), no padrão de IPs da Nlayer para os projetos; o balanceador recusa o resto. Fora da rede da Foco, só por VPN. `0.0.0.0/0` é recusado pelo Terraform |
 | `github_repo` | `dono/repositorio` que pode publicar na AWS (o repositório da empresa) |
 | `route53_zone_id` **ou** `certificate_arn` | zona do Route 53 (cria certificado e DNS sozinho) ou certificado ACM já emitido em sa-east-1 |
-| `ses_domain`, `ses_from` | domínio e remetente do e-mail do sistema |
+| `ses_domain`, `ses_from` | domínio (`aluguefoco.com.br`) e remetente (`FocoJur <nao-responda@aluguefoco.com.br>`). O servidor, o usuário e a senha de SMTP **não** são fornecidos: o Terraform usa o SES (`email-smtp.sa-east-1.amazonaws.com:587`) e gera as credenciais no Secrets Manager. Falta verificar o domínio no SES e pedir a saída do modo de teste |
 | `alert_emails` | quem recebe os alarmes (app fora do ar, worker parado, 5xx, banco) |
 | `single_nat`, `db_multi_az`, `app_desired_count` | custo: para homologação `true`/`false`/`1`; produção usa os padrões |
 

@@ -25,7 +25,11 @@ Decisões: um único worker (o pg-boss já garante execução única, mas assim 
 
 Pré-requisitos: conta AWS, Terraform ≥ 1.6, credencial com permissão administrativa **só para esta etapa**, e o domínio definido.
 
-1. `cd infra/terraform` · copie `terraform.tfvars.example` para `terraform.tfvars` e preencha (`domain_name`, `github_repo`, `ses_domain`, `alert_emails`, e a zona do Route 53 **ou** um `certificate_arn`).
+> **Atenção (29/12/2026):** o código está no CodeCommit `focoJur` (branch `main`), onde o GitHub Actions deste guia **não roda**. Antes do passo 7 e da seção de publicação, escolha: espelhar o código para um repositório GitHub da empresa (usa o fluxo pronto) ou montar um pipeline CodeBuild equivalente ao `deploy.yml`. Veja `docs/ENTREGA-TI.md`, seção "Onde está o código".
+>
+> **Acesso:** o sistema só abre a partir da rede da Foco (variável obrigatória `allowed_cidrs`, preenchida pela Nlayer com a lista de IPs padrão dos projetos: escritório e VPN); de fora, só por VPN. Região **sa-east-1** (o DJEN recusa endereços de fora do Brasil).
+
+1. `cd infra/terraform` · copie `terraform.tfvars.example` para `terraform.tfvars` e preencha (`domain_name` = `focojur.aluguefoco.com.br`, `allowed_cidrs`, `github_repo`, `ses_domain`, `alert_emails`, e a zona do Route 53 **ou** um `certificate_arn`).
 2. (Recomendado) crie um bucket S3 versionado para o estado e descomente o `backend "s3"` em `versions.tf`.
 3. `terraform init` · `terraform plan` · `terraform apply`. Se não houver zona no Route 53, o primeiro `apply` pode parar esperando o certificado: peça à Infraestrutura para criar os registros de validação do ACM.
 4. Se não usa Route 53: aponte o domínio para `alb_dns_name` e publique no DNS os registros de `ses_dns` (verificação e DKIM do e-mail).

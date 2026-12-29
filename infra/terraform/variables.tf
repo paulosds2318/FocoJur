@@ -32,6 +32,16 @@ variable "github_repo" {
   type        = string
 }
 
+variable "allowed_cidrs" {
+  description = "Endereços (CIDR) que podem abrir o sistema: os IPs públicos de saída da rede da Foco (e da VPN). Sem padrão de propósito: nunca fica aberto à internet por esquecimento."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.allowed_cidrs) > 0 && !contains(var.allowed_cidrs, "0.0.0.0/0")
+    error_message = "Informe ao menos um CIDR da rede da Foco; 0.0.0.0/0 (internet inteira) não é permitido."
+  }
+}
+
 variable "alert_emails" {
   description = "E-mails que recebem os alarmes (app fora do ar, worker parado, banco cheio)."
   type        = list(string)

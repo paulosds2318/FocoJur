@@ -70,7 +70,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Sua conta e a Central de ajuda',
-    text: 'No menu do seu perfil (canto superior direito) ficam Minha conta (nome, senha, sessões, resumo diário por e-mail), o tema claro ou escuro e a Central de ajuda (por segurança, a sessão encerra sozinha depois de 30 minutos sem atividade), que explica tudo o que o sistema faz e o que ele não faz. O sininho mostra em vermelho as publicações que chegaram desde a última vez que você o abriu (em cinza, o total que espera decisão), com o prazo sugerido mais próximo primeiro.',
+    text: 'No menu do seu perfil (canto superior direito) ficam Minha conta (nome, senha, sessões, resumo diário por e-mail), o tema claro ou escuro e a Central de ajuda (por segurança, a sessão encerra sozinha depois de 30 minutos sem atividade), que explica tudo o que o sistema faz e o que ele não faz. O sininho mostra, em vermelho, quantas publicações chegaram desde a última vez que você o abriu; quando não há novidade, mostra o total que espera decisão. A lista vem com o prazo sugerido mais próximo primeiro.',
     target: 'perfil', help: 'conta',
   },
 ];
